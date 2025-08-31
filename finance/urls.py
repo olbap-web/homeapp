@@ -1,0 +1,10 @@
+from django.urls import path
+from . import views
+
+app_name = "gastos"
+urlpatterns = [
+    path("", views.GastoListView.as_view(), name="list"),
+    path("nuevo/", views.GastoCreateView.as_view(), name="create"),
+    path("<int:pk>/editar/", views.GastoUpdateView.as_view(), name="edit"),
+    path("<int:pk>/eliminar/", views.GastoDeleteView.as_view(), name="delete"),
+]

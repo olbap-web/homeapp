@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Inicio | MiApp{% endblock %}
+{% block content %}
+<section class="py-4 py-md-5">
+  <div class="row align-items-center g-4">
+    <div class="col-12 col-lg-6">
+      <h1 class="display-5 fw-bold mb-3">Bienvenido a MiApp</h1>
+      <p class="lead text-secondary">
+        Monolito Django con menús dinámicos, páginas públicas y privadas.
+      </p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-primary btn-lg" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Ir al Panel</a>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'about' %}"><i class="bi bi-info-circle"></i> Acerca de</a>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">Estado</h5>
+          <p class="card-text mb-0">
+            {% if user.is_authenticated %}
+              Sesión iniciada como <strong>{{ user.get_username }}</strong>.
+            {% else %}
+              Estás navegando como <strong>invitado</strong>. Algunas opciones requieren autenticación.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

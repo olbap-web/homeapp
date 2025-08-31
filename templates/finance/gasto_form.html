@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ view.object|default_if_none:"Nuevo gasto" }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">{{ view.object|yesno:"Editar gasto,Nuevo gasto" }}</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="row g-3">
+    {{ form.non_field_errors }}
+    <div class="col-md-6">{{ form.tipo.label_tag }} {{ form.tipo }}</div>
+    <div class="col-md-6">{{ form.categoria.label_tag }} {{ form.categoria }}</div>
+    <div class="col-md-6">{{ form.metodo.label_tag }} {{ form.metodo }}</div>
+    <div class="col-md-6">{{ form.concepto.label_tag }} {{ form.concepto }}</div>
+    <div class="col-md-3">{{ form.monto.label_tag }} {{ form.monto }}</div>
+    <div class="col-md-2">{{ form.mes.label_tag }} {{ form.mes }}</div>
+    <div class="col-md-2">{{ form.anio.label_tag }} {{ form.anio }}</div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <button class="btn btn-primary" type="submit">Guardar</button>
+    <a class="btn btn-outline-secondary" href="{% url 'gastos:list' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

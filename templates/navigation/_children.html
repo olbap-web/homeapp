@@ -1,0 +1,14 @@
+{% for cc in children %}
+  {% with ci=cc.obj %}
+    {% if cc.children %}
+      <li class="dropdown-submenu">
+        <a class="dropdown-item dropdown-toggle" href="{{ ci.get_absolute_url }}">{{ ci.title }}</a>
+        <ul class="dropdown-menu">
+          {% include "navigation/_children.html" with children=cc.children %}
+        </ul>
+      </li>
+    {% else %}
+      <li><a class="dropdown-item" href="{{ ci.get_absolute_url }}">{{ ci.title }}</a></li>
+    {% endif %}
+  {% endwith %}
+{% endfor %}

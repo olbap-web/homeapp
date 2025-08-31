@@ -1,0 +1,10 @@
+
+
+.evn/
+.env
+
+environment_*.py
+
+exec_*.sh
+
+config/

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Acerca de | MiApp{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h3 mb-3">Acerca de</h2>
+        <p class="mb-2">
+          Esta aplicación demuestra un monolito Django con PostgreSQL,
+          Nginx + Gunicorn, y menús dinámicos con control de visibilidad y roles.
+        </p>
+        <ul class="mb-0">
+          <li>Páginas públicas y privadas</li>
+          <li>Menú dinámico desde base de datos</li>
+          <li>Bootstrap 5 responsivo</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="h5 mb-3">Contacto</h3>
+        <p class="mb-1"><i class="bi bi-envelope"></i> contacto@miapp.local</p>
+        <p class="mb-0"><i class="bi bi-globe"></i> https://tu-dominio.cl</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

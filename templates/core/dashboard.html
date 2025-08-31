@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-12">
+    <h1 class="h3">Panel</h1>
+    <p class="text-secondary">Contenido privado para usuarios autenticados.</p>
+  </div>
+
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Resumen</h5>
+        <p class="card-text">Aquí puedes colocar métricas, accesos rápidos o reportes.</p>
+        <a href="#" class="btn btn-primary btn-sm">Acción</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Usuarios</h5>
+        <p class="card-text">Gestión de usuarios/roles (según tus vistas).</p>
+        <a href="#" class="btn btn-outline-primary btn-sm">Ver</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Reportes</h5>
+        <p class="card-text">Estadísticas y reportes del sistema.</p>
+        <a href="#" class="btn btn-outline-primary btn-sm">Abrir</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Configuración</h5>
+        <p class="card-text">Preferencias y parámetros del sitio.</p>
+        <a href="#" class="btn btn-outline-secondary btn-sm">Configurar</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

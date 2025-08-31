@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Gastos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Gastos</h1>
+  <a class="btn btn-primary" href="{% url 'gastos:create' %}">Nuevo</a>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-2"><input class="form-control" type="number" name="anio" placeholder="Año" value="{{ request.GET.anio }}"></div>
+  <div class="col-6 col-md-2"><input class="form-control" type="number" name="mes" placeholder="Mes" value="{{ request.GET.mes }}"></div>
+  <div class="col-12 col-md-3"><input class="form-control" type="number" name="categoria" placeholder="ID Categoría" value="{{ request.GET.categoria }}"></div>
+  <div class="col-12 col-md-auto"><button class="btn btn-outline-secondary w-100">Filtrar</button></div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead>
+      <tr>
+        <th>Fecha</th><th>Concepto</th><th>Monto</th><th>Tipo</th><th>Categoría</th><th>Método</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for g in object_list %}
+      <tr>
+        <td>{{ g.mes }}/{{ g.anio }}</td>
+        <td>{{ g.concepto }}</td>
+        <td class="text-end">{{ g.monto }}</td>
+        <td>{{ g.tipo.descripcion }}</td>
+        <td>{{ g.categoria.descripcion }}</td>
+        <td>{{ g.metodo.descripcion }}</td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'gastos:delete' g.pk %}">Borrar</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-secondary">Sin resultados</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="mt-2"><strong>Total:</strong> {{ total }}</p>
+
+{% if is_paginated %}
+<nav>
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">«</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">»</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

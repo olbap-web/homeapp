@@ -5,6 +5,8 @@
 
 environment_*.py
 
+requirement.txt
+
 exec_*.sh
 
 config/

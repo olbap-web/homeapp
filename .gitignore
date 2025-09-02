@@ -10,3 +10,7 @@ requirement.txt
 exec_*.sh
 
 config/
+
+
+__py*/
+

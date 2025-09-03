@@ -1,22 +1,166 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}{{ view.object|default_if_none:"Nuevo gasto" }}{% endblock %}
+
 {% block content %}
-<h1 class="h4 mb-3">{{ view.object|yesno:"Editar gasto,Nuevo gasto" }}</h1>
-<form method="post">
-  {% csrf_token %}
-  <div class="row g-3">
-    {{ form.non_field_errors }}
-    <div class="col-md-6">{{ form.tipo.label_tag }} {{ form.tipo }}</div>
-    <div class="col-md-6">{{ form.categoria.label_tag }} {{ form.categoria }}</div>
-    <div class="col-md-6">{{ form.metodo.label_tag }} {{ form.metodo }}</div>
-    <div class="col-md-6">{{ form.concepto.label_tag }} {{ form.concepto }}</div>
-    <div class="col-md-3">{{ form.monto.label_tag }} {{ form.monto }}</div>
-    <div class="col-md-2">{{ form.mes.label_tag }} {{ form.mes }}</div>
-    <div class="col-md-2">{{ form.anio.label_tag }} {{ form.anio }}</div>
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="{% url 'gastos:list' %}">Gastos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">
+          {{ view.object|yesno:"Editar gasto,Nuevo gasto" }}
+        </li>
+      </ol>
+    </nav>
+    <h1 class="h4 mb-0">{{ view.object|yesno:"Editar gasto,Nuevo gasto" }}</h1>
   </div>
-  <div class="mt-3 d-flex gap-2">
-    <button class="btn btn-primary" type="submit">Guardar</button>
-    <a class="btn btn-outline-secondary" href="{% url 'gastos:list' %}">Cancelar</a>
+  <a class="btn btn-outline-secondary d-none d-md-inline-flex" href="{% url 'gastos:list' %}">Volver</a>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  {# Errores generales del form #}
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger">
+    {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- Columna izquierda: datos principales -->
+    <div class="col-12 col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-header bg-light fw-semibold">
+          Detalle del movimiento
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ form.tipo.label }}</label>
+              {{ form.tipo }}
+              {% if form.tipo.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.tipo.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.categoria.label }}</label>
+              {{ form.categoria }}
+              {% if form.categoria.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.categoria.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.metodo.label }}</label>
+              {{ form.metodo }}
+              {% if form.metodo.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.metodo.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ form.concepto.label }}</label>
+              {{ form.concepto }}
+              <div class="form-text">Ej.: “Supermercado”, “Sueldo”, “Transporte”, etc.</div>
+              {% if form.concepto.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.concepto.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna derecha: monto y fecha -->
+    <div class="col-12 col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header bg-light fw-semibold">
+          Monto & Fecha
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">{{ form.monto.label }}</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                {{ form.monto }}
+              </div>
+              <div class="form-text">Ingresa el monto en pesos (solo números).</div>
+              {% if form.monto.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.monto.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-6">
+              <label class="form-label">{{ form.mes.label }}</label>
+              {{ form.mes }}
+              <div class="form-text">1 a 12.</div>
+              {% if form.mes.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.mes.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-6">
+              <label class="form-label">{{ form.anio.label }}</label>
+              {{ form.anio }}
+              {% if form.anio.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.anio.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% if view.object %}
+        <div class="card-footer small text-body-secondary">
+          Última actualización: {{ view.object.updated_at|date:"d/m/Y H:i" }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Action bar pegajosa en pantallas grandes -->
+  <div class="bg-body position-sticky bottom-0 mt-4 py-3 border-top" style="z-index: 10;">
+    <div class="d-flex gap-2 justify-content-end">
+      <a class="btn btn-outline-secondary" href="{% url 'gastos:list' %}">Cancelar</a>
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
   </div>
 </form>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const montoInput = document.querySelector("#id_monto");
+  if (!montoInput) return;
+
+  montoInput.addEventListener("input", function (e) {
+    let value = e.target.value.replace(/\D/g, ""); // eliminar caracteres no numéricos
+    if (!value) {
+      e.target.value = "";
+      return;
+    }
+
+    // Formatear con separadores de miles
+    e.target.value = new Intl.NumberFormat("es-CL").format(value);
+  });
+
+  // Antes de enviar, limpiar los separadores para que Django reciba solo números
+  montoInput.form.addEventListener("submit", function () {
+    montoInput.value = montoInput.value.replace(/\./g, "");
+  });
+});
+</script>
+
 {% endblock %}

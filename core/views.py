@@ -17,6 +17,8 @@
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 
+from django.shortcuts import render
+
 class HomeView(TemplateView):
     template_name = "core/home.html"
 
@@ -25,3 +27,6 @@ class AboutView(TemplateView):
 
 class DashboardView(LoginRequiredMixin, TemplateView):
     template_name = "core/dashboard.html"
+    
+def custom_404_view(request, exception=None):
+    return render(request, "404.html", status=404)

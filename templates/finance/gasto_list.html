@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load humanize %} {# si tienes django.contrib.humanize en INSTALLED_APPS #}
 {% block title %}Gastos{% endblock %}
+
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h4 mb-0">Gastos</h1>
@@ -7,17 +9,149 @@
 </div>
 
 <form class="row g-2 mb-3" method="get">
-  <div class="col-6 col-md-2"><input class="form-control" type="number" name="anio" placeholder="Año" value="{{ request.GET.anio }}"></div>
-  <div class="col-6 col-md-2"><input class="form-control" type="number" name="mes" placeholder="Mes" value="{{ request.GET.mes }}"></div>
-  <div class="col-12 col-md-3"><input class="form-control" type="number" name="categoria" placeholder="ID Categoría" value="{{ request.GET.categoria }}"></div>
-  <div class="col-12 col-md-auto"><button class="btn btn-outline-secondary w-100">Filtrar</button></div>
+  <div class="col-6 col-md-2">
+    <input class="form-control" type="number" name="anio" placeholder="Año" value="{{ request.GET.anio }}">
+  </div>
+  <div class="col-6 col-md-2">
+    <input class="form-control" type="number" name="mes" placeholder="Mes" value="{{ request.GET.mes }}">
+  </div>
+  <div class="col-12 col-md-3">
+    <input class="form-control" type="number" name="categoria" placeholder="ID Categoría" value="{{ request.GET.categoria }}">
+  </div>
+  <div class="col-12 col-md-auto">
+    <button class="btn btn-outline-secondary w-100">Filtrar</button>
+  </div>
 </form>
 
+{# --- ALERTAS --- #}
+{% if egresos_mayores_que_ingresos %}
+<div class="alert alert-danger" role="alert">
+  <strong>Atención:</strong> Los <strong>egresos</strong> ({{ total_egresos|floatformat:0|intcomma }})
+  superan a los <strong>ingresos</strong> ({{ total_ingresos|floatformat:0|intcomma }}). Balance: {{ balance|floatformat:0|intcomma }}.
+</div>
+{% endif %}
+
+{% if metodos_sobre_umbral %}
+<div class="alert alert-warning" role="alert">
+  <strong>Alerta:</strong> Egresos por método por encima de ${{ umbral_alerta|floatformat:0|intcomma }}:
+  <ul class="mb-0">
+    {% for m in metodos_sobre_umbral %}
+      <li><strong>{{ m.nombre }}</strong>: {{ m.total|floatformat:0|intcomma }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{# --- RESUMEN EN TARJETAS --- #}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="card border-success">
+      <div class="card-body">
+        <h6 class="card-subtitle mb-2 text-success">Ingresos</h6>
+        <h3 class="card-title text-success">{{ total_ingresos|floatformat:0|intcomma }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card border-danger">
+      <div class="card-body">
+        <h6 class="card-subtitle mb-2 text-danger">Egresos</h6>
+        <h3 class="card-title text-danger">{{ total_egresos|floatformat:0|intcomma }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card border-primary">
+      <div class="card-body">
+        <h6 class="card-subtitle mb-2 text-primary">Balance</h6>
+        <h3 class="card-title text-primary">{{ balance|floatformat:0|intcomma }}</h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# --- TABLAS AGRUPADAS --- #}
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-header bg-light fw-semibold">Totales por Tipo</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr><th>Tipo</th><th class="text-end">Total</th></tr>
+          </thead>
+          <tbody>
+            {% for t in totales_por_tipo %}
+              {% with name=t.nombre|lower %}
+              <tr class="
+                {% if name == 'ingreso' %}table-success{% elif name == 'egreso' %}table-danger{% endif %}
+              ">
+                <td class="fw-semibold text-capitalize">{{ t.nombre }}</td>
+                <td class="text-end">{{ t.total|floatformat:0|intcomma }}</td>
+              </tr>
+              {% endwith %}
+            {% empty %}
+              <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-header bg-light fw-semibold">Totales por Método de Pago</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr><th>Método</th><th class="text-end">Total</th></tr>
+          </thead>
+          <tbody>
+            {% for m in totales_por_metodo %}
+              <tr>
+                <td class="fw-semibold">{{ m.nombre }}</td>
+                <td class="text-end">{{ m.total|floatformat:0|intcomma }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-header bg-light fw-semibold">Totales por Categoría</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr><th>Categoría</th><th class="text-end">Total</th></tr>
+          </thead>
+          <tbody>
+            {% for c in totales_por_categoria %}
+              <tr>
+                <td class="fw-semibold">{{ c.nombre }}</td>
+                <td class="text-end">{{ c.total|floatformat:0|intcomma }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# --- LISTADO DETALLADO --- #}
 <div class="table-responsive">
   <table class="table table-sm align-middle">
     <thead>
       <tr>
-        <th>Fecha</th><th>Concepto</th><th>Monto</th><th>Tipo</th><th>Categoría</th><th>Método</th><th></th>
+        <th>Fecha</th><th>Concepto</th><th class="text-end">Monto</th><th>Tipo</th><th>Categoría</th><th>Método</th><th></th>
       </tr>
     </thead>
     <tbody>
@@ -25,10 +159,16 @@
       <tr>
         <td>{{ g.mes }}/{{ g.anio }}</td>
         <td>{{ g.concepto }}</td>
-        <td class="text-end">{{ g.monto }}</td>
-        <td>{{ g.tipo.descripcion }}</td>
-        <td>{{ g.categoria.descripcion }}</td>
-        <td>{{ g.metodo.descripcion }}</td>
+        <td class="text-end">{{ g.monto|floatformat:0|intcomma }}</td>
+        <td>
+          <span class="badge
+            {% if g.tipo.descripcion|lower == 'ingreso' %}bg-success
+            {% elif g.tipo.descripcion|lower == 'egreso' %}bg-danger
+            {% else %}bg-secondary{% endif %}
+          ">{{ g.tipo.descripcion }}</span>
+        </td>
+        <td><span class="badge bg-primary-subtle text-primary">{{ g.categoria.descripcion }}</span></td>
+        <td><span class="badge bg-info-subtle text-info">{{ g.metodo.descripcion }}</span></td>
         <td class="text-end">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
           <a class="btn btn-sm btn-outline-danger" href="{% url 'gastos:delete' g.pk %}">Borrar</a>
@@ -41,17 +181,21 @@
   </table>
 </div>
 
-<p class="mt-2"><strong>Total:</strong> {{ total }}</p>
+<p class="mt-2"><strong>Total:</strong> {{ total|floatformat:0|intcomma }}</p>
 
 {% if is_paginated %}
-<nav>
+<nav aria-label="Paginación">
   <ul class="pagination">
     {% if page_obj.has_previous %}
-      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">«</a></li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&anio={{ request.GET.anio }}&mes={{ request.GET.mes }}&categoria={{ request.GET.categoria }}">«</a>
+      </li>
     {% endif %}
     <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
     {% if page_obj.has_next %}
-      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">»</a></li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}&anio={{ request.GET.anio }}&mes={{ request.GET.mes }}&categoria={{ request.GET.categoria }}">»</a>
+      </li>
     {% endif %}
   </ul>
 </nav>

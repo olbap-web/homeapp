@@ -25,6 +25,26 @@
       --bs-btn-active-color: var(--bs-nav-link-hover-color);
       --bs-btn-active-bg: var(--bs-tertiary-bg);
     }
+
+    /* Forzar que el footer se pegue al final de la página */
+    html, body {
+      height: 100%;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    main {
+      flex: 1 0 auto;
+    }
+
+    footer {
+      flex-shrink: 0;
+    }
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -135,7 +155,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-top py-3">
+  <footer class="border-top py-3 bg-light mt-auto">
     <div class="container small d-flex justify-content-between">
       <span>© {% now "Y" %} MiApp</span>
       <span class="text-secondary">Django + PostgreSQL</span>

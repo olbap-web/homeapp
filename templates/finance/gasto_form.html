@@ -21,7 +21,6 @@
 <form method="post" novalidate>
   {% csrf_token %}
 
-  {# Errores generales del form #}
   {% if form.non_field_errors %}
   <div class="alert alert-danger">
     {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
@@ -79,7 +78,7 @@
       </div>
     </div>
 
-    <!-- Columna derecha: monto y fecha -->
+    <!-- Columna derecha: monto, fecha y estado -->
     <div class="col-12 col-lg-5">
       <div class="card shadow-sm">
         <div class="card-header bg-light fw-semibold">
@@ -103,19 +102,33 @@
             <div class="col-6">
               <label class="form-label">{{ form.mes.label }}</label>
               {{ form.mes }}
-              <div class="form-text">1 a 12.</div>
+              <div class="form-text">Selecciona el mes.</div>
               {% if form.mes.errors %}
                 <div class="invalid-feedback d-block">
-                  {% for e in form.mes.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                  {% for e in form.mes.errors %}
+                    {{ e }}{% if not forloop.last %}<br>{% endif %}
+                  {% endfor %}
                 </div>
               {% endif %}
             </div>
+
             <div class="col-6">
               <label class="form-label">{{ form.anio.label }}</label>
               {{ form.anio }}
               {% if form.anio.errors %}
                 <div class="invalid-feedback d-block">
                   {% for e in form.anio.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">{{ form.estado_pago.label }}</label>
+              {{ form.estado_pago }}
+              <div class="form-text">Marca si el movimiento quedó pendiente, parcial o pagado.</div>
+              {% if form.estado_pago.errors %}
+                <div class="invalid-feedback d-block">
+                  {% for e in form.estado_pago.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
                 </div>
               {% endif %}
             </div>
@@ -130,7 +143,6 @@
     </div>
   </div>
 
-  <!-- Action bar pegajosa en pantallas grandes -->
   <div class="bg-body position-sticky bottom-0 mt-4 py-3 border-top" style="z-index: 10;">
     <div class="d-flex gap-2 justify-content-end">
       <a class="btn btn-outline-secondary" href="{% url 'gastos:list' %}">Cancelar</a>
@@ -139,28 +151,22 @@
   </div>
 </form>
 
-
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   const montoInput = document.querySelector("#id_monto");
   if (!montoInput) return;
 
   montoInput.addEventListener("input", function (e) {
-    let value = e.target.value.replace(/\D/g, ""); // eliminar caracteres no numéricos
-    if (!value) {
-      e.target.value = "";
-      return;
-    }
-
-    // Formatear con separadores de miles
+    let value = e.target.value.replace(/\D/g, "");
+    if (!value) { e.target.value = ""; return; }
     e.target.value = new Intl.NumberFormat("es-CL").format(value);
   });
 
-  // Antes de enviar, limpiar los separadores para que Django reciba solo números
-  montoInput.form.addEventListener("submit", function () {
-    montoInput.value = montoInput.value.replace(/\./g, "");
-  });
+  if (montoInput.form) {
+    montoInput.form.addEventListener("submit", function () {
+      montoInput.value = montoInput.value.replace(/\./g, "");
+    });
+  }
 });
 </script>
-
 {% endblock %}

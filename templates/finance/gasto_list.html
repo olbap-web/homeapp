@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %} {# si tienes django.contrib.humanize en INSTALLED_APPS #}
+{% load humanize %}
 {% block title %}Gastos{% endblock %}
 
 {% block content %}
@@ -8,16 +8,55 @@
   <a class="btn btn-primary" href="{% url 'gastos:create' %}">Nuevo</a>
 </div>
 
-<form class="row g-2 mb-3" method="get">
+<form class="row g-2 mb-3 align-items-end" method="get">
   <div class="col-6 col-md-2">
-    <input class="form-control" type="number" name="anio" placeholder="Año" value="{{ request.GET.anio }}">
+    <label class="form-label">Año</label>
+    <select class="form-select" name="anio">
+      {% for an in anos_disponibles %}
+        <option value="{{ an }}" {% if f_anio == an %}selected{% endif %}>{{ an }}</option>
+      {% endfor %}
+    </select>
   </div>
+
   <div class="col-6 col-md-2">
-    <input class="form-control" type="number" name="mes" placeholder="Mes" value="{{ request.GET.mes }}">
+    <label class="form-label">Mes</label>
+    <select class="form-select" name="mes">
+      {% for num, nombre in MESES %}
+        <option value="{{ num }}" {% if f_mes == num %}selected{% endif %}>{{ nombre }}</option>
+      {% endfor %}
+    </select>
   </div>
+
   <div class="col-12 col-md-3">
-    <input class="form-control" type="number" name="categoria" placeholder="ID Categoría" value="{{ request.GET.categoria }}">
+    <label class="form-label">Categoría</label>
+    <select class="form-select" name="categoria">
+      <option value="">Todas</option>
+      {% for c in categorias %}
+        <option value="{{ c.id }}" {% if f_categoria == c.id %}selected{% endif %}>{{ c.descripcion }}</option>
+      {% endfor %}
+    </select>
   </div>
+
+  <div class="col-12 col-md-3">
+    <label class="form-label">Método de pago</label>
+    <select class="form-select" name="metodo">
+      <option value="">Todos</option>
+      {% for m in metodos %}
+        <option value="{{ m.id }}" {% if f_metodo == m.id %}selected{% endif %}>{{ m.descripcion }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-12 col-md-2">
+    <label class="form-label">Estado</label>
+    <select class="form-select" name="estado_pago">
+      <option value="" {% if not f_estado %}selected{% endif %}>Todos</option>
+      <option value="pendiente" {% if f_estado == 'pendiente' %}selected{% endif %}>Pendiente</option>
+      <option value="parcial" {% if f_estado == 'parcial' %}selected{% endif %}>Parcial</option>
+      <option value="pagado" {% if f_estado == 'pagado' %}selected{% endif %}>Pagado</option>
+    </select>
+  </div>
+
   <div class="col-12 col-md-auto">
     <button class="btn btn-outline-secondary w-100">Filtrar</button>
   </div>
@@ -26,17 +65,17 @@
 {# --- ALERTAS --- #}
 {% if egresos_mayores_que_ingresos %}
 <div class="alert alert-danger" role="alert">
-  <strong>Atención:</strong> Los <strong>egresos</strong> ({{ total_egresos|floatformat:0|intcomma }})
-  superan a los <strong>ingresos</strong> ({{ total_ingresos|floatformat:0|intcomma }}). Balance: {{ balance|floatformat:0|intcomma }}.
+  <strong>Atención:</strong> Los <strong>egresos</strong> ({{ total_egresos|intcomma }})
+  superan a los <strong>ingresos</strong> ({{ total_ingresos|intcomma }}). Balance: {{ balance|intcomma }}.
 </div>
 {% endif %}
 
 {% if metodos_sobre_umbral %}
 <div class="alert alert-warning" role="alert">
-  <strong>Alerta:</strong> Egresos por método por encima de ${{ umbral_alerta|floatformat:0|intcomma }}:
+  <strong>Alerta:</strong> Egresos por método por encima de ${{ umbral_alerta|intcomma }}:
   <ul class="mb-0">
     {% for m in metodos_sobre_umbral %}
-      <li><strong>{{ m.nombre }}</strong>: {{ m.total|floatformat:0|intcomma }}</li>
+      <li><strong>{{ m.nombre }}</strong>: {{ m.total|intcomma }}</li>
     {% endfor %}
   </ul>
 </div>
@@ -48,7 +87,7 @@
     <div class="card border-success">
       <div class="card-body">
         <h6 class="card-subtitle mb-2 text-success">Ingresos</h6>
-        <h3 class="card-title text-success">{{ total_ingresos|floatformat:0|intcomma }}</h3>
+        <h3 class="card-title text-success">{{ total_ingresos|intcomma }}</h3>
       </div>
     </div>
   </div>
@@ -56,7 +95,7 @@
     <div class="card border-danger">
       <div class="card-body">
         <h6 class="card-subtitle mb-2 text-danger">Egresos</h6>
-        <h3 class="card-title text-danger">{{ total_egresos|floatformat:0|intcomma }}</h3>
+        <h3 class="card-title text-danger">{{ total_egresos|intcomma }}</h3>
       </div>
     </div>
   </div>
@@ -64,10 +103,75 @@
     <div class="card border-primary">
       <div class="card-body">
         <h6 class="card-subtitle mb-2 text-primary">Balance</h6>
-        <h3 class="card-title text-primary">{{ balance|floatformat:0|intcomma }}</h3>
+        <h3 class="card-title text-primary">{{ balance|intcomma }}</h3>
       </div>
     </div>
   </div>
+</div>
+
+{# --- SALDOS POR MÉTODO --- #}
+<div class="card mb-4">
+  <div class="card-header bg-light fw-semibold">
+    Saldos por método de pago (Ingresos - Egresos)
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Método</th>
+          <th class="text-end">Monto ingreso</th>
+          <th class="text-end">Egreso (pendiente)</th>
+          <th class="text-end">Egreso (pagado)</th>
+          <th class="text-end">Total (restante)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in saldos_por_metodo %}
+          <tr class="{% if r.total_restante < 0 %}table-danger{% elif r.total_restante > 0 %}table-success{% endif %}">
+            <td class="fw-semibold">{{ r.metodo_nombre }}</td>
+            <td class="text-end">{{ r.ingresos|intcomma }}</td>
+            <td class="text-end">{{ r.egreso_pendiente|intcomma }}</td>
+            <td class="text-end">{{ r.egreso_pagado|intcomma }}</td>
+            <td class="text-end fw-semibold">{{ r.total_restante|intcomma }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-secondary">Sin datos</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+{# --- SALDOS POR TIPO (Ingreso/Egreso) --- #}
+{% comment %} <div class="card mb-4">
+  <div class="card-header bg-light fw-semibold">
+    Saldos por tipo de gasto (Ingresos - Egresos)
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th class="text-end">Monto ingreso</th>
+          <th class="text-end">Monto egreso</th>
+          <th class="text-end">Total (restante)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in saldos_por_tipo %}
+          <tr class="{% if t.total_restante < 0 %}table-danger{% elif t.total_restante > 0 %}table-success{% endif %}">
+            <td class="fw-semibold text-capitalize">{{ t.tipo_nombre }}</td>
+            <td class="text-end">{{ t.ingresos|intcomma }}</td>
+            <td class="text-end">{{ t.egresos|intcomma }}</td>
+            <td class="text-end fw-semibold">{{ t.total_restante|intcomma }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-center text-secondary">Sin datos</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div> {% endcomment %}
 </div>
 
 {# --- TABLAS AGRUPADAS --- #}
@@ -83,11 +187,9 @@
           <tbody>
             {% for t in totales_por_tipo %}
               {% with name=t.nombre|lower %}
-              <tr class="
-                {% if name == 'ingreso' %}table-success{% elif name == 'egreso' %}table-danger{% endif %}
-              ">
+              <tr class="{% if name == 'ingreso' %}table-success{% elif name == 'egreso' %}table-danger{% endif %}">
                 <td class="fw-semibold text-capitalize">{{ t.nombre }}</td>
-                <td class="text-end">{{ t.total|floatformat:0|intcomma }}</td>
+                <td class="text-end">{{ t.total|intcomma }}</td>
               </tr>
               {% endwith %}
             {% empty %}
@@ -101,7 +203,7 @@
 
   <div class="col-12 col-lg-4">
     <div class="card">
-      <div class="card-header bg-light fw-semibold">Totales por Método de Pago</div>
+      <div class="card-header bg-light fw-semibold">Totales Egregso por Método de Pago</div>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead>
@@ -111,7 +213,7 @@
             {% for m in totales_por_metodo %}
               <tr>
                 <td class="fw-semibold">{{ m.nombre }}</td>
-                <td class="text-end">{{ m.total|floatformat:0|intcomma }}</td>
+                <td class="text-end">{{ m.total|intcomma }}</td>
               </tr>
             {% empty %}
               <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
@@ -134,7 +236,7 @@
             {% for c in totales_por_categoria %}
               <tr>
                 <td class="fw-semibold">{{ c.nombre }}</td>
-                <td class="text-end">{{ c.total|floatformat:0|intcomma }}</td>
+                <td class="text-end">{{ c.total|intcomma }}</td>
               </tr>
             {% empty %}
               <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
@@ -146,12 +248,54 @@
   </div>
 </div>
 
+{# --- LISTA DE PENDIENTES --- #}
+<div class="card mb-4">
+  <div class="card-header bg-light fw-semibold">
+    Pendientes de pago
+    <span class="badge bg-warning text-dark ms-2">{{ pendientes|length }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Concepto</th>
+          <th class="text-end">Monto</th>
+          <th>Tipo</th>
+          <th>Categoría</th>
+          <th>Método</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in pendientes %}
+        <tr class="table-warning">
+          <td>{{ g.mes }}/{{ g.anio }}</td>
+          <td>{{ g.concepto }}</td>
+          <td class="text-end">{{ g.monto|intcomma }}</td>
+          <td>{{ g.tipo.descripcion }}</td>
+          <td>{{ g.categoria.descripcion }}</td>
+          <td>{{ g.metodo.descripcion }}</td>
+          <td><span class="badge bg-warning text-dark text-uppercase">{{ g.estado_pago }}</span></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-secondary">No hay pendientes</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
 {# --- LISTADO DETALLADO --- #}
 <div class="table-responsive">
   <table class="table table-sm align-middle">
     <thead>
       <tr>
-        <th>Fecha</th><th>Concepto</th><th class="text-end">Monto</th><th>Tipo</th><th>Categoría</th><th>Método</th><th></th>
+        <th>Fecha</th><th>Concepto</th><th class="text-end">Monto</th><th>Tipo</th><th>Categoría</th><th>Método</th><th>Estado</th><th></th>
       </tr>
     </thead>
     <tbody>
@@ -159,7 +303,7 @@
       <tr>
         <td>{{ g.mes }}/{{ g.anio }}</td>
         <td>{{ g.concepto }}</td>
-        <td class="text-end">{{ g.monto|floatformat:0|intcomma }}</td>
+        <td class="text-end">{{ g.monto|intcomma }}</td>
         <td>
           <span class="badge
             {% if g.tipo.descripcion|lower == 'ingreso' %}bg-success
@@ -169,32 +313,41 @@
         </td>
         <td><span class="badge bg-primary-subtle text-primary">{{ g.categoria.descripcion }}</span></td>
         <td><span class="badge bg-info-subtle text-info">{{ g.metodo.descripcion }}</span></td>
+        <td>
+          {% if g.estado_pago == 'pendiente' %}
+            <span class="badge bg-warning text-dark">Pendiente</span>
+          {% elif g.estado_pago == 'parcial' %}
+            <span class="badge bg-secondary">Parcial</span>
+          {% else %}
+            <span class="badge bg-success">Pagado</span>
+          {% endif %}
+        </td>
         <td class="text-end">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
           <a class="btn btn-sm btn-outline-danger" href="{% url 'gastos:delete' g.pk %}">Borrar</a>
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" class="text-center text-secondary">Sin resultados</td></tr>
+      <tr><td colspan="8" class="text-center text-secondary">Sin resultados</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<p class="mt-2"><strong>Total:</strong> {{ total|floatformat:0|intcomma }}</p>
+<p class="mt-2"><strong>Total:</strong> {{ total|intcomma }}</p>
 
 {% if is_paginated %}
 <nav aria-label="Paginación">
   <ul class="pagination">
     {% if page_obj.has_previous %}
       <li class="page-item">
-        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&anio={{ request.GET.anio }}&mes={{ request.GET.mes }}&categoria={{ request.GET.categoria }}">«</a>
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&anio={{ f_anio }}&mes={{ f_mes }}&categoria={{ f_categoria }}&metodo={{ f_metodo }}&estado_pago={{ f_estado }}">«</a>
       </li>
     {% endif %}
     <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
     {% if page_obj.has_next %}
       <li class="page-item">
-        <a class="page-link" href="?page={{ page_obj.next_page_number }}&anio={{ request.GET.anio }}&mes={{ request.GET.mes }}&categoria={{ request.GET.categoria }}">»</a>
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}&anio={{ f_anio }}&mes={{ f_mes }}&categoria={{ f_categoria }}&metodo={{ f_metodo }}&estado_pago={{ f_estado }}">»</a>
       </li>
     {% endif %}
   </ul>

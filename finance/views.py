@@ -20,47 +20,78 @@ MESES = [
 class GastoListView(LoginRequiredMixin, ListView):
     model = Gasto
     template_name = "finance/gasto_list.html"
-    paginate_by = 20
+    paginate_by = 10
 
     def base_qs(self):
         return Gasto.objects.select_related("tipo", "metodo", "categoria")
 
+    @staticmethod
+    def _to_int_or_none(val, *, min_value=None, max_value=None):
+        """
+        Convierte val a int si es posible; para '', 'None', None o inválidos → None.
+        Permite filtrar números con límites opcionales.
+        """
+        if val in (None, "", "None", "null", "Null"):
+            return None
+        try:
+            iv = int(val)
+        except (TypeError, ValueError):
+            return None
+        if min_value is not None and iv < min_value:
+            return None
+        if max_value is not None and iv > max_value:
+            return None
+        return iv
+
     def _defaults(self):
         """
         Devuelve (anio, mes, categoria_id, metodo_id, estado_pago)
-        con valores por defecto al mes/año actual.
+        usando el mes/año actuales como defaults si no vienen válidos.
         """
         now = timezone.now()
-        anio = self.request.GET.get("anio") or str(now.year)
-        mes  = self.request.GET.get("mes")  or str(now.month)
-        categoria = self.request.GET.get("categoria")
-        metodo    = self.request.GET.get("metodo")
-        estado    = self.request.GET.get("estado_pago")
+
+        anio = self._to_int_or_none(self.request.GET.get("anio"), min_value=1900, max_value=3000)
+        mes  = self._to_int_or_none(self.request.GET.get("mes"),  min_value=1,    max_value=12)
+        categoria = self._to_int_or_none(self.request.GET.get("categoria"), min_value=1)
+        metodo    = self._to_int_or_none(self.request.GET.get("metodo"),    min_value=1)
+
+        estado_raw = self.request.GET.get("estado_pago")
+        estado = estado_raw if estado_raw in ("pendiente", "parcial", "pagado") else None
+
+        if anio is None:
+            anio = now.year
+        if mes is None:
+            mes = now.month
+
         return anio, mes, categoria, metodo, estado
 
     def get_queryset(self):
         qs = self.base_qs()
         anio, mes, categoria, metodo, estado = self._defaults()
 
-        if anio: qs = qs.filter(anio=anio)
-        if mes:  qs = qs.filter(mes=mes)
-        if categoria: qs = qs.filter(categoria_id=categoria)
-        if metodo:    qs = qs.filter(metodo_id=metodo)
-        if estado:    qs = qs.filter(estado_pago=estado)
+        filters = {}
+        if anio is not None:      filters["anio"] = anio
+        if mes is not None:       filters["mes"] = mes
+        if categoria is not None: filters["categoria_id"] = categoria
+        if metodo is not None:    filters["metodo_id"] = metodo
+        if estado is not None:    filters["estado_pago"] = estado
 
-        return qs.order_by("-anio", "-mes", "-created_at")
+        return qs.filter(**filters).order_by("-anio", "-mes", "-created_at")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         qs_total = self.base_qs()
         anio, mes, categoria, metodo, estado = self._defaults()
 
-        # Reaplicar filtros para totales y reportes
-        if anio: qs_total = qs_total.filter(anio=anio)
-        if mes:  qs_total = qs_total.filter(mes=mes)
-        if categoria: qs_total = qs_total.filter(categoria_id=categoria)
-        if metodo:    qs_total = qs_total.filter(metodo_id=metodo)
-        if estado:    qs_total = qs_total.filter(estado_pago=estado)
+        # Reaplicar filtros para totales y reportes (con valores sanitizados)
+        filters = {}
+        if anio is not None:      filters["anio"] = anio
+        if mes is not None:       filters["mes"] = mes
+        if categoria is not None: filters["categoria_id"] = categoria
+        if metodo is not None:    filters["metodo_id"] = metodo
+        if estado is not None:    filters["estado_pago"] = estado
+        if filters:
+            qs_total = qs_total.filter(**filters)
 
         INT0 = V(0, output_field=IntegerField())
 
@@ -68,12 +99,12 @@ class GastoListView(LoginRequiredMixin, ListView):
             When(tipo__descripcion__iexact="ingreso", then=F("monto")),
             default=INT0, output_field=IntegerField(),
         )
-        # ✅ Case general de egresos (usado en totales globales y por tipo)
+        # Case general de egresos (usado en totales globales y por tipo)
         egreso_case = Case(
             When(tipo__descripcion__iexact="egreso", then=F("monto")),
             default=INT0, output_field=IntegerField(),
         )
-        # ✅ Egresos separados por estado
+        # Egresos separados por estado
         egreso_pend_case = Case(
             When(tipo__descripcion__iexact="egreso", estado_pago__in=["pendiente", "parcial"], then=F("monto")),
             default=INT0, output_field=IntegerField(),
@@ -197,6 +228,7 @@ class GastoListView(LoginRequiredMixin, ListView):
             "f_estado": estado or "",
         })
         return ctx
+
 
 class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     permission_required = "gastos.add_gasto"

@@ -20,7 +20,7 @@ MESES = [
 class GastoListView(LoginRequiredMixin, ListView):
     model = Gasto
     template_name = "finance/gasto_list.html"
-    paginate_by = 10
+    paginate_by = 20
 
     def base_qs(self):
         return Gasto.objects.select_related("tipo", "metodo", "categoria")
@@ -181,7 +181,7 @@ class GastoListView(LoginRequiredMixin, ListView):
                     .annotate(total=Coalesce(Sum("monto"), INT0, output_field=IntegerField()))
                     .order_by("nombre")
         )
-        UMBRAL = 850000
+        UMBRAL = 900000
         metodos_sobre_umbral = [m for m in egresos_por_metodo if (m["total"] or 0) > UMBRAL]
 
         # Datos para selects

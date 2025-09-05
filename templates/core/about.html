@@ -1,31 +1,195 @@
 {% extends "base.html" %}
-{% block title %}Acerca de | MiApp{% endblock %}
+{% block title %}Perfil profesional{% endblock %}
+
 {% block content %}
-<div class="row g-4">
-  <div class="col-12 col-lg-8">
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <h2 class="h3 mb-3">Acerca de</h2>
-        <p class="mb-2">
-          Esta aplicación demuestra un monolito Django con PostgreSQL,
-          Nginx + Gunicorn, y menús dinámicos con control de visibilidad y roles.
-        </p>
-        <ul class="mb-0">
-          <li>Páginas públicas y privadas</li>
-          <li>Menú dinámico desde base de datos</li>
-          <li>Bootstrap 5 responsivo</li>
-        </ul>
-      </div>
+<section class="py-2">
+  <!-- Header -->
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4">
+    <div>
+      <h1 class="h2 fw-bold mb-1">Pablo Garrido Cid</h1>
+      <p class="text-secondary mb-0">Desarrollador de Software · Python/Django · PHP/JS/MySQL</p>
+    </div>
+    <div class="mt-3 mt-md-0 d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="mailto:pa.garrido.cid@gmail.com">
+        <i class="bi bi-envelope"></i> Contactar
+      </a>
+      <button class="btn btn-dark" onclick="window.print()">
+        <i class="bi bi-printer"></i> Imprimir / PDF
+      </button>
     </div>
   </div>
-  <div class="col-12 col-lg-4">
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <h3 class="h5 mb-3">Contacto</h3>
-        <p class="mb-1"><i class="bi bi-envelope"></i> contacto@miapp.local</p>
-        <p class="mb-0"><i class="bi bi-globe"></i> https://tu-dominio.cl</p>
-      </div>
+
+  <!-- Resumen -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <h2 class="h5 fw-semibold mb-3 text-body">Resumen profesional</h2>
+      <p class="mb-2">
+        Titulado en <strong>Analista Programador Computacional </strong> e
+        <strong>Ingeniero en Desarrollo de Software </strong>. Apasionado por la tecnología,
+        la resolución de problemas y el detalle, manteniéndome al día con tendencias y herramientas de desarrollo.
+      </p>
+      <p class="mb-0">
+        Con <strong>4 años de experiencia</strong> desarrollando soluciones en <strong>Python</strong> con
+        <strong>Django</strong> para aplicaciones rápidas, seguras y escalables; además de proponer e implementar
+        soluciones interactivas con <strong>PHP</strong>, <strong>JavaScript</strong> y <strong>MySQL</strong>.
+       
+      </p>
     </div>
   </div>
-</div>
+
+  <div class="row g-4">
+    <!-- Col principal -->
+    <div class="col-12 col-lg-8">
+      <!-- Experiencia -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h5 fw-semibold mb-3 text-body">Experiencia</h3>
+
+          <!-- Puesto actual -->
+          <div class="d-flex gap-3 py-3 border-bottom">
+            <div class="text-secondary small" style="min-width: 110px;">
+              <div class="fw-semibold">Jul 2023 – Actual</div>
+              <div>2 años, 2 meses</div>
+            </div>
+            <div class="flex-grow-1">
+              <h4 class="h6 fw-bold mb-1 text-body">Desarrollador FullStack</h4>
+              <div class="mb-1">Dirección de Bienestar de Carabineros de Chile</div>
+              <div class="small text-secondary mb-2">Informática · Desarrollador</div>
+              <ul class="mb-0 small">
+                <li>Desarrollo <strong>full-stack</strong> en <strong>PHP</strong> y <strong>MySQL</strong>.</li>
+                <li>Mantenimiento y modernización de sistemas internos.</li>
+                <li>Optimización de rendimiento en consultas complejas.</li>
+                <li>Elaborar informes de usabilidad y soporte técnico.</li>
+
+              </ul>
+            </div>
+          </div>
+
+          <!-- Puesto previo -->
+          <div class="d-flex gap-3 py-3">
+            <div class="text-secondary small" style="min-width: 110px;">
+              <div class="fw-semibold">Abr 2021 – Abr 2023</div>
+              <div>2 años </div>
+            </div>
+            <div class="flex-grow-1">
+              <h4 class="h6 fw-bold mb-1 text-body">Desarrollador Backend</h4>
+              <div class="mb-1">Universidad Academia de Humanismo Cristiano</div>
+              <div class="small text-secondary mb-2">Informática · Desarrollador</div>
+              <p class="small mb-2">
+                Apoyo al desarrollo de aplicaciones, análisis de requisitos y diseño de soluciones lógicas
+                usando herramientas tecnológicas adecuadas para satisfacer necesidades de la Universidad.
+              </p>
+              <ul class="mb-0 small">
+                <li>Crear y evolucionar nuevas aplicaciones y sistemas informáticos.</li>
+                <li>Cooperar en capacitación e implementación de soluciones.</li>
+                <li>Documentar diseño lógico y físico de soluciones.</li>
+                <li>Asegurar correcto funcionamiento mediante pruebas.</li>
+                <li>Trabajo ágil con <strong>Scrum</strong> y <strong>Git</strong>.</li>
+
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Educación -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h5 fw-semibold mb-3 text-body">Formación académica</h3>
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <i class="bi bi-mortarboard fs-4 text-secondary"></i>
+            <div>
+              <div class="fw-semibold text-body">Ingeniero en Desarrollo de Software</div>
+              <div class="small text-secondary">Duoc UC</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-mortarboard fs-4 text-secondary"></i>
+            <div>
+              <div class="fw-semibold text-body">Analista Programador Computacional</div>
+              <div class="small text-secondary">Duoc UC</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Proyecto / despliegue -->
+      <div class="card shadow-sm border-0">
+        <div class="card-body">
+          <h3 class="h5 fw-semibold mb-3 text-body">Proyecto y despliegue</h3>
+          <ul class="small mb-0">
+            <li>Despliegue de <strong>Django + PostgreSQL</strong> en servidor Linux con <strong>SSL</strong> y <strong>dominio personalizado</strong>.</li>
+            <li>Buenas prácticas con <strong>Gunicorn</strong> + <strong>Nginx</strong>, entorno virtual y <strong>.env</strong>.</li>
+            <li>Automatización básica de deploy (migraciones, collectstatic, reinicio de servicios).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="col-12 col-lg-4">
+      <!-- Contacto -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Contacto</h3>
+          <ul class="list-unstyled small mb-0">
+            <li class="mb-2"><i class="bi bi-envelope me-2"></i><a href="mailto:pa.garrido.cid@gmail.com" class="link-body-emphasis text-decoration-none">pa.garrido.cid@gmail.com</a></li>
+            <li class="mb-2"><i class="bi bi-globe me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">olbapdev.uk</a></li>
+            <li class="mb-2"><i class="bi bi-book me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">Blog / Portafolio</a></li>
+            <li class="mb-0"><i class="bi bi-linkedin me-2"></i><a href="https://www.linkedin.com/in/pablo-garrido-cid-229407271/" target="_blank" class="link-body-emphasis text-decoration-none">LinkedIn</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Habilidades -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Tecnologías</h3>
+          <div class="d-flex flex-wrap gap-2 small">
+            <span class="badge text-bg-dark">Python</span>
+            <span class="badge text-bg-secondary">Django</span>
+            <span class="badge text-bg-secondary">REST</span>
+            <span class="badge text-bg-dark">PostgreSQL</span>
+            <span class="badge text-bg-secondary">MySQL</span>
+            <span class="badge text-bg-dark">PHP</span>
+            <span class="badge text-bg-secondary">JavaScript</span>
+            <span class="badge text-bg-secondary">HTML</span>
+            <span class="badge text-bg-secondary">Bootstrap 5</span>
+            <span class="badge text-bg-secondary">Git</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nube & DevOps -->
+      <div class="card shadow-sm border-0">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Cloud & DevOps</h3>
+          <div class="d-flex flex-wrap gap-2 small mb-3">
+            <span class="badge text-bg-secondary">GCP</span>
+            <span class="badge text-bg-secondary">AWS</span>
+            <span class="badge text-bg-secondary">Azure</span>
+            <span class="badge text-bg-secondary">Nginx</span>
+            <span class="badge text-bg-secondary">Gunicorn</span>
+            <span class="badge text-bg-secondary">Linux</span>
+            <span class="badge text-bg-secondary">SSL</span>
+            <span class="badge text-bg-secondary">Dominio</span>
+          </div>
+          <p class="small text-secondary mb-0">
+            Experiencia desplegando, securizando y manteniendo apps en servidores Linux con monitoreo básico,
+            logs, y pipelines de actualización manual/semiautomática.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<style>
+  @media print {
+    .navbar, footer, .btn, .dropdown, .alert { display: none !important; }
+    .card { box-shadow: none !important; border: 1px solid #ccc !important; }
+    a { text-decoration: none; color: #000 !important; }
+    body { color: #000; }
+  }
+</style>
 {% endblock %}

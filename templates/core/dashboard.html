@@ -10,14 +10,14 @@
   <div class="col-12 col-md-6 col-xl-3">
     <div class="card shadow-sm h-100">
       <div class="card-body">
-        <h5 class="card-title">Resumen</h5>
-        <p class="card-text">Aquí puedes colocar métricas, accesos rápidos o reportes.</p>
-        <a href="#" class="btn btn-primary btn-sm">Acción</a>
+        <h5 class="card-title">Finanzas</h5>
+        <p class="card-text">Registrar los movimientos financieros realizados durante el mes en curso.</p>
+        <a href="{% url 'gastos:list' %}" class="btn btn-outline-info btn-sm">Ver</a>
       </div>
     </div>
   </div>
 
-  <div class="col-12 col-md-6 col-xl-3">
+  {% comment %} <div class="col-12 col-md-6 col-xl-3">
     <div class="card shadow-sm h-100">
       <div class="card-body">
         <h5 class="card-title">Usuarios</h5>
@@ -45,6 +45,6 @@
         <a href="#" class="btn btn-outline-secondary btn-sm">Configurar</a>
       </div>
     </div>
-  </div>
+  </div> {% endcomment %}
 </div>
 {% endblock %}

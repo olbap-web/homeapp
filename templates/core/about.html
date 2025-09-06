@@ -49,7 +49,7 @@
           <div class="d-flex gap-3 py-3 border-bottom">
             <div class="text-secondary small" style="min-width: 110px;">
               <div class="fw-semibold">Jul 2023 – Actual</div>
-              <div>2 años, 2 meses</div>
+              <div>2 años + </div>
             </div>
             <div class="flex-grow-1">
               <h4 class="h6 fw-bold mb-1 text-body">Desarrollador FullStack</h4>
@@ -68,8 +68,8 @@
           <!-- Puesto previo -->
           <div class="d-flex gap-3 py-3">
             <div class="text-secondary small" style="min-width: 110px;">
-              <div class="fw-semibold">Abr 2021 – Abr 2023</div>
-              <div>2 años </div>
+              <div class="fw-semibold">Ene 2021 – Abr 2023</div>
+              <div>2 años, 4 meses </div>
             </div>
             <div class="flex-grow-1">
               <h4 class="h6 fw-bold mb-1 text-body">Desarrollador Backend</h4>
@@ -81,8 +81,8 @@
               </p>
               <ul class="mb-0 small">
                 <li>Crear y evolucionar nuevas aplicaciones y sistemas informáticos.</li>
-                <li>Cooperar en capacitación e implementación de soluciones.</li>
-                <li>Documentar diseño lógico y físico de soluciones.</li>
+                <li>Cooperar en capacitación e implementación de aplicaciones.</li>
+                <li>Documentar diseño lógico y físico de soluciones informáticas.</li>
                 <li>Asegurar correcto funcionamiento mediante pruebas.</li>
                 <li>Trabajo ágil con <strong>Scrum</strong> y <strong>Git</strong>.</li>
 
@@ -129,17 +129,7 @@
     <!-- Sidebar -->
     <aside class="col-12 col-lg-4">
       <!-- Contacto -->
-      <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body">
-          <h3 class="h6 fw-semibold mb-3 text-body">Contacto</h3>
-          <ul class="list-unstyled small mb-0">
-            <li class="mb-2"><i class="bi bi-envelope me-2"></i><a href="mailto:pa.garrido.cid@gmail.com" class="link-body-emphasis text-decoration-none">pa.garrido.cid@gmail.com</a></li>
-            <li class="mb-2"><i class="bi bi-globe me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">olbapdev.uk</a></li>
-            <li class="mb-2"><i class="bi bi-book me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">Blog / Portafolio</a></li>
-            <li class="mb-0"><i class="bi bi-linkedin me-2"></i><a href="https://www.linkedin.com/in/pablo-garrido-cid-229407271/" target="_blank" class="link-body-emphasis text-decoration-none">LinkedIn</a></li>
-          </ul>
-        </div>
-      </div>
+      
 
       <!-- Habilidades -->
       <div class="card shadow-sm border-0 mb-4">
@@ -180,16 +170,56 @@
           </p>
         </div>
       </div>
+      <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Contacto</h3>
+          <ul class="list-unstyled small mb-0">
+            <li class="mb-2"><i class="bi bi-envelope me-2"></i><a href="mailto:pa.garrido.cid@gmail.com" class="link-body-emphasis text-decoration-none">pa.garrido.cid@gmail.com</a></li>
+            <li class="mb-2"><i class="bi bi-globe me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">olbapdev.uk</a></li>
+            <li class="mb-2"><i class="bi bi-book me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">Blog / Portafolio</a></li>
+            <li class="mb-0"><i class="bi bi-linkedin me-2"></i><a href="https://www.linkedin.com/in/pablo-garrido-cid-229407271/" target="_blank" class="link-body-emphasis text-decoration-none">LinkedIn</a></li>
+          </ul>
+        </div>
+      </div>
     </aside>
   </div>
 </section>
 
 <style>
+  /* Opcional: letra un poco más pequeña en impresión */
+  :root { font-size: 14px; }
   @media print {
+    @page { size: A4; margin: 10mm; } /* Márgenes del PDF */
+    html, body { width: 210mm; height: 297mm; }
+    body {
+      color: #000;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      zoom: 0.85; /* ← sube/baja este valor (0.80–0.95) para encajar en 1 página */
+    }
+
+    /* Ocultar elementos no necesarios */
     .navbar, footer, .btn, .dropdown, .alert { display: none !important; }
+
+    /* Compactar espacios */
+    .py-2 { padding-top: 0 !important; padding-bottom: 0 !important; }
+    .mb-4 { margin-bottom: .5rem !important; }
+    .card-body { padding: .75rem .85rem !important; }
+    .gap-2, .gap-3, .gap-4 { gap: .5rem !important; }
+    .small { font-size: .82rem !important; }
+
+    /* Estética y enlaces */
     .card { box-shadow: none !important; border: 1px solid #ccc !important; }
     a { text-decoration: none; color: #000 !important; }
-    body { color: #000; }
+
+    /* Evitar cortes raros dentro de bloques */
+    .card, .card-body, .row, .col-12, .col-lg-8, aside,
+    ul, li, p, h1, h2, h3, h4 { break-inside: avoid-page; page-break-inside: avoid; }
+
+    /* Usar todo el ancho disponible */
+    .container, .container-fluid { max-width: 100% !important; padding: 0 !important; }
+    section { margin: 0 !important; padding: 0 !important; }
   }
 </style>
+
 {% endblock %}

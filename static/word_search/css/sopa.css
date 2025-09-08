@@ -1,0 +1,17 @@
+.grid {
+  user-select: none;
+  display: inline-block;
+  border: 1px solid #ddd;
+  background: #fff;
+}
+.grid-row { display: flex; }
+.cell {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid #eee; font-weight: 600;
+  cursor: pointer;
+}
+.cell.active { background: #e6f2ff; }
+.cell.confirmed { background: #d1ffd6; }
+.word-item { padding: 2px 0; }
+.word-item.found { text-decoration: line-through; color: #28a745; }

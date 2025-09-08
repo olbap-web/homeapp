@@ -1,0 +1,129 @@
+{% load static %}
+
+<nav class="navbar navbar-expand-lg navbar-light bg-body-tertiary border-bottom">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" href="{% url 'home' %}">
+      <i class="bi bi-rocket-takeoff"></i> Pablo Garrido Cid
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+            aria-controls="mainNavbar" aria-expanded="false" aria-label="Mostrar navegación">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}">
+            <i class="bi bi-house-door"></i> Inicio
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link{% if request.resolver_match.url_name == 'about' %} active{% endif %}" href="{% url 'about' %}">
+            <i class="bi bi-info-circle"></i> Perfil
+          </a>
+        </li>
+
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
+              <i class="bi bi-speedometer2"></i> Panel
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link{% if request.path|slice:':9' == '/finance/' %} active{% endif %}" href="{% url 'gastos:list' %}">
+              <i class="bi bi-book"></i> Finanzas
+            </a>
+          </li>
+
+          {# Dropdown de juegos #}
+          {% with ns=request.resolver_match.namespace path=request.path %}
+          <li class="nav-item dropdown">
+            <a
+              class="nav-link dropdown-toggle{% if ns == 'word_search' %} active{% elif path|slice:':13' == '/word-search/' %} active{% endif %}"
+              href="#"
+              role="button"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+            >
+              <i class="bi bi-controller"></i> Juegos
+            </a>
+            <ul class="dropdown-menu">
+              <li>
+                <a class="dropdown-item{% if ns == 'word_search' %} active{% elif path|slice:':13' == '/word-search/' %} active{% endif %}"
+                   href="{% url 'word_search:sopa_index' %}">
+                  <i class="bi bi-grid-3x3-gap me-2"></i>Sopa de Letras
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item disabled" href="#">
+                  <i class="bi bi-cards me-2"></i>Carioca (próximamente)
+                </a>
+              </li>
+            </ul>
+          </li>
+          {% endwith %}
+        {% endif %}
+      </ul>
+
+      <ul class="navbar-nav ms-auto align-items-center gap-2">
+        {# Botón de tema #}
+        <li class="nav-item dropdown">
+          <button class="btn btn-sm btn-navlink dropdown-toggle d-flex align-items-center gap-2"
+                  data-bs-toggle="dropdown" aria-expanded="false" id="themeDropdown">
+            <i class="bi bi-circle-half" id="themeIcon"></i>
+            <span class="d-none d-md-inline" id="themeLabel">Tema</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item d-flex align-items-center gap-2" data-theme-value="auto">
+              <i class="bi bi-circle-half"></i> Auto
+            </button></li>
+            <li><button class="dropdown-item d-flex align-items-center gap-2" data-theme-value="light">
+              <i class="bi bi-brightness-high"></i> Claro
+            </button></li>
+            <li><button class="dropdown-item d-flex align-items-center gap-2" data-theme-value="dark">
+              <i class="bi bi-moon-stars"></i> Oscuro
+            </button></li>
+          </ul>
+        </li>
+
+        {% if user.is_authenticated %}
+          <li class="nav-item dropdown">
+            <button class="btn btn-sm btn-navlink dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-person-circle"></i> {{ user.get_short_name|default:user.username }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="{% url 'dashboard' %}">
+                  <i class="bi bi-speedometer2 me-2"></i> Panel
+                </a>
+              </li>
+              {% if user.is_staff %}
+              <li>
+                <a class="dropdown-item" href="{% url 'admin:index' %}">
+                  <i class="bi bi-gear-fill me-2"></i> Administración
+                </a>
+              </li>
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-danger" id="logoutBtn">
+                    <i class="bi bi-box-arrow-right me-2"></i> Cerrar sesión
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="btn btn-primary" href="{% url 'login' %}?next={% url 'dashboard' %}">
+              <i class="bi bi-box-arrow-in-right"></i> Ingresar
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>

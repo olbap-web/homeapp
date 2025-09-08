@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sopa de Letras | Inicio{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h1 class="mb-3">Sopa de Letras</h1>
+  <p class="text-muted">Elige una dificultad para comenzar:</p>
+
+  <form class="d-flex gap-2 mb-4" method="post" action="{% url 'word_search:sopa_new' %}">
+    {% csrf_token %}
+    <select name="difficulty" class="form-select w-auto">
+      <option value="easy">Fácil</option>
+      <option value="medium">Media</option>
+      <option value="hard">Difícil</option>
+    </select>
+    <button class="btn btn-primary">Jugar</button>
+  </form>
+
+  <div class="row g-3">
+    {% for diff, plays in top.items %}
+    <div class="col-12 col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title text-capitalize">Top {{ diff }}</h5>
+          <ol class="mb-0">
+            {% for p in plays %}
+              <li>{{ p.user.username }} — <strong>{{ p.score }}</strong> pts ({{ p.seconds }}s)</li>
+            {% empty %}
+              <li class="text-muted">Sin partidas aún.</li>
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

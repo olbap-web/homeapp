@@ -5,7 +5,7 @@
 
 environment_*.py
 
-requirement.txt
+# requirement.txt
 
 exec_*.sh
 

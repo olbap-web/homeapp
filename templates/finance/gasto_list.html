@@ -64,10 +64,10 @@
 
 {# --- ALERTAS --- #}
 {% if egresos_mayores_que_ingresos %}
-<div class="alert alert-danger" role="alert">
+{% comment %} <div class="alert alert-danger" role="alert">
   <strong>Atención:</strong> Los <strong>egresos</strong> ({{ total_egresos|intcomma }})
   superan a los <strong>ingresos</strong> ({{ total_ingresos|intcomma }}). Balance: {{ balance|intcomma }}.
-</div>
+</div> {% endcomment %}
 {% endif %}
 
 {% if metodos_sobre_umbral %}
@@ -82,7 +82,7 @@
 {% endif %}
 
 {# --- RESUMEN EN TARJETAS --- #}
-<div class="row g-3 mb-4">
+{% comment %} <div class="row g-3 mb-4">
   <div class="col-12 col-md-4">
     <div class="card border-success">
       <div class="card-body">
@@ -107,7 +107,7 @@
       </div>
     </div>
   </div>
-</div>
+</div> {% endcomment %}
 
 {# --- SALDOS POR MÉTODO --- #}
 <div class="card mb-4">

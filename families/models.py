@@ -35,9 +35,9 @@ class FamilyGroup(models.Model):
 
 class Membership(models.Model):
     ROLE_CHOICES = [
-        ("OWNER", "Owner"),
-        ("ADMIN", "Admin"),
-        ("MEMBER", "Member"),
+        ("OWNER", "Dueño"),
+        ("ADMIN", "Administrador"),
+        ("MEMBER", "Familiar"),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="memberships")

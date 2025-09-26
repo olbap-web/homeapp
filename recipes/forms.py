@@ -3,7 +3,7 @@ from django import forms
 from django.forms import inlineformset_factory
 
 from families.models import FamilyGroup
-from .models import Recipe, RecipeIngredient, Step
+from .models import Recipe, RecipeIngredient, Step, Ingredient
 
 
 class ShareRecipeForm(forms.Form):

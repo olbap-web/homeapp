@@ -22,36 +22,36 @@
         <h5 class="card-title">Miembros</h5>
         <table class="table align-middle">
           <thead>
-            <tr>
-              <th>Usuario</th>
-              <th>Rol</th>
-              <th class="text-end">Acciones</th>
-            </tr>
+          <tr>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th class="text-end">Acciones</th>
+          </tr>
           </thead>
-          <tbody>
-            {% for m in members %}
-            <tr>
-              <td>
-                <div class="fw-medium">{{ m.user.username }}</div>
-                <div class="text-secondary small">{{ m.user.email }}</div>
-              </td>
-              <td>{{ m.get_role_display }}</td>
-              <td class="text-end">
-                {% if can_invite and m.user.id != group.owner.id %}
-                  <a class="btn btn-sm btn-outline-danger"
-                     href="{% url 'families:remove_member' group.id m.id %}"
-                     onclick="return confirm('¿Quitar a {{ m.user.username }} del grupo?')">
-                    Quitar
-                  </a>
-                {% else %}
-                  <span class="text-secondary small">—</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="3" class="text-secondary">No hay miembros.</td></tr>
-            {% endfor %}
-          </tbody>
+        <tbody>
+          {% for m in members %}
+          <tr>
+            <td>
+              <div class="fw-medium">{{ m.user.username }}</div>
+              <div class="text-secondary small">{{ m.user.email }}</div>
+            </td>
+            <td>{{ m.get_role_display }}</td>
+            <td class="text-end">
+              {% if can_invite and m.user.id != group.owner.id %}
+                <a class="btn btn-sm btn-outline-danger"
+                   href="{% url 'families:remove_member' group.id m.id %}"
+                   onclick="return confirm('¿Quitar a {{ m.user.username }} del grupo?')">
+                  Quitar
+                </a>
+              {% else %}
+                <span class="text-secondary small">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-secondary">No hay miembros.</td></tr>
+          {% endfor %}
+        </tbody>
         </table>
       </div>
     </div>
@@ -126,5 +126,58 @@
 </div>
 {% endif %}
 
+
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <div class="d-flex align-items-center justify-content-between">
+      <h5 class="card-title mb-0">
+        Recetas del grupo <span class="text-secondary">({{ recipes_count }})</span>
+      </h5>
+      <div class="d-flex gap-2">
+        {% comment %} <a class="btn btn-sm btn-outline-dark" href="{% url 'recipes:group_recipes' group.id %}">
+          Ver todas
+        </a>
+        <a class="btn btn-sm btn-primary" href="{% url 'recipes:recipe_create' %}?group={{ group.id }}">
+          Nueva receta para este grupo
+        </a> {% endcomment %}
+      </div>
+    </div>
+
+    {% if group_recipes %}
+      <div class="row g-3 mt-2">
+        {% for r in group_recipes %}
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            {% if r.image %}
+              <img src="{{ r.image.url }}" class="card-img-top" alt="{{ r.title }}">
+            {% endif %}
+            <div class="card-body d-flex flex-column">
+              <h6 class="card-title mb-1">{{ r.title }}</h6>
+              <p class="text-secondary small mb-2">
+                de <strong>{{ r.owner.username }}</strong> · {{ r.get_total_time }} min · {{ r.servings }} porciones
+              </p>
+              <div class="mt-auto d-flex gap-2">
+                <a class="btn btn-sm btn-outline-dark" href="{% url 'recipes:recipe_detail' r.id %}">Ver</a>
+                {% if r.owner_id == request.user.id %}
+                  <a class="btn btn-sm btn-outline-warning" href="{% url 'recipes:recipe_edit' r.id %}">Editar</a>
+                  <a class="btn btn-sm btn-outline-danger"
+                     href="{% url 'recipes:unshare_recipe' r.id %}"
+                     onclick="return confirm('¿Dejar de compartir esta receta con el grupo?')">
+                    Dejar de compartir
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-info mt-3 mb-0">No hay recetas compartidas en este grupo.</div>
+    {% endif %}
+  </div>
+</div>
+
+{# Futuro: otras listas (mascotas, tareas, etc.) pueden seguir este patrón de card #}
 
 {% endblock %}

@@ -4,9 +4,9 @@
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-3">
   <h1 class="h4 mb-0">Mis recetas</h1>
-  <a class="btn btn-primary" href="{% url 'recipes:recipe_create' %}">
+  {% comment %} <a class="btn btn-primary" href="{% url 'recipes:recipe_create' %}">
     <i class="bi bi-plus-lg"></i> Nueva receta
-  </a>
+  </a> {% endcomment %}
 </div>
 
 {% if messages %}

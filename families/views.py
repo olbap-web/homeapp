@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .forms import FamilyGroupForm, InviteMemberForm
 from .models import FamilyGroup, Membership
 
+from recipes.models import Recipe
 
 def _user_groups_qs(user):
     return FamilyGroup.objects.filter(memberships__user=user, memberships__is_active=True).distinct()
@@ -161,3 +162,42 @@ def reinstate_member(request, group_id: int, membership_id: int):
     member.save(update_fields=["is_active"])
     messages.success(request, f"{member.user.username} fue re-invitado (reactivado) en el grupo.")
     return redirect("families:group_detail", group_id=group.id)
+
+
+@login_required
+def group_detail(request, group_id: int):
+    group = get_object_or_404(FamilyGroup, pk=group_id)
+    is_member = Membership.objects.filter(group=group, user=request.user, is_active=True).exists()
+    if not is_member:
+        messages.error(request, "No tienes acceso a este grupo.")
+        return redirect("families:my_groups")
+
+    members = Membership.objects.filter(group=group, is_active=True).select_related("user")
+    past_members = Membership.objects.filter(group=group, is_active=False).select_related("user").order_by("-id")
+    can_invite = (group.owner_id == request.user.id)
+
+    # 👇 NUEVO: recetas compartidas con este grupo (muestra las más recientes; ajusta el slice si quieres)
+    group_recipes = (
+        Recipe.objects
+        .filter(visibility="GROUP", family_group=group)
+        .select_related("owner")
+        .order_by("-id")
+    )
+    recipes_count = group_recipes.count()
+    group_recipes_preview = list(group_recipes[:12])  # muestra hasta 12 en el detalle
+
+    invite_form = InviteMemberForm()
+
+    return render(
+        request,
+        "families/group_detail.html",
+        {
+            "group": group,
+            "members": members,
+            "past_members": past_members,
+            "can_invite": can_invite,
+            "invite_form": invite_form,
+            "group_recipes": group_recipes_preview,
+            "recipes_count": recipes_count,
+        },
+    )

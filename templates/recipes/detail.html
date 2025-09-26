@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ recipe.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">{{ recipe.title }}</h1>
+  <div class="d-flex gap-2">
+    {% if recipe.owner_id == request.user.id %}
+      {% if recipe.visibility == "GROUP" %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:share_recipe' recipe.id %}">Cambiar grupo</a>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'recipes:unshare_recipe' recipe.id %}">Dejar de compartir</a>
+      {% else %}
+        <a class="btn btn-sm btn-primary" href="{% url 'recipes:share_recipe' recipe.id %}">Compartir con grupo</a>
+      {% endif %}
+    {% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'recipes:my_recipes' %}">Mis recetas</a>
+  </div>
+</div>
+
+<div class="mb-2">
+  {% if recipe.visibility == "PRIVATE" %}
+    <span class="badge text-bg-secondary">Privada</span>
+  {% elif recipe.visibility == "GROUP" and recipe.family_group %}
+    <span class="badge text-bg-primary">Grupo: {{ recipe.family_group.name }}</span>
+  {% else %}
+    <span class="badge text-bg-success">Pública</span>
+  {% endif %}
+</div>
+
+<p class="text-secondary">Tiempo total: {{ recipe.get_total_time }} min · Porciones: {{ recipe.servings }}</p>
+
+<h5>Ingredientes</h5>
+<ul>
+  {% for ri in recipe.get_ingredients %}
+    <li>{{ ri.quantity }} {{ ri.unit }} {{ ri.ingredient.name }}{% if ri.notes %} — {{ ri.notes }}{% endif %}</li>
+  {% empty %}
+    <li class="text-secondary">Sin ingredientes.</li>
+  {% endfor %}
+</ul>
+
+<h5>Pasos</h5>
+<ol>
+  {% for s in recipe.get_steps %}
+    <li>{{ s.text }}</li>
+  {% empty %}
+    <li class="text-secondary">Sin pasos.</li>
+  {% endfor %}
+</ol>
+{% endblock %}

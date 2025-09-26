@@ -35,10 +35,20 @@
               <i class="bi bi-book"></i> Finanzas
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link{% if request.path|slice:':9' == '/families/' %} active{% endif %}" href="{% url 'families:my_groups' %}">
+              <i class="bi bi-info-circle"></i> Grupos Familiares
+            </a>
+          </li>
 
+          <li class="nav-item">
+            <a class="nav-link{% if request.path|slice:':9' == '/recipes/' %} active{% endif %}" href="{% url 'recipes:my_recipes' %}">
+              <i class="bi bi-info-circle"></i> Recetas
+            </a>
+          </li>
           {# Dropdown de juegos #}
           {% with ns=request.resolver_match.namespace path=request.path %}
-          <li class="nav-item dropdown">
+          {% comment %} <li class="nav-item dropdown">
             <a
               class="nav-link dropdown-toggle{% if ns == 'word_search' %} active{% elif path|slice:':13' == '/word-search/' %} active{% endif %}"
               href="#"
@@ -61,7 +71,7 @@
                 </a>
               </li>
             </ul>
-          </li>
+          </li> {% endcomment %}
           {% endwith %}
         {% endif %}
       </ul>

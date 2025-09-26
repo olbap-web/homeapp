@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Mis recetas{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Mis recetas</h1>
+  <a class="btn btn-primary" href="{% url 'recipes:recipe_create' %}">
+    <i class="bi bi-plus-lg"></i> Nueva receta
+  </a>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<div class="row g-3">
+  {% for r in recipes %}
+  <div class="col-12 col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm">
+      {% if r.image %}
+        <img src="{{ r.image.url }}" class="card-img-top" alt="{{ r.title }}">
+      {% endif %}
+      <div class="card-body d-flex flex-column">
+        <h5 class="card-title">{{ r.title }}</h5>
+        <p class="text-secondary small mb-2">
+          {{ r.get_total_time }} min · Porciones: {{ r.servings }}
+        </p>
+        <div class="mb-2">
+          {% if r.visibility == "PRIVATE" %}
+            <span class="badge text-bg-secondary">Privada</span>
+          {% elif r.visibility == "GROUP" and r.family_group %}
+            <span class="badge text-bg-primary">Grupo: {{ r.family_group.name }}</span>
+          {% else %}
+            <span class="badge text-bg-success">Pública</span>
+          {% endif %}
+        </div>
+        <div class="mt-auto d-flex gap-2">
+          <a class="btn btn-sm btn-outline-dark" href="{% url 'recipes:recipe_detail' r.id %}">Ver</a>
+          {% if r.owner_id == request.user.id %}
+            {% if r.visibility == "GROUP" %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:share_recipe' r.id %}">Cambiar grupo</a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'recipes:unshare_recipe' r.id %}"
+                 onclick="return confirm('¿Dejar de compartir esta receta?')">
+                 Dejar de compartir
+              </a>
+                
+            {% else %}
+              <a class="btn btn-sm btn-primary" href="{% url 'recipes:share_recipe' r.id %}">Compartir con grupo</a>
+            {% endif %}
+            {% if r.owner_id == request.user.id %}
+              <a class="btn btn-sm btn-outline-warning" href="{% url 'recipes:recipe_edit' r.id %}">
+                <i class="bi bi-pencil-square"></i> Editar
+              </a>
+            {% endif %} 
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="alert alert-info">Aún no tienes recetas propias.</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

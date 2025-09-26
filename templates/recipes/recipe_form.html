@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Editar{% else %}Crear{% endif %} receta{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">{% if is_edit %}Editar{% else %}Crear{% endif %} receta</h1>
+  <div>
+    <a class="btn btn-outline-secondary" href="{% url 'recipes:my_recipes' %}">Mis recetas</a>
+    {% if is_edit %}
+      <a class="btn btn-outline-dark" href="{% url 'recipes:recipe_detail' recipe.id %}">Ver</a>
+    {% endif %}
+  </div>
+</div>
+
+{# Mensajes generales (opcional) #}
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+{# Resumen de errores de form + formsets #}
+{% if form.errors or form.non_field_errors or ing_formset.non_form_errors or step_formset.non_form_errors %}
+  <div class="alert alert-danger">
+    <h6 class="mb-2">Corrige estos campos:</h6>
+    <ul class="mb-0">
+      {# Errores del form principal por campo #}
+      {% for field in form %}
+        {% for err in field.errors %}
+          <li><strong>{{ field.label }}:</strong> {{ err }}</li>
+        {% endfor %}
+      {% endfor %}
+      {# Errores no asociados a un campo específico del form principal #}
+      {% for err in form.non_field_errors %}
+        <li>{{ err }}</li>
+      {% endfor %}
+
+      {# Errores del formset de ingredientes #}
+      {% for err in ing_formset.non_form_errors %}
+        <li><strong>Ingredientes:</strong> {{ err }}</li>
+      {% endfor %}
+      {% for f in ing_formset.forms %}
+        {% if f.errors or f.non_field_errors %}
+          <li>
+            <strong>Ingrediente #{{ forloop.counter }}:</strong>
+            <ul class="mb-0">
+              {% for bf in f.visible_fields %}
+                {% for err in bf.errors %}
+                  <li><strong>{{ bf.label }}:</strong> {{ err }}</li>
+                {% endfor %}
+              {% endfor %}
+              {% for err in f.non_field_errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {# Errores del formset de pasos #}
+      {% for err in step_formset.non_form_errors %}
+        <li><strong>Pasos:</strong> {{ err }}</li>
+      {% endfor %}
+      {% for f in step_formset.forms %}
+        {% if f.errors or f.non_field_errors %}
+          <li>
+            <strong>Paso #{{ forloop.counter }}:</strong>
+            <ul class="mb-0">
+              {% for bf in f.visible_fields %}
+                {% for err in bf.errors %}
+                  <li><strong>{{ bf.label }}:</strong> {{ err }}</li>
+                {% endfor %}
+              {% endfor %}
+              {% for err in f.non_field_errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="card p-3 shadow-sm">
+  {% csrf_token %}
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-7">
+      <div class="mb-3">
+        <label class="form-label">Título</label>
+        {{ form.title }}
+        {% if form.title.errors %}<div class="invalid-feedback d-block">{{ form.title.errors|join:", " }}</div>{% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Descripción</label>
+        {{ form.description }}
+        {% if form.description.errors %}<div class="invalid-feedback d-block">{{ form.description.errors|join:", " }}</div>{% endif %}
+      </div>
+
+      <div class="row g-3">
+        <div class="col-4">
+          <label class="form-label">Preparación (min)</label>
+          {{ form.prep_time_min }}
+          {% if form.prep_time_min.errors %}<div class="invalid-feedback d-block">{{ form.prep_time_min.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-4">
+          <label class="form-label">Cocción (min)</label>
+          {{ form.cook_time_min }}
+          {% if form.cook_time_min.errors %}<div class="invalid-feedback d-block">{{ form.cook_time_min.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-4">
+          <label class="form-label">Porciones</label>
+          {{ form.servings }}
+          {% if form.servings.errors %}<div class="invalid-feedback d-block">{{ form.servings.errors|join:", " }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="mb-3 mt-3">
+        <label class="form-label">Imagen</label>
+        {{ form.image }}
+        {% if form.image.errors %}<div class="invalid-feedback d-block">{{ form.image.errors|join:", " }}</div>{% endif %}
+      </div>
+
+      <div class="row g-3">
+        <div class="col-6">
+          <label class="form-label">Visibilidad</label>
+          {{ form.visibility }}
+          {% if form.visibility.errors %}<div class="invalid-feedback d-block">{{ form.visibility.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-6">
+          <label class="form-label">Grupo (si visibilidad = Grupo)</label>
+          {{ form.family_group }}
+          {% if form.family_group.errors %}<div class="invalid-feedback d-block">{{ form.family_group.errors|join:", " }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="mb-3 mt-3">
+        <label class="form-label">Etiquetas</label>
+        {{ form.tags }}
+        {% if form.tags.errors %}<div class="invalid-feedback d-block">{{ form.tags.errors|join:", " }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <h5 class="mb-2">Ingredientes</h5>
+      {{ ing_formset.management_form }}
+      <div id="ingredients-forms">
+        {% for f in ing_formset %}
+          <div class="border rounded p-2 mb-2">
+            <div class="row g-2">
+              <div class="col-6">
+                {{ f.ingredient.label_tag }} {{ f.ingredient }}
+                {% if f.ingredient.errors %}<div class="invalid-feedback d-block">{{ f.ingredient.errors|join:", " }}</div>{% endif %}
+
+                <small class="text-secondary d-block mt-1">o escribe uno nuevo:</small>
+                {{ f.ingredient_name }}
+                {% if f.ingredient_name.errors %}<div class="invalid-feedback d-block">{{ f.ingredient_name.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="col-3">
+                {{ f.quantity.label_tag }} {{ f.quantity }}
+                {% if f.quantity.errors %}<div class="invalid-feedback d-block">{{ f.quantity.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="col-3">
+                {{ f.unit.label_tag }} {{ f.unit }}
+                {% if f.unit.errors %}<div class="invalid-feedback d-block">{{ f.unit.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                {{ f.notes.label_tag }} {{ f.notes }}
+                {% if f.notes.errors %}<div class="invalid-feedback d-block">{{ f.notes.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                {% if f.DELETE %}<label class="form-check-label">{{ f.DELETE }} Eliminar</label>{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-sm btn-outline-primary" type="button" id="add-ingredient">Agregar ingrediente</button>
+
+      <hr class="my-4">
+
+      <h5 class="mb-2">Pasos</h5>
+      {{ step_formset.management_form }}
+      <div id="steps-forms">
+        {% for f in step_formset %}
+          <div class="border rounded p-2 mb-2">
+            <div class="row g-2">
+              <div class="col-3">
+                {{ f.order.label_tag }} {{ f.order }}
+                {% if f.order.errors %}<div class="invalid-feedback d-block">{{ f.order.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="col-9">
+                {{ f.text.label_tag }} {{ f.text }}
+                {% if f.text.errors %}<div class="invalid-feedback d-block">{{ f.text.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                {% if f.DELETE %}<label class="form-check-label">{{ f.DELETE }} Eliminar</label>{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-sm btn-outline-primary" type="button" id="add-step">Agregar paso</button>
+    </div>
+  </div>
+
+  <div class="mt-3">
+    <button class="btn btn-primary" type="submit">{% if is_edit %}Guardar cambios{% else %}Crear receta{% endif %}</button>
+    <a class="btn btn-secondary" href="{% url 'recipes:my_recipes' %}">Cancelar</a>
+  </div>
+</form>
+
+<script>
+(function() {
+  function replaceIndex(str, index) {
+    // Reemplaza el índice -0- por -{index}- en names/ids/for
+    return str.replace(/-(\d+)-/, '-' + index + '-');
+  }
+
+  function nextStepOrder() {
+    const inputs = Array.from(document.querySelectorAll('#steps-forms input[id^="id_steps-"][id$="-order"]'));
+    const values = inputs.map(i => parseInt(i.value || 0, 10)).filter(n => !isNaN(n));
+    return values.length ? Math.max(...values) + 1 : 1;
+  }
+
+  function cleanClonedErrors(container) {
+    // Elimina mensajes clonados de errores y clases is-invalid del bloque clonado
+    container.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
+    container.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+  }
+
+  function addForm(prefix) {
+    const totalInput = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+    const total = parseInt(totalInput.value, 10);
+    const container = document.getElementById(prefix === 'ings' ? 'ingredients-forms' : 'steps-forms');
+    const first = container.querySelector('.border');
+    if (!first) return;
+
+    const newForm = first.cloneNode(true);
+
+    // Actualiza labels 'for'
+    newForm.querySelectorAll('label').forEach((lbl) => {
+      if (lbl.htmlFor) lbl.htmlFor = replaceIndex(lbl.htmlFor, total);
+    });
+
+    // Actualiza names/ids y limpia valores
+    newForm.querySelectorAll('input, textarea, select').forEach((el) => {
+      if (el.name) el.name = replaceIndex(el.name, total);
+      if (el.id) el.id = replaceIndex(el.id, total);
+
+      // Limpia valores según tipo
+      if (el.type === 'checkbox') {
+        el.checked = false;
+      } else if (el.tagName === 'SELECT') {
+        el.selectedIndex = 0;
+      } else {
+        el.value = '';
+      }
+    });
+
+    // Limpia hidden id del formset (ej: ings-0-id)
+    const hiddenId = newForm.querySelector('input[name$="-id"]');
+    if (hiddenId) hiddenId.value = '';
+
+    // Si es un paso, asignar siguiente orden automáticamente
+    if (prefix === 'steps') {
+      const orderInput = newForm.querySelector('input[id$="-order"]');
+      if (orderInput) orderInput.value = nextStepOrder();
+    }
+
+    cleanClonedErrors(newForm);
+    container.appendChild(newForm);
+    totalInput.value = total + 1;
+  }
+
+  const btnIng = document.getElementById('add-ingredient');
+  if (btnIng) btnIng.addEventListener('click', function() { addForm('ings'); });
+
+  const btnStep = document.getElementById('add-step');
+  if (btnStep) btnStep.addEventListener('click', function() { addForm('steps'); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} | Grupo{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">{{ group.name }}</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'families:my_groups' %}">
+    Volver
+  </a>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Miembros</h5>
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in members %}
+            <tr>
+              <td>
+                <div class="fw-medium">{{ m.user.username }}</div>
+                <div class="text-secondary small">{{ m.user.email }}</div>
+              </td>
+              <td>{{ m.get_role_display }}</td>
+              <td class="text-end">
+                {% if can_invite and m.user.id != group.owner.id %}
+                  <a class="btn btn-sm btn-outline-danger"
+                     href="{% url 'families:remove_member' group.id m.id %}"
+                     onclick="return confirm('¿Quitar a {{ m.user.username }} del grupo?')">
+                    Quitar
+                  </a>
+                {% else %}
+                  <span class="text-secondary small">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-secondary">No hay miembros.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Invitar miembro</h5>
+        {% if can_invite %}
+          <form method="post" action="{% url 'families:invite_member' group.id %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Usuario o email</label>
+              {{ invite_form.username_or_email }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Rol</label>
+              {{ invite_form.role }}
+            </div>
+            <button class="btn btn-primary" type="submit">Invitar</button>
+          </form>
+          <p class="text-secondary small mt-2">
+            * Sólo se puede invitar a usuarios ya registrados (por username o email).
+          </p>
+        {% else %}
+          <div class="alert alert-warning">
+            Sólo el propietario del grupo puede invitar miembros.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if past_members %}
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <h5 class="card-title">Miembros anteriores</h5>
+    <p class="text-secondary small mb-3">Usuarios que estuvieron en el grupo y fueron removidos. Puedes re-invitarlos sin buscarlos.</p>
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol anterior</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in past_members %}
+        <tr>
+          <td>
+            <div class="fw-medium">{{ m.user.username }}</div>
+            <div class="text-secondary small">{{ m.user.email }}</div>
+          </td>
+          <td>{{ m.get_role_display }}</td>
+          <td class="text-end">
+            {% if can_invite %}
+              <a class="btn btn-sm btn-outline-success"
+                 href="{% url 'families:reinstate_member' group.id m.id %}">
+                Re-invitar
+              </a>
+            {% else %}
+              <span class="text-secondary small">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+
+{% endblock %}

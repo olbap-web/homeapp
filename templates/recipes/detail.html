@@ -32,7 +32,7 @@
 <h5>Ingredientes</h5>
 <ul>
   {% for ri in recipe.get_ingredients %}
-    <li>{{ ri.ingredient.name }}  -  {{ ri.quantity }} {{ ri.unit }} | {% if ri.notes %} {{ ri.notes }}{% endif %}</li>
+    <li>{{ ri.ingredient.name }}  -  {{ ri.quantity }} {{ ri.unit }} {% if ri.notes %} | {{ ri.notes }}{% endif %}</li>
   {% empty %}
     <li class="text-secondary">Sin ingredientes.</li>
   {% endfor %}

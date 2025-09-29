@@ -131,10 +131,10 @@
   <div class="card-body">
     <div class="d-flex align-items-center justify-content-between">
       <h5 class="card-title mb-0">
-        Recetas del grupo <span class="text-secondary">({{ recipes_count }})</span>
+        Recetas <span class="text-secondary">({{ recipes_count }})</span>
       </h5>
       <div class="d-flex gap-2">
-        {% comment %} <a class="btn btn-sm btn-outline-dark" href="{% url 'recipes:group_recipes' group.id %}">
+        {% comment %} <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:group_recipes' group.id %}">
           Ver todas
         </a>
         <a class="btn btn-sm btn-primary" href="{% url 'recipes:recipe_create' %}?group={{ group.id }}">
@@ -157,7 +157,7 @@
                 de <strong>{{ r.owner.username }}</strong> · {{ r.get_total_time }} min · {{ r.servings }} porciones
               </p>
               <div class="mt-auto d-flex gap-2">
-                <a class="btn btn-sm btn-outline-dark" href="{% url 'recipes:recipe_detail' r.id %}">Ver</a>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:recipe_detail' r.id %}">Ver</a>
                 {% if r.owner_id == request.user.id %}
                   <a class="btn btn-sm btn-outline-warning" href="{% url 'recipes:recipe_edit' r.id %}">Editar</a>
                   <a class="btn btn-sm btn-outline-danger"

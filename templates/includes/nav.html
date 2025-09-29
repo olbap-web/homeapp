@@ -25,11 +25,11 @@
         </li>
 
         {% if user.is_authenticated %}
-          <li class="nav-item">
+          {% comment %} <li class="nav-item">
             <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
               <i class="bi bi-speedometer2"></i> Panel
             </a>
-          </li>
+          </li> {% endcomment %}
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/finance/' %} active{% endif %}" href="{% url 'gastos:list' %}">
               <i class="bi bi-book"></i> Finanzas
@@ -37,13 +37,26 @@
           </li>
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/families/' %} active{% endif %}" href="{% url 'families:my_groups' %}">
-              <i class="bi bi-info-circle"></i> Grupos Familiares
+              <i class="bi bi-people"></i> Grupos
             </a>
           </li>
 
+          {% comment %} 
+
+            -> https://icons.getbootstrap.com/
+            -bi bi-emoji-dizzy
+            -bi bi-emoji-wink
+            -bi bi-file-code
+            -bi bi-envelope-arrow-dropdown
+
+            ...
+
+
+          {% endcomment %}
+
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/recipes/' %} active{% endif %}" href="{% url 'recipes:my_recipes' %}">
-              <i class="bi bi-info-circle"></i> Recetas
+              <i class="bi bi-book-half"></i> Recetas
             </a>
           </li>
           {# Dropdown de juegos #}

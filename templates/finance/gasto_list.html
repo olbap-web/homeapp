@@ -31,8 +31,8 @@
     <label class="form-label">Categoría</label>
     <select class="form-select" name="categoria">
       <option value="">Todas</option>
-      {% for c in categorias %}
-        <option value="{{ c.id }}" {% if f_categoria == c.id %}selected{% endif %}>{{ c.descripcion }}</option>
+      {% for cat in categorias %}
+        <option value="{{ cat.id }}" {% if f_categoria == cat.id %}selected{% endif %}>{{ cat.descripcion }}</option>
       {% endfor %}
     </select>
   </div>
@@ -41,8 +41,8 @@
     <label class="form-label">Método de pago</label>
     <select class="form-select" name="metodo">
       <option value="">Todos</option>
-      {% for m in metodos %}
-        <option value="{{ m.id }}" {% if f_metodo == m.id %}selected{% endif %}>{{ m.descripcion }}</option>
+      {% for metodo in metodos %}
+        <option value="{{ metodo.id }}" {% if f_metodo == metodo.id %}selected{% endif %}>{{ metodo.descripcion }}</option>
       {% endfor %}
     </select>
   </div>

@@ -4,7 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/x-icon" href="{% static 'core/favicon.ico' %}">
+
+  {% comment %} <link rel="icon" type="image/x-icon" href="{% static 'core/favicon.ico' %}"> {% endcomment %}
+
+
+  <link rel="icon" href="{% static 'core/favicon.ico' %}" sizes="any">
+{% comment %} <link rel="icon" type="image/png" href="{% static 'core/favicon.png' %}">
+<link rel="apple-touch-icon" href="{% static 'core/favicon.png' %}"> {% endcomment %}
+
+
 
   <title>{% block title %}{% endblock %} | olbapdev</title>
 

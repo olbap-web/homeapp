@@ -156,20 +156,16 @@ document.addEventListener("DOMContentLoaded", function () {
   const montoInput = document.querySelector("#id_monto");
   if (!montoInput) return;
 
-  // ✅ forzar a texto para permitir separadores de miles
   montoInput.setAttribute("type", "text");
   montoInput.setAttribute("inputmode", "numeric");
   montoInput.setAttribute("autocomplete", "off");
 
   montoInput.addEventListener("input", function (e) {
-    // solo dígitos
     let value = e.target.value.replace(/\D/g, "");
     if (!value) { e.target.value = ""; return; }
-    // formatear en es-CL
     e.target.value = new Intl.NumberFormat("es-CL").format(value);
   });
 
-  // Antes de enviar, quitar puntos (.) para que el backend reciba solo números
   if (montoInput.form) {
     montoInput.form.addEventListener("submit", function () {
       montoInput.value = montoInput.value.replace(/\./g, "");

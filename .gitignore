@@ -14,4 +14,8 @@ config/
 
 __py*/
 
-bootstrap/
+# bootstrap/
+
+core/static/core/*
+
+static/*

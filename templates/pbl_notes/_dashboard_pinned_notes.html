@@ -1,0 +1,21 @@
+<div class="card">
+  <div class="card-header">
+    <i class="bi bi-pin-angle"></i> Notas ancladas
+  </div>
+  <div class="card-body p-0">
+    <ul class="list-group list-group-flush">
+      {% for note in pinned_notes %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+          <div class="me-auto">
+            <a class="fw-semibold" href="{% url 'notes:note_detail' note.pk %}">{{ note.title }}</a>
+            <div class="small text-muted">Actualizada {{ note.updated_at }}</div>
+            <div class="text-truncate">{{ note.content|default:"(sin contenido)" }}</div>
+          </div>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'notes:note_update' note.pk %}"><i class="bi bi-pencil"></i></a>
+        </li>
+      {% empty %}
+        <li class="list-group-item text-muted">No tienes notas ancladas.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Notas{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Notas</h1>
+  <a class="btn btn-primary" href="{% url 'pbl_notes:note_create' %}">
+    <i class="bi bi-plus-lg"></i> Nueva nota
+  </a>
+</div>
+
+<form class="row g-2 align-items-center mb-3" method="get">
+  <div class="col-auto">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Buscar...">
+  </div>
+  <div class="col-auto form-check">
+    <input class="form-check-input" type="checkbox" id="archived" name="archived" value="1" {% if show_archived %}checked{% endif %}>
+    <label class="form-check-label" for="archived">Mostrar archivadas</label>
+  </div>
+  <div class="col-auto form-check">
+    <input class="form-check-input" type="checkbox" id="only_pinned" name="solo_ancladas" value="1" {% if only_pinned %}checked{% endif %}>
+    <label class="form-check-label" for="only_pinned">Solo ancladas</label>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for note in object_list %}
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="card h-100 border">
+        <div class="card-body">
+          {% if note.is_pinned %}
+            <span class="badge bg-warning text-dark mb-2">Anclada</span>
+          {% endif %}
+          {% if note.is_archived %}
+            <span class="badge bg-secondary mb-2">Archivada</span>
+          {% endif %}
+          <h5 class="card-title mb-1">
+            <a href="{% url 'pbl_notes:note_detail' note.pk %}">{{ note.title }}</a>
+          </h5>
+          <p class="text-muted small mb-2">Actualizada {{ note.updated_at }}</p>
+          <p class="mb-0 text-truncate">{{ note.content|default:"(sin contenido)" }}</p>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">No hay notas.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

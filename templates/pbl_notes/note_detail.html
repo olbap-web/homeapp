@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ object.title }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">{{ object.title }}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{% url 'pbl_notes:note_update' object.pk %}">
+      <i class="bi bi-pencil-square"></i> Editar
+    </a>
+    <form method="post" action="{% url 'pbl_notes:note_pin_toggle' object.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-primary" type="submit">
+        {% if object.is_pinned %}<i class="bi bi-pin-angle-fill"></i> Desanclar{% else %}<i class="bi bi-pin-angle"></i> Anclar{% endif %}
+      </button>
+    </form>
+    <form method="post" action="{% url 'pbl_notes:note_archive_toggle' object.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-warning" type="submit">
+        {% if object.is_archived %}<i class="bi bi-archive"></i> Desarchivar{% else %}<i class="bi bi-archive-fill"></i> Archivar{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <p class="text-muted mb-1">Actualizada: {{ object.updated_at }}</p>
+    <div style="white-space:pre-wrap">{{ object.content|default:"(sin contenido)" }}</div>
+  </div>
+</div>
+
+<div class="mt-4">
+  <a href="{% url 'pbl_notes:note_list' %}" class="btn btn-outline-info">
+    <i class="bi bi-arrow-left"></i> Volver a la lista
+  </a>
+</div>
+
+{% endblock %}

@@ -24,11 +24,10 @@
     <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
   </div>
 </form>
-
 <div class="row g-3">
   {% for note in object_list %}
     <div class="col-12 col-md-6 col-lg-4">
-      <div class="card h-100 border">
+      <div class="card h-100 border position-relative">
         <div class="card-body">
           {% if note.is_pinned %}
             <span class="badge bg-warning text-dark mb-2">Anclada</span>
@@ -36,11 +35,11 @@
           {% if note.is_archived %}
             <span class="badge bg-secondary mb-2">Archivada</span>
           {% endif %}
-          <h5 class="card-title mb-1">
-            <a href="{% url 'pbl_notes:note_detail' note.pk %}">{{ note.title }}</a>
-          </h5>
+          <h5 class="card-title mb-1">{{ note.title }}</h5>
           <p class="text-muted small mb-2">Actualizada {{ note.updated_at }}</p>
           <p class="mb-0 text-truncate">{{ note.content|default:"(sin contenido)" }}</p>
+
+          <a href="{% url 'pbl_notes:note_detail' note.pk %}" class="stretched-link"></a>
         </div>
       </div>
     </div>
@@ -50,4 +49,5 @@
     </div>
   {% endfor %}
 </div>
+
 {% endblock %}

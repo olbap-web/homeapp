@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-3">
   <h1 class="h4 mb-0">{{ object.title }}</h1>
-  <div class="d-flex gap-2">
+  {% comment %} <div class="d-flex gap-2">
     <a class="btn btn-outline-success" href="{% url 'pbl_notes:note_update' object.pk %}">
       <i class="bi bi-pencil-square"></i> Editar
     </a>
@@ -19,13 +19,15 @@
         {% if object.is_archived %}<i class="bi bi-archive"></i> Desarchivar{% else %}<i class="bi bi-archive-fill"></i> Archivar{% endif %}
       </button>
     </form>
-  </div>
+  </div> {% endcomment %}
 </div>
 
 <div class="card">
   <div class="card-body">
     <p class="text-muted mb-1">Actualizada: {{ object.updated_at }}</p>
-    <div style="white-space:pre-wrap">{{ object.content|default:"(sin contenido)" }}</div>
+    <div class="note-content" style="white-space:pre-wrap; word-break: break-word; overflow-wrap: anywhere;">
+      {{ object.content|urlizetrunc:50|linebreaksbr }}
+    </div>
   </div>
 </div>
 
@@ -34,5 +36,59 @@
     <i class="bi bi-arrow-left"></i> Volver a la lista
   </a>
 </div>
+
+{% comment %} <a href="{% url 'pbl_notes:note_list' %}" class="btn btn-primary btn-lg fab-back" aria-label="Volver a la lista">
+  <i class="bi bi-arrow-left"></i><span class="d-none d-md-inline ms-2">Volver</span>
+</a> {% endcomment %}
+
+<!-- Dock flotante de acciones -->
+<div class="fab-dock" role="group" aria-label="Acciones de nota">
+  <!-- Editar (GET) -->
+  <a href="{% url 'pbl_notes:note_update' object.pk %}"
+     class="btn btn-success btn-lg btn-icon"
+     title="Editar">
+    <i class="bi bi-pencil-square"></i>
+    <span class="d-none d-md-inline ms-2">Editar</span>
+  </a>
+
+  <!-- (Des)anclar (POST) -->
+  <form method="post" action="{% url 'pbl_notes:note_pin_toggle' object.pk %}" class="d-inline m-0">
+    {% csrf_token %}
+    <button class="btn btn-primary btn-lg btn-icon" type="submit"
+            title="{% if object.is_pinned %}Desanclar{% else %}Anclar{% endif %}">
+      {% if object.is_pinned %}
+        <i class="bi bi-pin-angle-fill"></i>
+        <span class="d-none d-md-inline ms-2">Desanclar</span>
+      {% else %}
+        <i class="bi bi-pin-angle"></i>
+        <span class="d-none d-md-inline ms-2">Anclar</span>
+      {% endif %}
+    </button>
+  </form>
+
+  <!-- (Des)archivar (POST) -->
+  <form method="post" action="{% url 'pbl_notes:note_archive_toggle' object.pk %}" class="d-inline m-0">
+    {% csrf_token %}
+    <button class="btn btn-warning btn-lg btn-icon" type="submit"
+            title="{% if object.is_archived %}Desarchivar{% else %}Archivar{% endif %}">
+      {% if object.is_archived %}
+        <i class="bi bi-archive"></i>
+        <span class="d-none d-md-inline ms-2">Desarchivar</span>
+      {% else %}
+        <i class="bi bi-archive-fill"></i>
+        <span class="d-none d-md-inline ms-2">Archivar</span>
+      {% endif %}
+    </button>
+  </form>
+
+  <!-- Volver (GET) -->
+  <a href="{% url 'pbl_notes:note_list' %}"
+     class="btn btn-info btn-lg btn-icon"
+     title="Volver a la lista">
+    <i class="bi bi-arrow-left"></i>
+    <span class="d-none d-md-inline ms-2">Volver</span>
+  </a>
+</div>
+
 
 {% endblock %}

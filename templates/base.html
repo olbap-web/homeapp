@@ -94,6 +94,38 @@
       --bs-card-color: var(--bs-body-color);
       --bs-card-border-color: rgba(255,255,255,.12);
     }
+
+
+    /* ----------*/
+    /* Dock flotante de acciones */
+    .fab-dock{
+      position: fixed;
+      right: 1rem;
+      bottom: calc(1rem + env(safe-area-inset-bottom, 0));
+      z-index: 1030;              /* sobre cards/nav */
+      display: flex;
+      flex-direction: column;     /* vertical en móvil */
+      gap: .5rem;
+      align-items: flex-end;
+    }
+    .fab-dock .btn{
+      border-radius: 999px;
+      box-shadow: 0 10px 20px rgba(0,0,0,.15);
+    }
+    .fab-dock .btn-icon{
+      padding: .7rem .9rem;       /* compacto en móvil */
+    }
+
+    /* En pantallas medianas+: horizontal */
+    @media (min-width: 768px){
+      .fab-dock{
+        flex-direction: row;
+      }
+      .fab-dock .btn-icon{
+        padding: .7rem 1rem;
+      }
+    }
+
     
 
   </style>

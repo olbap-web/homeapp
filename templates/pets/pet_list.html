@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Mis mascotas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">LovUans</h1>
+  <a class="btn btn-primary" href="{% url 'pets:pet_create' %}">Nuev@</a>
+</div>
+<div class="row g-3">
+  {% for pet in object_list %}
+  <div class="col-12 col-md-6 col-lg-4">
+  <div class="card h-100 border position-relative hover-shadow transition">
+    <div class="card-body">
+      <h5 class="card-title mb-1">{{ pet.name }}</h5>
+      <p class="text-muted mb-0 small">
+        {{ pet.get_species_display }} · {{ pet.breed|default:"(sin raza)" }}
+      </p>
+      <!-- Enlace invisible que hace toda la card clickeable -->
+      <a href="{% url 'pets:pet_detail' pet.pk %}" class="stretched-link"></a>
+    </div>
+  </div>
+</div>
+
+  {% empty %}
+  <div class="col-12">
+    <div class="alert alert-info">No tienes mascotas aún.</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

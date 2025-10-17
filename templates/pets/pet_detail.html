@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ object.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">{{ object.name }}</h1>
+  {% comment %} <a class="btn btn-outline-primary" href="{% url 'pets:treatment_create' %}?pet={{ object.pk }}">Nuevo tratamiento</a> {% endcomment %}
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-uppercase small text-muted">Datos</h6>
+        <p class="mb-1"><strong>Especie:</strong> {{ object.get_species_display }}</p>
+        <p class="mb-1"><strong>Raza:</strong> {{ object.breed|default:"-" }}</p>
+        <p class="mb-1"><strong>Sexo:</strong> {{ object.get_sex_display }}</p>
+        <p class="mb-0"><strong>Microchip:</strong> {{ object.microchip|default:"-" }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="text-uppercase small text-muted mb-0">Citas</h6>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'pets:appt_create' %}?pet={{ object.pk }}">
+          <i class="bi bi-plus-lg"></i> Nueva cita
+        </a>
+      </div>
+
+      {% if object.appointments.all %}
+        <div class="d-flex flex-column gap-3">
+          {% for ap in object.appointments.all|slice:":5" %}
+            <a href="{% url 'pets:appt_detail' ap.pk %}"
+               class="text-decoration-none text-reset">
+              <div class="border rounded p-3 hover-shadow transition bg-light-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <strong class="text-dark">{{ ap.reason }}</strong>
+                  {% if ap.status == 'scheduled' %}
+                    <span class="badge bg-primary">Programada</span>
+                  {% elif ap.status == 'done' %}
+                    <span class="badge bg-success">Realizada</span>
+                  {% elif ap.status == 'missed' %}
+                    <span class="badge bg-danger">No asistió</span>
+                  {% elif ap.status == 'cancelled' %}
+                    <span class="badge bg-secondary">Cancelada</span>
+                  {% endif %}
+                </div>
+                <p class="text-muted small mb-1">
+                  {{ ap.datetime|date:"d/m/Y H:i" }}
+                  {% if ap.place %}
+                    · {{ ap.place }}
+                  {% endif %}
+                </p>
+                {% if ap.notes %}
+                  <p class="text-truncate mb-0">{{ ap.notes }}</p>
+                {% endif %}
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="alert alert-info mb-0">Sin citas.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-uppercase small text-muted">Tratamientos</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead><tr><th>Inicio</th><th>Dx</th><th>Estado</th><th>Adjuntos</th><th></th></tr></thead>
+            <tbody>
+            {% for t in object.treatments.all %}
+              <tr>
+                <td>{{ t.start_date|date:"d/m/Y" }}</td>
+                <td>{{ t.diagnosis|default:"(sin diagnóstico)" }}</td>
+                <td><span class="badge bg-info">{{ t.get_status_display }}</span></td>
+                <td>{{ t.attachments.count }}</td>
+                <td><a class="btn btn-sm btn-outline-primary" href="{% url 'pets:treatment_update' t.pk %}">Abrir</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-muted">No hay tratamientos.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Tratamiento{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Tratamiento</h1>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{{ form|crispy }}</div></div>
+
+  <div class="card mb-3">
+    <div class="card-header">Medicamentos</div>
+    <div class="card-body">
+      {{ med_fs.management_form }}
+      {% for f in med_fs %}
+        <div class="border rounded p-2 mb-2">{{ f|crispy }}</div>
+      {% endfor %}
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addForm('id_treatmentmedication_set')">Agregar medicamento</button>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header">Adjuntos</div>
+    <div class="card-body">
+      {{ att_fs.management_form }}
+      {% for f in att_fs %}
+        <div class="border rounded p-2 mb-2">{{ f|crispy }}</div>
+      {% endfor %}
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addForm('id_attachment_set')">Agregar archivo</button>
+    </div>
+  </div>
+
+  <button class="btn btn-primary">Guardar</button>
+</form>
+
+<script>
+function addForm(prefix){
+  const formCount = document.getElementById(prefix + '-TOTAL_FORMS');
+  const total = parseInt(formCount.value, 10);
+  const formWrap = document.querySelector('[name="'+prefix+'-0-__prefix__"]') ? null : null; // placeholder si luego clonas nodos
+  // Para mantenerlo simple, recarga y usa "extra" mayor en el formset si necesitas más filas.
+  alert('Para agregar más filas, aumenta "extra" en el formset o implementa clonación JS.');
+}
+</script>
+{% endblock %}

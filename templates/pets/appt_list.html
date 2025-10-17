@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Citas{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Citas</h1>
+  <a class="btn btn-primary" href="{% url 'pets:appt_create' %}">
+    <i class="bi bi-plus-lg"></i> Nueva cita
+  </a>
+</div>
+
+<form class="row g-2 align-items-center mb-3" method="get">
+  <div class="col-auto">
+    <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Buscar (motivo, lugar, notas, mascota)...">
+  </div>
+
+  <div class="col-auto">
+    <select class="form-select" name="status">
+      <option value="">Estado: todos</option>
+      <option value="scheduled" {% if status_val == 'scheduled' %}selected{% endif %}>Programada</option>
+      <option value="done" {% if status_val == 'done' %}selected{% endif %}>Realizada</option>
+      <option value="missed" {% if status_val == 'missed' %}selected{% endif %}>No asistió</option>
+      <option value="cancelled" {% if status_val == 'cancelled' %}selected{% endif %}>Cancelada</option>
+    </select>
+  </div>
+
+  <div class="col-auto">
+    <select class="form-select" name="pet">
+      <option value="">Mascota: todas</option>
+      {% for p in pets_for_filter %}
+        <option value="{{ p.id }}" {% if pet_val|add:'' == p.id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-auto form-check">
+    <input class="form-check-input" type="checkbox" id="show_done" name="show_done" value="1" {% if show_done %}checked{% endif %}>
+    <label class="form-check-label" for="show_done">Mostrar realizadas</label>
+  </div>
+
+  <div class="col-auto">
+    <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for ap in object_list %}
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="card h-100 border position-relative">
+        <div class="card-body">
+          {% if ap.status == 'scheduled' %}
+            <span class="badge bg-primary mb-2">Programada</span>
+          {% elif ap.status == 'done' %}
+            <span class="badge bg-success mb-2">Realizada</span>
+          {% elif ap.status == 'missed' %}
+            <span class="badge bg-danger mb-2">No asistió</span>
+          {% elif ap.status == 'cancelled' %}
+            <span class="badge bg-secondary mb-2">Cancelada</span>
+          {% endif %}
+
+          <h5 class="card-title mb-1">{{ ap.pet.name }} — {{ ap.reason }}</h5>
+          <p class="text-muted small mb-2">
+            {{ ap.datetime|date:"d/m/Y H:i" }} · {{ ap.place|default:"(sin lugar)" }}
+          </p>
+          <p class="mb-0 text-truncate">{{ ap.notes|default:"(sin notas)" }}</p>
+
+          <a href="{% url 'pets:appt_detail' ap.pk %}" class="stretched-link"></a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">No hay citas.</div>
+    </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

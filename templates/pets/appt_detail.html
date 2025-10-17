@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Cita{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Cita — {{ object.pet.name }}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'pets:appt_list' %}">
+      <i class="bi bi-arrow-left"></i> Mis Citas
+    </a>
+    <a class="btn btn-primary" href="{% url 'pets:appt_update' object.pk %}">
+      <i class="bi bi-pencil-square"></i> Editar
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="mb-2">
+      {% if object.status == 'scheduled' %}
+        <span class="badge bg-primary">Programada</span>
+      {% elif object.status == 'done' %}
+        <span class="badge bg-success">Realizada</span>
+      {% elif object.status == 'missed' %}
+        <span class="badge bg-danger">No asistió</span>
+      {% elif object.status == 'cancelled' %}
+        <span class="badge bg-secondary">Cancelada</span>
+      {% endif %}
+    </div>
+
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Fecha y hora</dt>
+      <dd class="col-sm-9">{{ object.datetime|date:"d/m/Y H:i" }}</dd>
+
+      <dt class="col-sm-3">Mascota</dt>
+      <dd class="col-sm-9">
+        <a href="{% url 'pets:pet_detail' object.pet.pk %}">{{ object.pet.name }}</a>
+      </dd>
+
+      <dt class="col-sm-3">Motivo</dt>
+      <dd class="col-sm-9">{{ object.reason }}</dd>
+
+      <dt class="col-sm-3">Lugar</dt>
+      <dd class="col-sm-9">{{ object.place|default:"(sin lugar)" }}</dd>
+
+      <dt class="col-sm-3">Tratamiento</dt>
+      <dd class="col-sm-9">
+        {% if object.related_treatment %}
+          {{ object.related_treatment.diagnosis|default:"Tratamiento" }}
+        {% else %}
+          —
+        {% endif %}
+      </dd>
+
+      <dt class="col-sm-3">Asistió</dt>
+      <dd class="col-sm-9">{{ object.attended_by|default:"—" }}</dd>
+
+      <dt class="col-sm-3">Notas</dt>
+      <dd class="col-sm-9">{{ object.notes|linebreaksbr|default:"—" }}</dd>
+    </dl>
+  </div>
+</div>
+
+{% endblock %}

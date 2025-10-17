@@ -8,6 +8,7 @@ class FamilyGroup(models.Model):
     name = models.CharField(max_length=150)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="owned_groups")
     created_at = models.DateTimeField(auto_now_add=True)
+    members = models.ManyToManyField(User, related_name='family_groups', blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     # ---- GETTERS ----

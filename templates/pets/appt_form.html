@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Nueva cita{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">{% if object %}Editar cita{% else %}Nueva cita{% endif %}</h1>
+  <a href="{% url 'pets:appt_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Volver
+  </a>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.pet.id_for_label }}">Mascota</label>
+          {{ form.pet }}
+          {% if form.pet.errors %}<div class="invalid-feedback d-block">{{ form.pet.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.datetime.id_for_label }}">Fecha y hora</label>
+          {{ form.datetime }}
+          {% if form.datetime.errors %}<div class="invalid-feedback d-block">{{ form.datetime.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.reason.id_for_label }}">Motivo</label>
+          {{ form.reason }}
+          {% if form.reason.errors %}<div class="invalid-feedback d-block">{{ form.reason.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.place.id_for_label }}">Lugar (clínica/veterinario)</label>
+          {{ form.place }}
+          {% if form.place.errors %}<div class="invalid-feedback d-block">{{ form.place.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.status.id_for_label }}">Estado</label>
+          {{ form.status }}
+          {% if form.status.errors %}<div class="invalid-feedback d-block">{{ form.status.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.related_treatment.id_for_label }}">Tratamiento relacionado (opcional)</label>
+          {{ form.related_treatment }}
+          {% if form.related_treatment.errors %}<div class="invalid-feedback d-block">{{ form.related_treatment.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="{{ form.attended_by.id_for_label }}">Asistió (usuario)</label>
+          {{ form.attended_by }}
+          {% if form.attended_by.errors %}<div class="invalid-feedback d-block">{{ form.attended_by.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="{{ form.notes.id_for_label }}">Notas</label>
+          {{ form.notes }}
+          {% if form.notes.errors %}<div class="invalid-feedback d-block">{{ form.notes.errors|striptags }}</div>{% endif %}
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="text-end">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-save"></i> Guardar
+    </button>
+  </div>
+</form>
+
+{% endblock %}

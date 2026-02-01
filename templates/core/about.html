@@ -18,33 +18,26 @@
       </button>
     </div>
   </div>
-
-  <!-- Resumen -->
-  <div class="card shadow-sm border-0 mb-4">
+  <div class="card shadow-sm border-0 mb-3">
     <div class="card-body">
-      <h2 class="h5 fw-semibold mb-3 text-body">Resumen profesional</h2>
-      <p class="mb-2">
-        Titulado en <strong>Ingeniería en Desarrollo de Software </strong>. Apasionado por la tecnología,
-        la resolución de problemas y el detalle, manteniéndome al día con tendencias y herramientas de desarrollo.
+      <h2 class="h5 fw-semibold text-body">Perfil Profesional</h2>
+      <p class="mb-3">
+        <strong>Ingeniero en Desarrollo de Software de 31 años, residente en Buin.</strong> 
+        Me defino como un profesional autodidacta y detallista, apasionado por construir soluciones tecnológicas que equilibren rendimiento y usabilidad. 
+        Tengo plena disponibilidad para colaborar en entornos <strong>remotos o híbridos</strong> dentro de la Región Metropolitana.
       </p>
-      <p class="mb-0">
-        Con <strong>4 años de experiencia</strong> desarrollando soluciones en <strong>Python</strong> con
-        <strong>Django</strong> para aplicaciones rápidas, seguras y escalables; además de proponer e implementar
-        soluciones interactivas con <strong>PHP</strong>, <strong>JavaScript</strong> y <strong>MySQL</strong>.
-       
+      <p class="">
+        Con <strong>4 años de experiencia</strong>, me especializo en el ecosistema <strong>Python/Django</strong> para el desarrollo de aplicaciones robustas y escalables, 
+        complementado con un dominio sólido en <strong>PHP, JavaScript y MySQL</strong>. Mi enfoque va más allá del código: me involucro en la arquitectura, 
+        el despliegue en servidores Linux y la optimización de infraestructura IT.
       </p>
     </div>
   </div>
-
   <div class="row g-4">
-    <!-- Col principal -->
     <div class="col-12 col-lg-8">
-      <!-- Experiencia -->
       <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">
           <h3 class="h5 fw-semibold mb-3 text-body">Experiencia</h3>
-
-          <!-- Puesto actual -->
           <div class="d-flex gap-3 py-3 border-bottom">
             <div class="text-secondary small" style="min-width: 110px;">
               <div class="fw-semibold">Jul 2023 – Actual</div>
@@ -59,11 +52,9 @@
                 <li>Mantenimiento y modernización de sistemas internos.</li>
                 <li>Optimización de rendimiento en consultas complejas.</li>
                 <li>Elaborar informes de usabilidad y soporte técnico.</li>
-
               </ul>
             </div>
           </div>
-
           <!-- Puesto previo -->
           <div class="d-flex gap-3 py-3">
             <div class="text-secondary small" style="min-width: 110px;">
@@ -185,39 +176,65 @@
 </section>
 
 <style>
-  /* Opcional: letra un poco más pequeña en impresión */
   :root { font-size: 14px; }
+
   @media print {
-    @page { size: A4; margin: 10mm; } /* Márgenes del PDF */
-    html, body { width: 210mm; height: 297mm; }
-    body {
-      color: #000;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      zoom: 0.85; /* ← sube/baja este valor (0.80–0.95) para encajar en 1 página */
+    @page { 
+      size: A4; 
+      margin: 1cm; 
+    } 
+
+    /* Reset de anchos para ocupar toda la página */
+    html, body { 
+      width: 100% !important;
+      height: auto !important;
+      background-color: #fff !important;
+      font-size: 12pt !important; /* Tamaño de letra estándar para impresión */
+      margin: 0 !important;
+      padding: 0 !important;
     }
 
-    /* Ocultar elementos no necesarios */
-    .navbar, footer, .btn, .dropdown, .alert { display: none !important; }
+    .container, .row { 
+      width: 100% !important; 
+      margin: 0 !important; 
+      padding: 0 !important;
+      display: block !important; 
+    }
 
-    /* Compactar espacios */
-    .py-2 { padding-top: 0 !important; padding-bottom: 0 !important; }
-    .mb-4 { margin-bottom: .5rem !important; }
-    .card-body { padding: .75rem .85rem !important; }
-    .gap-2, .gap-3, .gap-4 { gap: .5rem !important; }
-    .small { font-size: .82rem !important; }
+    /* Forzar que las columnas ocupen el 100% del ancho */
+    .col-12, .col-lg-8, .col-lg-4 { 
+      width: 100% !important; 
+      max-width: 100% !important; 
+      flex: 0 0 100% !important;
+      display: block !important;
+    }
 
-    /* Estética y enlaces */
-    .card { box-shadow: none !important; border: 1px solid #ccc !important; }
-    a { text-decoration: none; color: #000 !important; }
+    /* Ocultar botones y elementos web */
+    .navbar, footer, .btn, .bi-printer, .bi-envelope { display: none !important; }
 
-    /* Evitar cortes raros dentro de bloques */
-    .card, .card-body, .row, .col-12, .col-lg-8, aside,
-    ul, li, p, h1, h2, h3, h4 { break-inside: avoid-page; page-break-inside: avoid; }
+    /* Ajuste de tarjetas */
+    .card { 
+      border: none !important; 
+      border-bottom: 1px solid #eee !important; /* Línea sutil en vez de recuadro */
+      box-shadow: none !important;
+      break-inside: avoid;
+      margin-bottom: 0.5rem !important;
+    }
 
-    /* Usar todo el ancho disponible */
-    .container, .container-fluid { max-width: 100% !important; padding: 0 !important; }
-    section { margin: 0 !important; padding: 0 !important; }
+    .card-body { padding: 0.5rem 0 !important; }
+
+    /* Compactar textos */
+    h1 { font-size: 22pt !important; margin-bottom: 5px !important; }
+    h2, h3 { font-size: 14pt !important; margin-top: 10px !important; margin-bottom: 5px !important; }
+    p, ul, li { font-size: 10.5pt !important; line-height: 1.3 !important; }
+    .badge { border: 1px solid #000 !important; color: #000 !important; background: none !important; }
+
+    /* Evitar que se corte el contenido */
+    .d-flex { display: flex !important; }
+    
+    /* Mostrar enlaces de contacto de forma compacta */
+    aside { margin-top: 1rem !important; }
+    .list-unstyled li { display: inline-block; margin-right: 15px; }
   }
 </style>
 

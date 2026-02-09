@@ -5,7 +5,12 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h4 mb-0">Gastos</h1>
-  <a class="btn btn-primary" href="{% url 'gastos:create' %}">Nuevo</a>
+  <div>
+    <a class="btn btn-success me-2" href="{% url 'gastos:ahorro_list' %}">
+       <i class="bi bi-piggy-bank"></i> Ver Ahorros
+    </a>
+    <a class="btn btn-primary" href="{% url 'gastos:create' %}">Nuevo</a>
+  </div>
 </div>
 
 <form class="row g-2 mb-3 align-items-end" method="get">
@@ -172,35 +177,10 @@
       </tbody>
     </table>
   </div> {% endcomment %}
-</div>
+{% comment %} </div> {% endcomment %}
 
 {# --- TABLAS AGRUPADAS --- #}
 <div class="row g-4 mb-4">
-  {% comment %} <div class="col-12 col-lg-4">
-    <div class="card">
-      <div class="card-header bg-light fw-semibold">Totales por Tipo</div>
-      <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-          <thead>
-            <tr><th>Tipo</th><th class="text-end">Total</th></tr>
-          </thead>
-          <tbody>
-            {% for t in totales_por_tipo %}
-              {% with name=t.nombre|lower %}
-              <tr class="{% if name == 'ingreso' %}table-success{% elif name == 'egreso' %}table-danger{% endif %}">
-                <td class="fw-semibold text-capitalize">{{ t.nombre }}</td>
-                <td class="text-end">{{ t.total|intcomma }}</td>
-              </tr>
-              {% endwith %}
-            {% empty %}
-              <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div> {% endcomment %}
-
   <div class="col-12 col-lg-4">
     <div class="card">
       <div class="card-header bg-light fw-semibold">Totales Egreso por Método de Pago</div>

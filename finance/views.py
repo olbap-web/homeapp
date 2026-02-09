@@ -4,7 +4,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.db.models import (
-    Sum, F, Case, When, IntegerField, Value as V
+    Sum,Q, F, Case, When, IntegerField, Value as V
 )
 from django.db.models.functions import Coalesce
 
@@ -16,6 +16,36 @@ MESES = [
     (5, "Mayo"), (6, "Junio"), (7, "Julio"), (8, "Agosto"),
     (9, "Septiembre"), (10, "Octubre"), (11, "Noviembre"), (12, "Diciembre"),
 ]
+
+
+class AhorroListView(ListView):
+    model = Gasto
+    template_name = 'finance/ahorro_list.html'  # Nombre del archivo HTML
+    context_object_name = 'movimientos'
+
+    def get_queryset(self):
+        # Filtramos todos los registros que pertenezcan al método "Ahorro"
+        # Usamos __icontains para que no sea sensible a mayúsculas/minúsculas
+        return Gasto.objects.filter(metodo__descripcion__icontains="ahorro").order_by('-anio', '-mes', '-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        qs = self.get_queryset()
+
+        # Calculamos el resumen total de la cuenta de ahorro
+        totales = qs.aggregate(
+            ingresos=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso')),
+            egresos=Sum('monto', filter=Q(tipo__descripcion__icontains='egreso'))
+        )
+
+        ingresos = totales['ingresos'] or 0
+        egresos = totales['egresos'] or 0
+        
+        context['total_ingresos'] = ingresos
+        context['total_egresos'] = egresos
+        context['balance_ahorro'] = ingresos - egresos
+        return context
+
 
 class GastoListView(LoginRequiredMixin, ListView):
     model = Gasto

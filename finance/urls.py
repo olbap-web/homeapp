@@ -7,4 +7,5 @@ urlpatterns = [
     path("nuevo/", views.GastoCreateView.as_view(), name="create"),
     path("<int:pk>/editar/", views.GastoUpdateView.as_view(), name="edit"),
     path("<int:pk>/eliminar/", views.GastoDeleteView.as_view(), name="delete"),
+    path('ahorros/', views.AhorroListView.as_view(), name='ahorro_list'),
 ]

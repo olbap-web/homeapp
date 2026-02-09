@@ -5,24 +5,64 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0">Rastreo de Ahorros (Histórico)</h1>
-  <a class="btn btn-primary" href="{% url 'gastos:create' %}">Nuevo Movimiento</a>
+  <h1 class="h4 mb-0 text-white">Rastreo de Ahorros</h1>
+  <div>
+    <a class="btn btn-outline-light btn-sm me-2" href="{% url 'gastos:list' %}">Volver</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'gastos:create' %}">Nuevo</a>
+  </div>
 </div>
 
-{# Tarjetas de Resumen de Ahorro #}
+{# --- FILTROS --- #}
+<form class="row g-2 mb-4 align-items-end" method="get">
+  <div class="col-6 col-md-2">
+    <label class="form-label small text-secondary">Año</label>
+    <select class="form-select form-select-sm bg-dark text-white border-secondary" name="anio">
+      <option value="">Todos</option>
+      {% for an in anos_disponibles %}
+        <option value="{{ an }}" {% if f_anio == an|stringformat:"s" %}selected{% endif %}>{{ an }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small text-secondary">Tipo</label>
+    <select class="form-select form-select-sm bg-dark text-white border-secondary" name="tipo">
+      <option value="">Todos</option>
+      {% for t in tipos %}
+        <option value="{{ t.id }}" {% if f_tipo == t.id %}selected{% endif %}>{{ t.descripcion }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-md-3">
+    <label class="form-label small text-secondary">Categoría</label>
+    <select class="form-select form-select-sm bg-dark text-white border-secondary" name="categoria">
+      <option value="">Todas</option>
+      {% for cat in categorias %}
+        <option value="{{ cat.id }}" {% if f_categoria == cat.id %}selected{% endif %}>{{ cat.descripcion }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-sm btn-secondary">Filtrar</button>
+  </div>
+  <div class="col-auto">
+    <a href="{% url 'gastos:ahorro_list' %}" class="btn btn-sm btn-link text-secondary">Limpiar</a>
+  </div>
+</form>
+
+{# --- RESUMEN --- #}
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="card border-success">
+    <div class="card bg-dark border-success text-white">
       <div class="card-body py-2">
-        <h6 class="text-success mb-1">Total Ingresado</h6>
+        <h6 class="small text-success mb-1">Ingresos</h6>
         <h4 class="mb-0">{{ total_ingresos|intcomma }}</h4>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card border-danger">
+    <div class="card bg-dark border-danger text-white">
       <div class="card-body py-2">
-        <h6 class="text-danger mb-1">Total Retirado/Gastado</h6>
+        <h6 class="small text-danger mb-1">Egresos</h6>
         <h4 class="mb-0">{{ total_egresos|intcomma }}</h4>
       </div>
     </div>
@@ -30,56 +70,41 @@
   <div class="col-md-4">
     <div class="card bg-primary text-white">
       <div class="card-body py-2">
-        <h6 class="mb-1">Saldo Actual Ahorro</h6>
+        <h6 class="small mb-1">Saldo Actual</h6>
         <h4 class="mb-0">{{ balance_ahorro|intcomma }}</h4>
       </div>
     </div>
   </div>
 </div>
 
+{# --- TABLA --- #}
 <div class="table-responsive">
-  <table class="table table-hover align-middle">
-    <thead class="table-light">
-      <tr>
-        <th>Fecha Registro</th>
-        <th>Periodo</th>
-        <th>Concepto</th>
-        <th class="text-end">Monto</th>
-        <th>Tipo</th>
-        <th>Categoría</th>
-        <th>Estado</th>
-        <th class="text-end">Acciones</th>
+  <table class="table table-dark table-hover align-middle">
+    <thead>
+      <tr class="text-secondary small">
+        <th>FECHA</th>
+        <th>CONCEPTO</th>
+        <th class="text-end">MONTO</th>
+        <th>CATEGORÍA</th>
+        <th class="text-end">ACCIONES</th>
       </tr>
     </thead>
     <tbody>
       {% for g in movimientos %}
       <tr>
-        <td class="small text-muted">{{ g.created_at|date:"d/m/Y" }}</td>
-        <td>{{ g.mes }}/{{ g.anio }}</td>
-        <td><strong>{{ g.concepto }}</strong></td>
+        <td class="small">{{ g.mes }}/{{ g.anio }}</td>
+        <td>{{ g.concepto }}</td>
         <td class="text-end fw-bold {% if g.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
-          {% if g.tipo.descripcion|lower == 'ingreso' %}+{% else %}-{% endif %}{{ g.monto|intcomma }}
+          {{ g.monto|intcomma }}
         </td>
-        <td>
-          <span class="badge {% if g.tipo.descripcion|lower == 'ingreso' %}bg-success{% else %}bg-danger{% endif %}">
-            {{ g.tipo.descripcion }}
-          </span>
-        </td>
-        <td><span class="badge bg-info-subtle text-info">{{ g.categoria.descripcion }}</span></td>
-        <td>
-            {% if g.estado_pago == 'pendiente' %}
-              <span class="badge bg-warning text-dark">Pendiente</span>
-            {% else %}
-              <span class="badge bg-success">Pagado</span>
-            {% endif %}
-        </td>
+        <td><span class="badge bg-secondary opacity-75">{{ g.categoria.descripcion }}</span></td>
         <td class="text-end">
           <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
         </td>
       </tr>
       {% empty %}
       <tr>
-        <td colspan="8" class="text-center text-secondary py-4">No hay registros asociados a "Ahorro".</td>
+        <td colspan="5" class="text-center text-secondary py-5">No se encontraron registros de ahorro.</td>
       </tr>
       {% endfor %}
     </tbody>

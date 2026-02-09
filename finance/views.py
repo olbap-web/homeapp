@@ -8,7 +8,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 
-from .models import Gasto, Categoria, MetodoPago
+from .models import Gasto, Categoria, MetodoPago, GastoTipo
 from .forms import GastoForm
 
 MESES = [
@@ -20,32 +20,57 @@ MESES = [
 
 class AhorroListView(ListView):
     model = Gasto
-    template_name = 'finance/ahorro_list.html'  # Nombre del archivo HTML
+    template_name = 'finance/ahorro_list.html'
     context_object_name = 'movimientos'
 
     def get_queryset(self):
-        # Filtramos todos los registros que pertenezcan al método "Ahorro"
-        # Usamos __icontains para que no sea sensible a mayúsculas/minúsculas
-        return Gasto.objects.filter(metodo__descripcion__icontains="ahorro").order_by('-anio', '-mes', '-created_at')
+        # Buscamos el ID del método que sea ahorro para filtrar de forma más limpia
+        metodo_ahorro = MetodoPago.objects.filter(descripcion__icontains="ahorro").first()
+        
+        if not metodo_ahorro:
+            return Gasto.objects.none()
+
+        queryset = Gasto.objects.filter(metodo=metodo_ahorro)
+
+        # Filtros de la URL
+        anio = self.request.GET.get('anio')
+        tipo = self.request.GET.get('tipo')
+        categoria = self.request.GET.get('categoria')
+
+        if anio:
+            queryset = queryset.filter(anio=anio)
+        if tipo:
+            queryset = queryset.filter(tipo_id=tipo)
+        if categoria:
+            queryset = queryset.filter(categoria_id=categoria)
+
+        return queryset.order_by('-anio', '-mes', '-created_at')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        qs = self.get_queryset()
+        # Importante: usar object_list que ya está filtrado por la clase
+        qs = self.object_list 
 
-        # Calculamos el resumen total de la cuenta de ahorro
         totales = qs.aggregate(
             ingresos=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso')),
             egresos=Sum('monto', filter=Q(tipo__descripcion__icontains='egreso'))
         )
 
-        ingresos = totales['ingresos'] or 0
-        egresos = totales['egresos'] or 0
-        
-        context['total_ingresos'] = ingresos
-        context['total_egresos'] = egresos
-        context['balance_ahorro'] = ingresos - egresos
-        return context
+        context['total_ingresos'] = totales['ingresos'] or 0
+        context['total_egresos'] = totales['egresos'] or 0
+        context['balance_ahorro'] = context['total_ingresos'] - context['total_egresos']
 
+        # Datos para los selects
+        context['anos_disponibles'] = Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
+        context['tipos'] = GastoTipo.objects.all()
+        context['categorias'] = Categoria.objects.all()
+        
+        # Guardamos lo que el usuario filtró para rellenar el form
+        context['f_anio'] = self.request.GET.get('anio', '')
+        context['f_tipo'] = self.request.GET.get('tipo', '')
+        context['f_categoria'] = self.request.GET.get('categoria', '')
+        
+        return context
 
 class GastoListView(LoginRequiredMixin, ListView):
     model = Gasto

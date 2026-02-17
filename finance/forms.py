@@ -36,6 +36,8 @@ class GastoForm(forms.ModelForm):
         for name in nums:
             self.fields[name].widget.attrs.update({"class": "form-control", "inputmode": "numeric"})
 
+
+        
 class PlantillaGastoForm(forms.ModelForm):
     class Meta:
         model = PlantillaGasto
@@ -48,7 +50,12 @@ class PlantillaGastoForm(forms.ModelForm):
             'tipo': forms.Select(attrs={'class': 'form-select'}),
             'metodo': forms.Select(attrs={'class': 'form-select'}),
             'categoria': forms.Select(attrs={'class': 'form-select'}),
-            'monto_estimado': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0'}),
+            # CAMBIO AQUÍ: Usamos TextInput para permitir separadores visuales
+            'monto_estimado': forms.TextInput(attrs={
+                'class': 'form-control currency-input', 
+                'placeholder': '0',
+                'inputmode': 'numeric'
+            }),
             'dia_sugerido': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '31'}),
             'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
@@ -61,3 +68,11 @@ class PlantillaGastoForm(forms.ModelForm):
             'dia_sugerido': 'Día de Vencimiento Sugerido',
             'activo': '¿Está activa para generación automática?',
         }
+
+    def clean_monto_estimado(self):
+        """Limpia los puntos de miles antes de guardar en la base de datos"""
+        monto = self.cleaned_data.get('monto_estimado')
+        if isinstance(monto, str):
+            # Quitamos cualquier punto o coma para dejar solo el número
+            monto = monto.replace('.', '').replace(',', '')
+        return monto

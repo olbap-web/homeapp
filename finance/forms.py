@@ -50,9 +50,9 @@ class PlantillaGastoForm(forms.ModelForm):
             'tipo': forms.Select(attrs={'class': 'form-select'}),
             'metodo': forms.Select(attrs={'class': 'form-select'}),
             'categoria': forms.Select(attrs={'class': 'form-select'}),
-            # CAMBIO AQUÍ: Usamos TextInput para permitir separadores visuales
             'monto_estimado': forms.TextInput(attrs={
-                'class': 'form-control currency-input', 
+                'class': 'form-control', 
+                'id': 'id_monto_estimado', # ID específico para el script
                 'placeholder': '0',
                 'inputmode': 'numeric'
             }),
@@ -73,6 +73,5 @@ class PlantillaGastoForm(forms.ModelForm):
         """Limpia los puntos de miles antes de guardar en la base de datos"""
         monto = self.cleaned_data.get('monto_estimado')
         if isinstance(monto, str):
-            # Quitamos cualquier punto o coma para dejar solo el número
             monto = monto.replace('.', '').replace(',', '')
         return monto

@@ -34,4 +34,34 @@
         </div>
     </div>
 </div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const montoInput = document.querySelector("#id_monto") || document.querySelector("#id_monto_estimado");
+  if (!montoInput) return;
+
+  montoInput.setAttribute("type", "text");
+  montoInput.setAttribute("inputmode", "numeric");
+  montoInput.setAttribute("autocomplete", "off");
+
+  if (montoInput.value) {
+    let initialValue = montoInput.value.replace(/\D/g, "");
+    montoInput.value = new Intl.NumberFormat("es-CL").format(initialValue);
+  }
+
+  montoInput.addEventListener("input", function (e) {
+    let value = e.target.value.replace(/\D/g, "");
+    if (!value) { e.target.value = ""; return; }
+    e.target.value = new Intl.NumberFormat("es-CL").format(value);
+  });
+
+  if (montoInput.form) {
+    montoInput.form.addEventListener("submit", function () {
+      montoInput.value = montoInput.value.replace(/\./g, "");
+    });
+  }
+});
+</script>
 {% endblock %}
+

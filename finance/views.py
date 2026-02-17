@@ -420,7 +420,15 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
             egresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='egreso')), 0, output_field=IntegerField()),
         )
         
-        # 2. Agrupación por Categorías (Las tablas del Excel)
+        resumen_egresos = (
+            movimientos_mes.filter(tipo__descripcion__iexact='egreso')
+            .values(nombre=F('categoria__descripcion'))
+            .annotate(total=Sum('monto'))
+            .order_by('-total')
+        )
+        
+        # context['resumen_egresos_cat'] = resumen_egresos
+        
         categorias_data = []
         categorias = Categoria.objects.all().order_by('descripcion')
 
@@ -435,6 +443,7 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
                 })
 
         context.update({
+            'resumen_egresos_cat':resumen_egresos,
             'anio_sel': anio_sel,
             'mes_sel': mes_sel,
             'ingresos_totales': totales['ingresos'],

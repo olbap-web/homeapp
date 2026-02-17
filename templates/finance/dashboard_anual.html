@@ -5,7 +5,6 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
   <h1 class="h4 mb-0 text-body-emphasis">Dashboard</h1>
-  
   <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
     <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
       <i class="bi bi-arrow-left me-2"></i> 
@@ -31,7 +30,7 @@
         </form>
     </div>
 
-    <div class="row g-3 mb-5">
+    <div class="row g-3 mb-4">
         <div class="col-6 col-md-4">
             <div class="card border-0 border-start border-success border-4 shadow-sm">
                 <div class="card-body py-2">
@@ -58,6 +57,36 @@
         </div>
     </div>
 
+    <div class="row mb-5">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-bottom fw-bold py-2 text-danger">
+                    Resumen Egresos por Categoría
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-borderless mb-0" style="font-size: 0.9rem;">
+                        <thead>
+                            <tr class="text-secondary opacity-75 border-bottom">
+                                <th class="ps-3 fw-normal py-2">Categoría</th>
+                                <th class="text-end pe-3 fw-normal py-2">Total Egreso</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for reg in resumen_egresos_cat %}
+                            <tr class="border-bottom-subtle">
+                                <td class="ps-3 py-2 fw-semibold">{{ reg.nombre }}</td>
+                                <td class="text-end pe-3 py-2 text-danger fw-bold">${{ reg.total|intcomma }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center py-3 text-muted">Sin egresos registrados</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
         {% for cat in categorias_data %}
         <div class="col">
@@ -77,7 +106,6 @@
                             </thead>
                             <tbody>
                                 {% for item in cat.items %}
-                                {# Pintamos la fila de amarillo si el estado es pendiente #}
                                 <tr class="border-bottom-subtle {% if item.estado_pago == 'pendiente' %}table-warning opacity-transition{% endif %}">
                                     <td class="ps-3 py-2 text-body">
                                         {{ item.concepto }}
@@ -132,7 +160,6 @@
         color: var(--bs-primary-border-subtle);
         filter: brightness(0.8);
     }
-    /* Ajuste de opacidad para que el amarillo de table-warning sea más sutil en el dashboard */
     .table-warning {
         --bs-table-bg: rgba(255, 243, 205, 0.45);
     }

@@ -6,10 +6,19 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.db.models import (
     Sum,Q, F, Case, When, IntegerField, Value as V
 )
+
+from django.shortcuts import redirect
+from django.contrib import messages
+from django.views import View
+
+
 from django.db.models.functions import Coalesce
 
-from .models import Gasto, Categoria, MetodoPago, GastoTipo
-from .forms import GastoForm
+from .models import Gasto, Categoria, MetodoPago, GastoTipo, PlantillaGasto
+from .forms import GastoForm, PlantillaGastoForm
+
+
+
 
 MESES = [
     (1, "Enero"), (2, "Febrero"), (3, "Marzo"), (4, "Abril"),
@@ -306,3 +315,133 @@ class GastoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = Gasto
     template_name = "finance/gasto_confirm_delete.html"
     success_url = reverse_lazy("gastos:list")
+
+
+
+######
+
+
+class PlantillaGastoListView(LoginRequiredMixin, ListView):
+    model = PlantillaGasto
+    template_name = "finance/plantilla_list.html"
+    context_object_name = "plantillas"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Obtenemos las categorías que tienen al menos una plantilla activa
+        context['categorias_con_plantillas'] = Categoria.objects.filter(
+            plantillas__activo=True
+        ).distinct().prefetch_related('plantillas')
+        
+        context['meses'] = MESES
+        context['anio_actual'] = timezone.now().year
+        return context
+
+class PlantillaCreateView(LoginRequiredMixin, CreateView):
+    model = PlantillaGasto
+    form_class = PlantillaGastoForm
+    template_name = "finance/plantilla_form.html"
+    success_url = reverse_lazy("gastos:plantilla_list")
+
+class PlantillaUpdateView(LoginRequiredMixin, UpdateView):
+    model = PlantillaGasto
+    form_class = PlantillaGastoForm
+    template_name = "finance/plantilla_form.html"
+    success_url = reverse_lazy("gastos:plantilla_list")
+
+
+class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
+    """
+    Vista procesadora que no renderiza template, solo ejecuta la lógica
+    y redirige con un mensaje de éxito/error.
+    """
+    def post(self, request, *args, **kwargs):
+        mes = request.POST.get("mes")
+        anio = request.POST.get("anio")
+
+        if not mes or not anio:
+            messages.error(request, "Debes especificar mes y año.")
+            return redirect("gastos:plantilla_list")
+
+        plantillas = PlantillaGasto.objects.filter(activo=True)
+        creados = 0
+        omitidos = 0
+
+        for p in plantillas:
+            # VALIDACIÓN: Evitar duplicados
+            # Verificamos si ya existe un gasto con la misma plantilla_id (si la agregaste)
+            # o por el concepto exacto en ese mes/año.
+            existe = Gasto.objects.filter(
+                concepto=p.descripcion,
+                mes=mes,
+                anio=anio,
+                categoria=p.categoria
+            ).exists()
+
+            if not existe:
+                Gasto.objects.create(
+                    tipo=p.tipo,
+                    metodo=p.metodo,
+                    categoria=p.categoria,
+                    concepto=p.descripcion,
+                    monto=p.monto_estimado,
+                    mes=mes,
+                    anio=anio,
+                    estado_pago="pendiente"
+                )
+                creados += 1
+                continue
+            
+            omitidos += 1
+
+        if creados > 0:
+            messages.success(request, f"¡Éxito! Se generaron {creados} gastos para el periodo {mes}/{anio}.")
+        if omitidos > 0:
+            messages.warning(request, f"Se omitieron {omitidos} registros que ya existían para este periodo.")
+            
+        return redirect("gastos:list") 
+
+##Dashboard
+class DashboardAnualView(LoginRequiredMixin, ListView):
+    model = Gasto
+    template_name = "finance/dashboard_anual.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        anio_sel = int(self.request.GET.get('anio', timezone.now().year))
+        mes_sel = int(self.request.GET.get('mes', timezone.now().month))
+
+        # Filtramos los movimientos del mes y año seleccionados
+        movimientos_mes = Gasto.objects.filter(anio=anio_sel, mes=mes_sel).select_related('categoria', 'tipo')
+
+        # 1. Resumen de Ingresos y Egresos (Las cajas de arriba)
+        totales = movimientos_mes.aggregate(
+            ingresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='ingreso')), 0, output_field=IntegerField()),
+            egresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='egreso')), 0, output_field=IntegerField()),
+        )
+        
+        # 2. Agrupación por Categorías (Las tablas del Excel)
+        categorias_data = []
+        categorias = Categoria.objects.all().order_by('descripcion')
+
+        for cat in categorias:
+            items = movimientos_mes.filter(categoria=cat)
+            if items.exists():
+                total_cat = items.aggregate(total=Sum('monto'))['total']
+                categorias_data.append({
+                    'nombre': cat.descripcion,
+                    'items': items,
+                    'total': total_cat
+                })
+
+        context.update({
+            'anio_sel': anio_sel,
+            'mes_sel': mes_sel,
+            'ingresos_totales': totales['ingresos'],
+            'egresos_totales': totales['egresos'],
+            'saldo_mes': totales['ingresos'] - totales['egresos'],
+            'categorias_data': categorias_data,
+            'MESES': MESES,
+            'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
+        })
+        return context

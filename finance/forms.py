@@ -1,7 +1,7 @@
 # finance/forms.py
 from django import forms
 from datetime import datetime
-from .models import Gasto
+from .models import Gasto, PlantillaGasto
 
 # Lista de meses en español
 MESES = [
@@ -11,7 +11,7 @@ MESES = [
 ]
 
 class GastoForm(forms.ModelForm):
-    mes = forms.ChoiceField(choices=MESES, label="Mes")  # ← Select con nombres de meses
+    mes = forms.ChoiceField(choices=MESES, label="Mes")  
 
     class Meta:
         model = Gasto
@@ -20,13 +20,11 @@ class GastoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Si es un gasto nuevo → asignar mes y año actual
         if not self.instance.pk:
             now = datetime.now()
             self.fields["mes"].initial = now.month
             self.fields["anio"].initial = now.year
 
-        # Aplicar clases Bootstrap
         selects = ["tipo", "categoria", "metodo", "estado_pago", "mes"]
         texts   = ["concepto"]
         nums    = ["monto", "anio"]
@@ -37,3 +35,29 @@ class GastoForm(forms.ModelForm):
             self.fields[name].widget.attrs.update({"class": "form-control"})
         for name in nums:
             self.fields[name].widget.attrs.update({"class": "form-control", "inputmode": "numeric"})
+
+class PlantillaGastoForm(forms.ModelForm):
+    class Meta:
+        model = PlantillaGasto
+        fields = [
+            'descripcion', 'tipo', 'metodo', 
+            'categoria', 'monto_estimado', 'dia_sugerido', 'activo'
+        ]
+        widgets = {
+            'descripcion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Plan de Teléfono'}),
+            'tipo': forms.Select(attrs={'class': 'form-select'}),
+            'metodo': forms.Select(attrs={'class': 'form-select'}),
+            'categoria': forms.Select(attrs={'class': 'form-select'}),
+            'monto_estimado': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0'}),
+            'dia_sugerido': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '31'}),
+            'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+        labels = {
+            'descripcion': 'Nombre del Gasto/Ingreso',
+            'tipo': 'Tipo de Movimiento',
+            'metodo': 'Método de Pago Sugerido',
+            'categoria': 'Categoría',
+            'monto_estimado': 'Monto Aproximado',
+            'dia_sugerido': 'Día de Vencimiento Sugerido',
+            'activo': '¿Está activa para generación automática?',
+        }

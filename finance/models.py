@@ -65,3 +65,33 @@ class Gasto(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.concepto} · {self.monto} · {self.mes:02d}/{self.anio}"
+
+
+
+#### NUEVO
+class PlantillaGasto(TimeStampedModel):
+    """
+    Representa la definición de un gasto o ingreso recurrente.
+    """
+    descripcion = models.CharField(max_length=120)
+    
+    tipo = models.ForeignKey(GastoTipo, on_delete=models.PROTECT, related_name="plantillas")
+    metodo = models.ForeignKey(MetodoPago, on_delete=models.PROTECT, related_name="plantillas")
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name="plantillas")
+    
+    monto_estimado = models.BigIntegerField(validators=[MinValueValidator(0)])
+    dia_sugerido = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+        help_text="Día del mes en que suele ocurrir el movimiento",
+        default=1
+    )
+    
+    activo = models.BooleanField(default=True, help_text="Si está desactivado, no se generará en el mes.")
+
+    class Meta:
+        verbose_name = "Plantilla de Gasto"
+        verbose_name_plural = "Plantillas de Gastos"
+        ordering = ["dia_sugerido", "descripcion"]
+
+    def __str__(self) -> str:
+        return f"Plantilla: {self.descripcion} ({self.tipo})"

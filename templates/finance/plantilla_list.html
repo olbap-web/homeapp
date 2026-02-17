@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block content %}
+
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h1 class="h4 mb-0">Plantillas de gastos</h1>
+  
+  <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
+
+    <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
+      <i class="bi bi-arrow-left me-2"></i> 
+      <span>Volver</span>
+    </a>
+    
+    <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:plantilla_create' %}">
+      <i class="bi bi-plus-lg me-2"></i> 
+      <span>Nueva Plantilla</span>
+    </a>
+    
+  </div>
+</div>
+
+<div class="card border-primary mb-4 shadow-sm">
+    <div class="card-body bg-primary-subtle">
+        <h5 class="card-title text-primary-emphasis">Proyectar Gastos del Mes</h5>
+        <p class="card-text text-muted small">Esto creará gastos en estado "Pendiente" basados en tus plantillas activas.</p>
+        <form method="post" action="{% url 'gastos:generar_desde_plantilla' %}" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold">Mes a generar</label>
+                <select name="mes" class="form-select">
+                    {% for num, nombre in meses %}
+                        <option value="{{ num }}" {% if num == mes_sel %}selected{% endif %}>{{ nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label small fw-bold">Año</label>
+                <input type="number" name="anio" class="form-control" value="{{ anio_actual }}">
+            </div>
+            <div class="col-6 col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-magic"></i> Generar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% for categoria in categorias_con_plantillas %}
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-body-secondary fw-bold py-2">
+            {{ categoria.descripcion }}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Concepto</th>
+                        <th>Tipo</th>
+                        <th class="d-none d-md-table-cell">Método Sugerido</th>
+                        <th class="text-end">Monto Est.</th>
+                        <th class="text-center">Día</th>
+                        <th class="text-end pe-3">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in categoria.plantillas.all %}
+                    <tr class="{% if not p.activo %}text-muted table-light{% endif %}">
+                        <td class="ps-3">
+                            {% if not p.activo %}<i class="bi bi-eye-slash me-1"></i>{% endif %}
+                            {{ p.descripcion }}
+                        </td>
+                        <td>
+                            <span class="badge {% if p.tipo.descripcion|lower == 'ingreso' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ p.tipo.descripcion|slice:":1"|upper }}
+                            </span>
+                        </td>
+                        <td class="d-none d-md-table-cell">{{ p.metodo.descripcion }}</td>
+                        <td class="text-end fw-bold text-primary">${{ p.monto_estimado|intcomma }}</td>
+                        <td class="text-center">{{ p.dia_sugerido }}</td>
+                        <td class="text-end pe-3">
+                            <a href="{% url 'gastos:plantilla_edit' p.pk %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% empty %}
+    <div class="alert alert-info border-0 shadow-sm">
+        <i class="bi bi-info-circle me-2"></i> No tienes plantillas creadas todavía.
+    </div>
+{% endfor %}
+{% endblock %}

@@ -3,13 +3,31 @@
 {% block title %}Gastos{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
   <h1 class="h4 mb-0">Gastos</h1>
-  <div>
-    <a class="btn btn-success me-2" href="{% url 'gastos:ahorro_list' %}">
-       <i class="bi bi-piggy-bank"></i> Ver Ahorros
+  
+  <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
+    
+    <a class="btn btn-outline-info d-flex align-items-center justify-content-center" href="{% url 'gastos:dashboard_anual' %}">
+      <i class="bi bi-speedometer2 me-2"></i> 
+      <span>Dashboard</span>
     </a>
-    <a class="btn btn-primary" href="{% url 'gastos:create' %}">Nuevo</a>
+    
+    <a class="btn btn-outline-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:plantilla_list' %}">
+      <i class="bi bi-calendar-check me-2"></i> 
+      <span>Plantillas</span>
+    </a>
+    
+    <a class="btn btn-success d-flex align-items-center justify-content-center" href="{% url 'gastos:ahorro_list' %}">
+      <i class="bi bi-piggy-bank me-2"></i> 
+      <span>Ahorros</span>
+    </a>
+    
+    <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:create' %}">
+      <i class="bi bi-plus-lg me-2"></i> 
+      <span>Nuevo Gasto</span>
+    </a>
+    
   </div>
 </div>
 

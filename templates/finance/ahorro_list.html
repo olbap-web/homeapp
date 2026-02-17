@@ -4,11 +4,23 @@
 {% block title %}Historial de Ahorros{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0 text-white">Rastreo de Ahorros</h1>
-  <div>
-    <a class="btn btn-outline-light btn-sm me-2" href="{% url 'gastos:list' %}">Volver</a>
-    <a class="btn btn-primary btn-sm" href="{% url 'gastos:create' %}">Nuevo</a>
+
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h1 class="h4 mb-0">Ahorros</h1>
+  
+  <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
+
+    <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
+      <i class="bi bi-arrow-left me-2"></i> 
+      <span>Volver</span>
+    </a>
+    
+    <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:create' %}">
+      <i class="bi bi-plus-lg me-2"></i> 
+      <span>Nuevo</span>
+    </a>
+    
   </div>
 </div>
 
@@ -16,7 +28,7 @@
 <form class="row g-2 mb-4 align-items-end" method="get">
   <div class="col-6 col-md-2">
     <label class="form-label small text-secondary">Año</label>
-    <select class="form-select form-select-sm bg-dark text-white border-secondary" name="anio">
+    <select class="form-select form-select-sm" name="anio">
       <option value="">Todos</option>
       {% for an in anos_disponibles %}
         <option value="{{ an }}" {% if f_anio == an|stringformat:"s" %}selected{% endif %}>{{ an }}</option>
@@ -25,7 +37,7 @@
   </div>
   <div class="col-6 col-md-3">
     <label class="form-label small text-secondary">Tipo</label>
-    <select class="form-select form-select-sm bg-dark text-white border-secondary" name="tipo">
+    <select class="form-select form-select-sm" name="tipo">
       <option value="">Todos</option>
       {% for t in tipos %}
         <option value="{{ t.id }}" {% if f_tipo == t.id %}selected{% endif %}>{{ t.descripcion }}</option>
@@ -34,7 +46,7 @@
   </div>
   <div class="col-12 col-md-3">
     <label class="form-label small text-secondary">Categoría</label>
-    <select class="form-select form-select-sm bg-dark text-white border-secondary" name="categoria">
+    <select class="form-select form-select-sm" name="categoria">
       <option value="">Todas</option>
       {% for cat in categorias %}
         <option value="{{ cat.id }}" {% if f_categoria == cat.id %}selected{% endif %}>{{ cat.descripcion }}</option>
@@ -45,69 +57,73 @@
     <button class="btn btn-sm btn-secondary">Filtrar</button>
   </div>
   <div class="col-auto">
-    <a href="{% url 'gastos:ahorro_list' %}" class="btn btn-sm btn-link text-secondary">Limpiar</a>
+    <a href="{% url 'gastos:ahorro_list' %}" class="btn btn-sm btn-link text-secondary text-decoration-none">Limpiar</a>
   </div>
 </form>
 
 {# --- RESUMEN --- #}
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="card bg-dark border-success text-white">
+    <div class="card border-success shadow-sm">
       <div class="card-body py-2">
-        <h6 class="small text-success mb-1">Ingresos</h6>
-        <h4 class="mb-0">{{ total_ingresos|intcomma }}</h4>
+        <h6 class="small text-success mb-1 fw-bold">Ingresos</h6>
+        <h4 class="mb-0">${{ total_ingresos|intcomma }}</h4>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card bg-dark border-danger text-white">
+    <div class="card border-danger shadow-sm">
       <div class="card-body py-2">
-        <h6 class="small text-danger mb-1">Egresos</h6>
-        <h4 class="mb-0">{{ total_egresos|intcomma }}</h4>
+        <h6 class="small text-danger mb-1 fw-bold">Egresos</h6>
+        <h4 class="mb-0">${{ total_egresos|intcomma }}</h4>
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card bg-primary text-white">
+    <div class="card bg-primary text-white shadow-sm">
       <div class="card-body py-2">
-        <h6 class="small mb-1">Saldo Actual</h6>
-        <h4 class="mb-0">{{ balance_ahorro|intcomma }}</h4>
+        <h6 class="small mb-1 fw-bold">Saldo Actual</h6>
+        <h4 class="mb-0">${{ balance_ahorro|intcomma }}</h4>
       </div>
     </div>
   </div>
 </div>
 
 {# --- TABLA --- #}
-<div class="table-responsive">
-  <table class="table table-dark table-hover align-middle">
-    <thead>
-      <tr class="text-secondary small">
-        <th>FECHA</th>
-        <th>CONCEPTO</th>
-        <th class="text-end">MONTO</th>
-        <th>CATEGORÍA</th>
-        <th class="text-end">ACCIONES</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for g in movimientos %}
-      <tr>
-        <td class="small">{{ g.mes }}/{{ g.anio }}</td>
-        <td>{{ g.concepto }}</td>
-        <td class="text-end fw-bold {% if g.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
-          {{ g.monto|intcomma }}
-        </td>
-        <td><span class="badge bg-secondary opacity-75">{{ g.categoria.descripcion }}</span></td>
-        <td class="text-end">
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
-        </td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="5" class="text-center text-secondary py-5">No se encontraron registros de ahorro.</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small">
+          <th class="ps-3">FECHA</th>
+          <th>CONCEPTO</th>
+          <th class="text-end">MONTO</th>
+          <th>CATEGORÍA</th>
+          <th class="text-end pe-3">ACCIONES</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in movimientos %}
+        <tr>
+          <td class="small ps-3">{{ g.mes }}/{{ g.anio }}</td>
+          <td>{{ g.concepto }}</td>
+          <td class="text-end fw-bold {% if g.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
+            ${{ g.monto|intcomma }}
+          </td>
+          <td><span class="badge bg-secondary-subtle text-secondary">{{ g.categoria.descripcion }}</span></td>
+          <td class="text-end pe-3">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">
+                <i class="bi bi-pencil"></i>
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="text-center text-secondary py-5">No se encontraron registros de ahorro.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

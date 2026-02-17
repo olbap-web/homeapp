@@ -77,8 +77,14 @@
                             </thead>
                             <tbody>
                                 {% for item in cat.items %}
-                                <tr class="border-bottom-subtle">
-                                    <td class="ps-3 py-2 text-body">{{ item.concepto }}</td>
+                                {# Pintamos la fila de amarillo si el estado es pendiente #}
+                                <tr class="border-bottom-subtle {% if item.estado_pago == 'pendiente' %}table-warning opacity-transition{% endif %}">
+                                    <td class="ps-3 py-2 text-body">
+                                        {{ item.concepto }}
+                                        {% if item.estado_pago == 'pendiente' %}
+                                            <i class="bi bi-clock-history ms-1 small text-warning-emphasis" title="Pendiente"></i>
+                                        {% endif %}
+                                    </td>
                                     <td class="text-end py-2 fw-medium {% if item.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
                                         ${{ item.monto|intcomma }}
                                     </td>
@@ -122,10 +128,17 @@
     .table-borderless > :not(caption) > * > * {
         border-bottom-width: 0;
     }
-    /* Estilo sutil para el icono al pasar el mouse */
     .bi-pencil:hover {
         color: var(--bs-primary-border-subtle);
         filter: brightness(0.8);
+    }
+    /* Ajuste de opacidad para que el amarillo de table-warning sea más sutil en el dashboard */
+    .table-warning {
+        --bs-table-bg: rgba(255, 243, 205, 0.45);
+    }
+    [data-bs-theme="dark"] .table-warning {
+        --bs-table-bg: rgba(102, 77, 3, 0.25);
+        --bs-table-color: #ffda6a;
     }
 </style>
 {% endblock %}

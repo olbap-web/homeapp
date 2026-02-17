@@ -432,16 +432,21 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
         for cat in Categoria.objects.all().order_by('descripcion'):
             items = movimientos_mes.filter(categoria=cat)
             if items.exists():
-                total_cat = items.aggregate(total=Sum('monto'))['total']
+                # Usamos alias explícitos para evitar el KeyError 'Sum'
+                t_ingr = items.filter(tipo__descripcion__iexact='ingreso').aggregate(ingresos=Sum('monto'))['ingresos'] or 0
+                t_egr = items.filter(tipo__descripcion__iexact='egreso').aggregate(egresos=Sum('monto'))['egresos'] or 0
+                
                 data = {
                     'nombre': cat.descripcion,
                     'items': items,
-                    'total': total_cat
+                    'total_ingresos': t_ingr,
+                    'total_egresos': t_egr,
                 }
-                # Si tiene al menos un movimiento de tipo ingreso, va a la sección ingresos
-                if items.filter(tipo__descripcion__iexact='ingreso').exists():
+                
+                # Solo agregamos si el total correspondiente es mayor a 0
+                if t_ingr > 0:
                     categorias_ingresos.append(data)
-                else:
+                if t_egr > 0:
                     categorias_egresos.append(data)
 
         # Resumen de Egresos por Categoría (Tabla superior)

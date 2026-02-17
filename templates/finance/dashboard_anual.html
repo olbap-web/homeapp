@@ -85,27 +85,17 @@
         </div>
     </div>
 
-    {% if categorias_ingresos %}
-    <h3 class="h5 mb-3 text-success border-bottom pb-2 mt-4">
-        <i class="bi bi-graph-up-arrow me-2"></i>Detalle de Ingresos
-    </h3>
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-5">
         {% for cat in categorias_ingresos %}
-            {% include "finance/dashboard_card_fragment.html" %}
+            {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="ingreso" %}
         {% endfor %}
     </div>
-    {% endif %}
 
-    {% if categorias_egresos %}
-    <h3 class="h5 mb-3 text-danger border-bottom pb-2">
-        <i class="bi bi-graph-down-arrow me-2"></i>Detalle de Egresos
-    </h3>
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
         {% for cat in categorias_egresos %}
-            {% include "finance/dashboard_card_fragment.html" %}
+            {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="egreso" %}
         {% endfor %}
     </div>
-    {% endif %}
 </div>
 
 <style>

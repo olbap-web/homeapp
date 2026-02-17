@@ -55,8 +55,8 @@
             {{ categoria.descripcion }}
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
-                <thead class="table-light">
+            <table class="table align-middle mb-0" style="font-size: 0.9rem;">
+                <thead class="">
                     <tr>
                         <th class="ps-3">Concepto</th>
                         <th>Tipo</th>
@@ -68,7 +68,7 @@
                 </thead>
                 <tbody>
                     {% for p in categoria.plantillas.all %}
-                    <tr class="{% if not p.activo %}text-muted table-light{% endif %}">
+                    <tr class="{% if not p.activo %}text-muted {% endif %}">
                         <td class="ps-3">
                             {% if not p.activo %}<i class="bi bi-eye-slash me-1"></i>{% endif %}
                             {{ p.descripcion }}

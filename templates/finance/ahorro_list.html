@@ -5,12 +5,10 @@
 
 {% block content %}
 
-
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
   <h1 class="h4 mb-0">Ahorros</h1>
   
   <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
-
     <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
       <i class="bi bi-arrow-left me-2"></i> 
       <span>Volver</span>
@@ -20,7 +18,6 @@
       <i class="bi bi-plus-lg me-2"></i> 
       <span>Nuevo</span>
     </a>
-    
   </div>
 </div>
 
@@ -89,17 +86,17 @@
   </div>
 </div>
 
-{# --- TABLA --- #}
-<div class="card shadow-sm">
+{# --- TABLA CORREGIDA --- #}
+<div class="card shadow-sm border-0">
   <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
+    <table class="table align-middle mb-0">
+      <thead class="bg-body-tertiary">
         <tr class="small">
-          <th class="ps-3">FECHA</th>
-          <th>CONCEPTO</th>
-          <th class="text-end">MONTO</th>
-          <th>CATEGORÍA</th>
-          <th class="text-end pe-3">ACCIONES</th>
+          <th class="ps-3 py-3">FECHA</th>
+          <th class="py-3">CONCEPTO</th>
+          <th class="text-end py-3">MONTO</th>
+          <th class="py-3">CATEGORÍA</th>
+          <th class="text-end pe-3 py-3">ACCIONES</th>
         </tr>
       </thead>
       <tbody>
@@ -110,7 +107,7 @@
           <td class="text-end fw-bold {% if g.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
             ${{ g.monto|intcomma }}
           </td>
-          <td><span class="badge bg-secondary-subtle text-secondary">{{ g.categoria.descripcion }}</span></td>
+          <td><span class="badge bg-secondary-subtle text-secondary fw-normal">{{ g.categoria.descripcion }}</span></td>
           <td class="text-end pe-3">
             <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">
                 <i class="bi bi-pencil"></i>
@@ -126,4 +123,11 @@
     </table>
   </div>
 </div>
+
+<style>
+  /* Asegura que los encabezados de tabla mantengan contraste en dark mode */
+  [data-bs-theme="dark"] thead.bg-body-tertiary {
+      background-color: rgba(255, 255, 255, 0.05) !important;
+  }
+</style>
 {% endblock %}

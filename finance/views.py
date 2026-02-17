@@ -408,48 +408,59 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        
+        # Filtros de fecha
         anio_sel = int(self.request.GET.get('anio', timezone.now().year))
         mes_sel = int(self.request.GET.get('mes', timezone.now().month))
 
-        # Filtramos los movimientos del mes y año seleccionados
-        movimientos_mes = Gasto.objects.filter(anio=anio_sel, mes=mes_sel).select_related('categoria', 'tipo')
+        # Queryset base del mes
+        movimientos_mes = Gasto.objects.filter(
+            anio=anio_sel, 
+            mes=mes_sel
+        ).select_related('categoria', 'tipo')
 
-        # 1. Resumen de Ingresos y Egresos (Las cajas de arriba)
+        # Totales principales
         totales = movimientos_mes.aggregate(
             ingresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='ingreso')), 0, output_field=IntegerField()),
             egresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='egreso')), 0, output_field=IntegerField()),
         )
-        
-        resumen_egresos = (
+
+        # Clasificación de categorías
+        categorias_ingresos = []
+        categorias_egresos = []
+
+        for cat in Categoria.objects.all().order_by('descripcion'):
+            items = movimientos_mes.filter(categoria=cat)
+            if items.exists():
+                total_cat = items.aggregate(total=Sum('monto'))['total']
+                data = {
+                    'nombre': cat.descripcion,
+                    'items': items,
+                    'total': total_cat
+                }
+                # Si tiene al menos un movimiento de tipo ingreso, va a la sección ingresos
+                if items.filter(tipo__descripcion__iexact='ingreso').exists():
+                    categorias_ingresos.append(data)
+                else:
+                    categorias_egresos.append(data)
+
+        # Resumen de Egresos por Categoría (Tabla superior)
+        resumen_egresos_cat = (
             movimientos_mes.filter(tipo__descripcion__iexact='egreso')
             .values(nombre=F('categoria__descripcion'))
             .annotate(total=Sum('monto'))
             .order_by('-total')
         )
-        
-        # context['resumen_egresos_cat'] = resumen_egresos
-        
-        categorias_data = []
-        categorias = Categoria.objects.all().order_by('descripcion')
-
-        for cat in categorias:
-            items = movimientos_mes.filter(categoria=cat)
-            if items.exists():
-                total_cat = items.aggregate(total=Sum('monto'))['total']
-                categorias_data.append({
-                    'nombre': cat.descripcion,
-                    'items': items,
-                    'total': total_cat
-                })
 
         context.update({
-            'resumen_egresos_cat':resumen_egresos,
             'anio_sel': anio_sel,
             'mes_sel': mes_sel,
             'ingresos_totales': totales['ingresos'],
             'egresos_totales': totales['egresos'],
             'saldo_mes': totales['ingresos'] - totales['egresos'],
-            'categorias_data': categorias_data,
+            'categorias_ingresos': categorias_ingresos,
+            'categorias_egresos': categorias_egresos,
+            'resumen_egresos_cat': resumen_egresos_cat,
             'MESES': MESES,
             'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
         })

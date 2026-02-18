@@ -2,7 +2,7 @@
 from django.utils import timezone
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.urls import reverse_lazy
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView, TemplateView
 from django.db.models import (
     Sum,Q, F, Case, When, IntegerField, Value as V
 )
@@ -428,6 +428,7 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
         # Clasificación de categorías
         categorias_ingresos = []
         categorias_egresos = []
+        
 
         for cat in Categoria.objects.all().order_by('descripcion'):
             items = movimientos_mes.filter(categoria=cat)
@@ -466,6 +467,48 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
             'categorias_ingresos': categorias_ingresos,
             'categorias_egresos': categorias_egresos,
             'resumen_egresos_cat': resumen_egresos_cat,
+            'MESES': MESES,
+            'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
+        })
+        return context
+    
+class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
+    template_name = "finance/dashboard_anual_consolidado.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        anio_sel = int(self.request.GET.get('anio', timezone.now().year))
+        
+        movimientos_anio = Gasto.objects.filter(anio=anio_sel)
+
+        matriz_datos = {}
+        categorias = Categoria.objects.all().order_by('descripcion')
+        
+        for cat in categorias:
+            matriz_datos[cat.descripcion] = {mes[0]: 0 for mes in MESES}
+            
+            resumen_mensual = (
+                movimientos_anio.filter(categoria=cat)
+                .values('mes')
+                .annotate(total=Sum('monto'))
+            )
+            
+            for registro in resumen_mensual:
+                matriz_datos[cat.descripcion][registro['mes']] = registro['total']
+
+        totales_por_mes = {mes[0]: 0 for mes in MESES}
+        resumen_total_anio = (
+            movimientos_anio.values('mes')
+            .annotate(total=Sum('monto'))
+        )
+        for registro in resumen_total_anio:
+            totales_por_mes[registro['mes']] = registro['total']
+
+        context.update({
+            'anio_sel': anio_sel,
+            'matriz_datos': matriz_datos,
+            'totales_por_mes': totales_por_mes,
             'MESES': MESES,
             'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
         })

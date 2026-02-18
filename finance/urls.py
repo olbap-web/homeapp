@@ -13,8 +13,8 @@ urlpatterns = [
     path("plantillas/<int:pk>/editar/", views.PlantillaUpdateView.as_view(), name="plantilla_edit"),
     path("plantillas/generar/", views.GenerarGastosDesdePlantillaView.as_view(), name="generar_desde_plantilla"),
     
-    path("dashboard/", views.DashboardAnualView.as_view(), name="dashboard_anual"),
-    path("dashboard/anual", views.DashboardAnualConsolidadoView.as_view(), name="dashboard_anual_consolidado"),
+    # path("dashboard/", views.DashboardAnualView.as_view(), name="dashboard_anual"),
+    path("dashboard/", views.DashboardAnualConsolidadoView.as_view(), name="dashboard_anual_consolidado"),
     
     
 ]

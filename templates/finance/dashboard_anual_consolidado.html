@@ -1,23 +1,19 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% load dict_utils %}  {% block content %}
+{% load dict_utils %}
 
-
+{% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <h1 class="h4 mb-0 text-body-emphasis">Dashboard Anual</h1>
     <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
         <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
             <i class="bi bi-arrow-left me-2"></i> <span>Lista de Gastos</span>
         </a>
-    </div>
-    <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
-        <a class="btn btn-outline-success d-flex align-items-center justify-content-center" href="{% url 'gastos:dashboard_anual' %}">
-            <i class="bi bi-arrow-right me-2"></i> <span>Dashboard Mensual</span>
-        </a>
+        {% comment %} <a class="btn btn-outline-success d-flex align-items-center justify-content-center" href="{% url 'gastos:dashboard_anual' %}">
+            <i class="bi bi-calendar3 me-2"></i> <span>Dashboard Mensual</span>
+        </a> {% endcomment %}
     </div>
 </div>
-
-
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <form method="get" class="d-flex gap-2">
@@ -39,7 +35,6 @@
                         {% for num, nombre in MESES %}
                             <th class="text-center py-3">{{ nombre|slice:":3" }}</th>
                         {% endfor %}
-                        {% comment %} <th class="text-end pe-3 py-3 fw-bold border-start">Total</th> {% endcomment %}
                     </tr>
                 </thead>
                 <tbody>
@@ -57,30 +52,73 @@
                                 {% endwith %}
                             </td>
                         {% endfor %}
-                        {% comment %} <td class="text-end pe-3 py-2 fw-bold border-start bg-body-tertiary">
-                            </td> {% endcomment %}
                     </tr>
                     {% endfor %}
                 </tbody>
-                {% comment %} <tfoot class="bg-body-tertiary fw-bold border-top">
-                    <tr>
-                        <td class="ps-3 py-3">TOTAL MENSUAL</td>
+
+                <tfoot class="fw-bold border-top border-2">
+                    <tr class="table-success opacity-transition">
+                        <td class="ps-3 py-2">TOTAL INGRESOS</td>
                         {% for num, nombre in MESES %}
-                            <td class="text-end py-3">
-                                {% with total_m=totales_por_mes|dict_key:num %}
-                                    ${{ total_m|intcomma }}
+                            <td class="text-center py-2 text-success">
+                                {% with monto=ingresos_totales|dict_key:num %}
+                                    ${{ monto|intcomma }}
                                 {% endwith %}
                             </td>
                         {% endfor %}
-                        <td class="text-end pe-3 py-3 border-start"></td>
                     </tr>
-                </tfoot> {% endcomment %}
+
+                    <tr class="table-danger opacity-transition">
+                        <td class="ps-3 py-2">TOTAL EGRESOS (Exc. Finanza)</td>
+                        {% for num, nombre in MESES %}
+                            <td class="text-center py-2 text-danger">
+                                {% with monto=egresos_sin_finanza|dict_key:num %}
+                                    ${{ monto|intcomma }}
+                                {% endwith %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr class="bg-body-secondary">
+                        <td class="ps-3 py-3 border-top border-dark-subtle">SALDO DISPONIBLE</td>
+                        {% for num, nombre in MESES %}
+                            {% with saldo=diferencia_mensual|dict_key:num %}
+                            <td class="text-center py-3 border-top border-dark-subtle {% if saldo < 0 %}text-danger fw-bold{% else %}text-primary{% endif %}">
+                                ${{ saldo|intcomma }}
+                            </td>
+                            {% endwith %}
+                        {% endfor %}
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
 </div>
 
 <div class="mt-3 small text-secondary">
-    <i class="bi bi-info-circle me-1"></i> Desliza horizontalmente para ver todos los meses.
+    <i class="bi bi-info-circle me-1"></i> 
+    <strong>Nota:</strong> Los totales de egresos y el saldo disponible excluyen los movimientos de la categoría "Finanza".
 </div>
+
+<style>
+    /* Mejora visual para las filas del tfoot en modo oscuro */
+    [data-bs-theme="dark"] .table-success { --bs-table-bg: rgba(25, 135, 84, 0.2); }
+    [data-bs-theme="dark"] .table-danger { --bs-table-bg: rgba(220, 53, 69, 0.2); }
+    
+    .opacity-transition {
+        transition: opacity 0.3s ease;
+    }
+    
+    /* Sticky column para móvil si decides aplicarlo luego */
+    @media (max-width: 768px) {
+        .table-responsive td:first-child, 
+        .table-responsive th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 11;
+            background-color: var(--bs-body-bg);
+            border-right: 1px solid var(--bs-border-color);
+        }
+    }
+</style>
 {% endblock %}

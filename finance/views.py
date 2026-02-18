@@ -57,27 +57,30 @@ class AhorroListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Importante: usar object_list que ya está filtrado por la clase
         qs = self.object_list 
 
+        # Agregación detallada por tipo y estado
         totales = qs.aggregate(
-            ingresos=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso')),
-            egresos=Sum('monto', filter=Q(tipo__descripcion__icontains='egreso'))
+            ingresos_pagados=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso', estado_pago='pagado')),
+            ingresos_pendientes=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso', estado_pago='pendiente')),
+            egresos_pagados=Sum('monto', filter=Q(tipo__descripcion__icontains='egreso', estado_pago='pagado')),
+            egresos_pendientes=Sum('monto', filter=Q(tipo__descripcion__icontains='egreso', estado_pago='pendiente'))
         )
 
-        context['total_ingresos'] = totales['ingresos'] or 0
-        context['total_egresos'] = totales['egresos'] or 0
-        context['balance_ahorro'] = context['total_ingresos'] - context['total_egresos']
+        # Totales procesados (Coalesce a 0 para evitar None)
+        context['ing_pag'] = totales['ingresos_pagados'] or 0
+        context['ing_pen'] = totales['ingresos_pendientes'] or 0
+        context['egr_pag'] = totales['egresos_pagados'] or 0
+        context['egr_pen'] = totales['egresos_pendientes'] or 0
+        
+        # Balances
+        context['balance_real'] = context['ing_pag'] - context['egr_pag']
+        context['balance_proyectado'] = (context['ing_pag'] + context['ing_pen']) - (context['egr_pag'] + context['egr_pen'])
 
-        # Datos para los selects
+        # Mantener datos para selects
         context['anos_disponibles'] = Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
         context['tipos'] = GastoTipo.objects.all()
         context['categorias'] = Categoria.objects.all()
-        
-        # Guardamos lo que el usuario filtró para rellenar el form
-        context['f_anio'] = self.request.GET.get('anio', '')
-        context['f_tipo'] = self.request.GET.get('tipo', '')
-        context['f_categoria'] = self.request.GET.get('categoria', '')
         
         return context
 
@@ -147,149 +150,58 @@ class GastoListView(LoginRequiredMixin, ListView):
         qs_total = self.base_qs()
         anio, mes, categoria, metodo, estado = self._defaults()
 
-        # Reaplicar filtros para totales y reportes (con valores sanitizados)
+        # Filtros para cálculos
         filters = {}
-        if anio is not None:      filters["anio"] = anio
-        if mes is not None:       filters["mes"] = mes
-        if categoria is not None: filters["categoria_id"] = categoria
-        if metodo is not None:    filters["metodo_id"] = metodo
-        if estado is not None:    filters["estado_pago"] = estado
-        if filters:
-            qs_total = qs_total.filter(**filters)
+        if anio: filters["anio"] = anio
+        if mes:  filters["mes"] = mes
+        if filters: qs_total = qs_total.filter(**filters)
 
+        # Lógica de agrupación por categorías (Igual al Dashboard)
+        categorias_ingresos = []
+        categorias_egresos = []
+
+        for cat in Categoria.objects.all().order_by('descripcion'):
+            items = qs_total.filter(categoria=cat)
+            if items.exists():
+                t_ingr = items.filter(tipo__descripcion__iexact='ingreso').aggregate(ingresos=Sum('monto'))['ingresos'] or 0
+                t_egr = items.filter(tipo__descripcion__iexact='egreso').aggregate(egresos=Sum('monto'))['egresos'] or 0
+                
+                data = {'nombre': cat.descripcion, 'items': items, 'total_ingresos': t_ingr, 'total_egresos': t_egr}
+                if t_ingr > 0: categorias_ingresos.append(data)
+                if t_egr > 0: categorias_egresos.append(data)
+
+        # Saldos por método (Lo que quieres rescatar)
         INT0 = V(0, output_field=IntegerField())
+        ingreso_case = Case(When(tipo__descripcion__iexact="ingreso", then=F("monto")), default=INT0, output_field=IntegerField())
+        egreso_pend_case = Case(When(tipo__descripcion__iexact="egreso", estado_pago__in=["pendiente", "parcial"], then=F("monto")), default=INT0, output_field=IntegerField())
+        egreso_pag_case = Case(When(tipo__descripcion__iexact="egreso", estado_pago="pagado", then=F("monto")), default=INT0, output_field=IntegerField())
 
-        ingreso_case = Case(
-            When(tipo__descripcion__iexact="ingreso", then=F("monto")),
-            default=INT0, output_field=IntegerField(),
-        )
-        # Case general de egresos (usado en totales globales y por tipo)
-        egreso_case = Case(
-            When(tipo__descripcion__iexact="egreso", then=F("monto")),
-            default=INT0, output_field=IntegerField(),
-        )
-        # Egresos separados por estado
-        egreso_pend_case = Case(
-            When(tipo__descripcion__iexact="egreso", estado_pago__in=["pendiente", "parcial"], then=F("monto")),
-            default=INT0, output_field=IntegerField(),
-        )
-        egreso_pag_case = Case(
-            When(tipo__descripcion__iexact="egreso", estado_pago="pagado", then=F("monto")),
-            default=INT0, output_field=IntegerField(),
-        )
+        saldos_por_metodo = qs_total.values(metodo_nombre=F("metodo__descripcion")).annotate(
+            ingresos=Coalesce(Sum(ingreso_case), INT0, output_field=IntegerField()),
+            egreso_pendiente=Coalesce(Sum(egreso_pend_case), INT0, output_field=IntegerField()),
+            egreso_pagado=Coalesce(Sum(egreso_pag_case), INT0, output_field=IntegerField()),
+        ).filter(ingresos__gt=0).annotate(
+            total_restante=F("ingresos") - (F("egreso_pendiente") + F("egreso_pagado")),
+        ).order_by("metodo_nombre")
 
-        # Totales globales
+        # Totales para tarjetas superiores
         agg = qs_total.aggregate(
-            total=Coalesce(Sum("monto"), INT0, output_field=IntegerField()),
-            total_ingresos=Coalesce(Sum(ingreso_case), INT0, output_field=IntegerField()),
-            total_egresos=Coalesce(Sum(egreso_case), INT0, output_field=IntegerField()),
+            ing_t=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='ingreso')), 0, output_field=IntegerField()),
+            egr_t=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='egreso')), 0, output_field=IntegerField()),
         )
-        total = agg["total"]
-        total_ing = agg["total_ingresos"]
-        total_egr = agg["total_egresos"]
-        balance = total_ing - total_egr
-
-        # Totales por agrupaciones
-        totales_por_tipo = (
-            qs_total.values(nombre=F("tipo__descripcion"))
-                    .annotate(total=Coalesce(Sum("monto"), INT0, output_field=IntegerField()))
-                    .order_by("nombre")
-        )
-        # Solo EGRESOS por método (como pediste)
-        totales_por_metodo = (
-            qs_total.filter(tipo__descripcion__iexact="egreso")
-                    .values(nombre=F("metodo__descripcion"))
-                    .annotate(total=Coalesce(Sum("monto"), INT0, output_field=IntegerField()))
-                    .order_by("nombre")
-        )
-        totales_por_categoria = (
-            qs_total.values(nombre=F("categoria__descripcion"))
-                    .annotate(total=Coalesce(Sum("monto"), INT0, output_field=IntegerField()))
-                    .order_by("nombre")
-        )
-
-        # SALDOS POR MÉTODO — ingresos vs egresos (pendiente/pagado) y restante
-        saldos_por_metodo = (
-            qs_total.values(metodo_nombre=F("metodo__descripcion"))
-                    .annotate(
-                        ingresos=Coalesce(Sum(ingreso_case), INT0, output_field=IntegerField()),
-                        egreso_pendiente=Coalesce(Sum(egreso_pend_case), INT0, output_field=IntegerField()),
-                        egreso_pagado=Coalesce(Sum(egreso_pag_case), INT0, output_field=IntegerField()),
-                    )
-                    .filter(ingresos__gt=0)  # Solo métodos con ingresos
-                    .annotate(
-                        egresos=F("egreso_pendiente") + F("egreso_pagado"),
-                        total_restante=F("ingresos") - (F("egreso_pendiente") + F("egreso_pagado")),
-                    )
-                    .order_by("metodo_nombre")
-        )
-
-        # SALDOS POR TIPO — ingresos/egresos y restante (Ingreso/Egreso)
-        saldos_por_tipo = (
-            qs_total.values(tipo_nombre=F("tipo__descripcion"))
-                    .annotate(
-                        ingresos=Coalesce(Sum(ingreso_case), INT0, output_field=IntegerField()),
-                        egresos=Coalesce(Sum(egreso_case), INT0, output_field=IntegerField()),
-                    )
-                    .annotate(total_restante=F("ingresos") - F("egresos"))
-                    .order_by("tipo_nombre")
-        )
-
-        # Pendientes (estado)
-        pendientes = qs_total.filter(estado_pago="pendiente").order_by("-updated_at", "-created_at")[:100]
-
-        # Umbral egresos por método (para alerta)
-        egresos_por_metodo = (
-            qs_total.filter(tipo__descripcion__iexact="egreso")
-                    .values(nombre=F("metodo__descripcion"))
-                    .annotate(total=Coalesce(Sum("monto"), INT0, output_field=IntegerField()))
-                    .order_by("nombre")
-        )
-        UMBRAL = 900000
-        metodos_sobre_umbral = [m for m in egresos_por_metodo if (m["total"] or 0) > UMBRAL]
-
-        # Datos para selects
-        categorias = Categoria.objects.only("id", "descripcion").order_by("descripcion")
-        metodos = MetodoPago.objects.only("id", "descripcion").order_by("descripcion")
-        anos_qs = Gasto.objects.values_list("anio", flat=True).distinct().order_by("-anio")
-        anos_disponibles = list(anos_qs)  # evitar ambigüedad en booleanos de QuerySet
-        if not anos_disponibles:
-            anos_disponibles = [int(anio)]
 
         ctx.update({
-            # Totales
-            "total": total,
-            "total_ingresos": total_ing,
-            "total_egresos": total_egr,
-            "balance": balance,
-
-            # Agrupaciones
-            "totales_por_tipo": totales_por_tipo,
-            "totales_por_metodo": totales_por_metodo,
-            "totales_por_categoria": totales_por_categoria,
-
-            # Alertas
-            "egresos_mayores_que_ingresos": total_egr > total_ing,
-            "metodos_sobre_umbral": metodos_sobre_umbral,
-            "umbral_alerta": UMBRAL,
-
-            # Saldos
-            "saldos_por_metodo": saldos_por_metodo,
-            "saldos_por_tipo": saldos_por_tipo,
-
-            # Pendientes
-            "pendientes": pendientes,
-
-            # Selects y defaults (mes/año actual por defecto)
-            "MESES": MESES,
-            "categorias": categorias,
-            "metodos": metodos,
-            "anos_disponibles": anos_disponibles,
-            "f_anio": int(anio) if anio else None,
-            "f_mes": int(mes) if mes else None,
-            "f_categoria": int(categoria) if categoria else None,
-            "f_metodo": int(metodo) if metodo else None,
-            "f_estado": estado or "",
+            'categorias_ingresos': categorias_ingresos,
+            'categorias_egresos': categorias_egresos,
+            'saldos_por_metodo': saldos_por_metodo,
+            'ingresos_totales': agg['ing_t'],
+            'egresos_totales': agg['egr_t'],
+            'saldo_mes': agg['ing_t'] - agg['egr_t'],
+            'MESES': MESES,
+            'categorias': Categoria.objects.all(),
+            'metodos': MetodoPago.objects.all(),
+            'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio'),
+            'f_anio': anio, 'f_mes': mes, 'f_categoria': categoria, 'f_metodo': metodo, 'f_estado': estado
         })
         return ctx
 
@@ -477,38 +389,48 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        
         anio_sel = int(self.request.GET.get('anio', timezone.now().year))
         
         movimientos_anio = Gasto.objects.filter(anio=anio_sel)
-
-        matriz_datos = {}
-        categorias = Categoria.objects.all().order_by('descripcion')
         
-        for cat in categorias:
-            matriz_datos[cat.descripcion] = {mes[0]: 0 for mes in MESES}
-            
-            resumen_mensual = (
-                movimientos_anio.filter(categoria=cat)
-                .values('mes')
-                .annotate(total=Sum('monto'))
-            )
-            
-            for registro in resumen_mensual:
-                matriz_datos[cat.descripcion][registro['mes']] = registro['total']
+        # 1. Matriz Principal (La que ya tienes)
+        matriz_datos = {}
+        for cat in Categoria.objects.all().order_by('descripcion'):
+            matriz_datos[cat.descripcion] = {m[0]: 0 for m in MESES}
+            resumen = movimientos_anio.filter(categoria=cat).values('mes').annotate(total=Sum('monto'))
+            for r in resumen:
+                matriz_datos[cat.descripcion][r['mes']] = r['total']
 
-        totales_por_mes = {mes[0]: 0 for mes in MESES}
-        resumen_total_anio = (
-            movimientos_anio.values('mes')
-            .annotate(total=Sum('monto'))
-        )
-        for registro in resumen_total_anio:
-            totales_por_mes[registro['mes']] = registro['total']
+        # 2. Cálculos para el TFOOT
+        # Inicializamos diccionarios para los 12 meses
+        ingresos_totales = {m[0]: 0 for m in MESES}
+        egresos_sin_finanza = {m[0]: 0 for m in MESES}
+        
+        # Suma de Ingresos Totales
+        qs_ingresos = movimientos_anio.filter(tipo__descripcion__iexact='ingreso').values('mes').annotate(total=Sum('monto'))
+        for r in qs_ingresos:
+            ingresos_totales[r['mes']] = r['total']
+
+        # Suma de Egresos (Filtrando la categoría 'Finanzas' o 'Finanza')
+        # Cambia 'Finanza' por el nombre exacto que tengas en tu BD
+        qs_egresos = movimientos_anio.filter(
+            tipo__descripcion__iexact='egreso'
+        ).exclude(
+            categoria__descripcion__icontains='Finanza'
+        ).values('mes').annotate(total=Sum('monto'))
+        
+        for r in qs_egresos:
+            egresos_sin_finanza[r['mes']] = r['total']
+
+        # Cálculo de la Diferencia (Ingresos - Egresos seleccionados)
+        diferencia_mensual = {m: (ingresos_totales[m] - egresos_sin_finanza[m]) for m in range(1, 13)}
 
         context.update({
             'anio_sel': anio_sel,
             'matriz_datos': matriz_datos,
-            'totales_por_mes': totales_por_mes,
+            'ingresos_totales': ingresos_totales,
+            'egresos_sin_finanza': egresos_sin_finanza,
+            'diferencia_mensual': diferencia_mensual,
             'MESES': MESES,
             'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
         })

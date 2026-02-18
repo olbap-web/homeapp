@@ -1,354 +1,143 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Gastos{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
   <h1 class="h4 mb-0">Gastos</h1>
-  
   <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
-    
-    <a class="btn btn-outline-info d-flex align-items-center justify-content-center" href="{% url 'gastos:dashboard_anual_consolidado' %}">
-      <i class="bi bi-speedometer2 me-2"></i> 
-      <span>Dashboard</span>
+    <a class="btn btn-outline-info" href="{% url 'gastos:dashboard_anual_consolidado' %}">
+      <i class="bi bi-speedometer2 me-2"></i> Dashboard
     </a>
-    
-    <a class="btn btn-outline-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:plantilla_list' %}">
-      <i class="bi bi-calendar-check me-2"></i> 
-      <span>Plantillas</span>
+    <a class="btn btn-outline-primary" href="{% url 'gastos:plantilla_list' %}">
+      <i class="bi bi-calendar-check me-2"></i> Plantillas
     </a>
-    
-    <a class="btn btn-success d-flex align-items-center justify-content-center" href="{% url 'gastos:ahorro_list' %}">
-      <i class="bi bi-piggy-bank me-2"></i> 
-      <span>Ahorros</span>
+    <a class="btn btn-success" href="{% url 'gastos:ahorro_list' %}">
+      <i class="bi bi-piggy-bank me-2"></i> Ahorros
     </a>
-    
-    <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:create' %}">
-      <i class="bi bi-plus-lg me-2"></i> 
-      <span>Nuevo Gasto</span>
+    <a class="btn btn-primary" href="{% url 'gastos:create' %}">
+      <i class="bi bi-plus-lg me-2"></i> Nuevo Gasto
     </a>
-    
   </div>
 </div>
 
-<form class="row g-2 mb-3 align-items-end" method="get">
+<form class="row g-2 mb-4 align-items-end" method="get">
   <div class="col-6 col-md-2">
-    <label class="form-label">Año</label>
-    <select class="form-select" name="anio">
+    <label class="form-label small opacity-75">Año</label>
+    <select class="form-select form-select-sm" name="anio" onchange="this.form.submit()">
       {% for an in anos_disponibles %}
         <option value="{{ an }}" {% if f_anio == an %}selected{% endif %}>{{ an }}</option>
       {% endfor %}
     </select>
   </div>
-
   <div class="col-6 col-md-2">
-    <label class="form-label">Mes</label>
-    <select class="form-select" name="mes">
+    <label class="form-label small opacity-75">Mes</label>
+    <select class="form-select form-select-sm" name="mes" onchange="this.form.submit()">
       {% for num, nombre in MESES %}
         <option value="{{ num }}" {% if f_mes == num %}selected{% endif %}>{{ nombre }}</option>
       {% endfor %}
     </select>
   </div>
-
-  <div class="col-12 col-md-3">
-    <label class="form-label">Categoría</label>
-    <select class="form-select" name="categoria">
-      <option value="">Todas</option>
-      {% for cat in categorias %}
-        <option value="{{ cat.id }}" {% if f_categoria == cat.id %}selected{% endif %}>{{ cat.descripcion }}</option>
-      {% endfor %}
-    </select>
-  </div>
-
-  <div class="col-12 col-md-3">
-    <label class="form-label">Método de pago</label>
-    <select class="form-select" name="metodo">
-      <option value="">Todos</option>
-      {% for metodo in metodos %}
-        <option value="{{ metodo.id }}" {% if f_metodo == metodo.id %}selected{% endif %}>{{ metodo.descripcion }}</option>
-      {% endfor %}
-    </select>
-  </div>
-
-  <div class="col-12 col-md-2">
-    <label class="form-label">Estado</label>
-    <select class="form-select" name="estado_pago">
-      <option value="" {% if not f_estado %}selected{% endif %}>Todos</option>
-      <option value="pendiente" {% if f_estado == 'pendiente' %}selected{% endif %}>Pendiente</option>
-      <option value="parcial" {% if f_estado == 'parcial' %}selected{% endif %}>Parcial</option>
-      <option value="pagado" {% if f_estado == 'pagado' %}selected{% endif %}>Pagado</option>
-    </select>
-  </div>
-
   <div class="col-12 col-md-auto">
-    <button class="btn btn-outline-secondary w-100">Filtrar</button>
+    <button class="btn btn-sm btn-outline-secondary w-100">Filtrar</button>
   </div>
 </form>
 
-{# --- ALERTAS --- #}
-{% if egresos_mayores_que_ingresos %}
-{% comment %} <div class="alert alert-danger" role="alert">
-  <strong>Atención:</strong> Los <strong>egresos</strong> ({{ total_egresos|intcomma }})
-  superan a los <strong>ingresos</strong> ({{ total_ingresos|intcomma }}). Balance: {{ balance|intcomma }}.
-</div> {% endcomment %}
-{% endif %}
-
-{% if metodos_sobre_umbral %}
-<div class="alert alert-warning" role="alert">
-  <strong>Alerta:</strong> Egresos por método por encima de ${{ umbral_alerta|intcomma }}:
-  <ul class="mb-0">
-    {% for m in metodos_sobre_umbral %}
-      <li><strong>{{ m.nombre }}</strong>: {{ m.total|intcomma }}</li>
-    {% endfor %}
-  </ul>
-</div>
-{% endif %}
-
-{# --- RESUMEN EN TARJETAS --- #}
 {% comment %} <div class="row g-3 mb-4">
-  <div class="col-12 col-md-4">
-    <div class="card border-success">
-      <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-success">Ingresos</h6>
-        <h3 class="card-title text-success">{{ total_ingresos|intcomma }}</h3>
-      </div>
+    <div class="col-6 col-md-4">
+        <div class="card border-0 border-start border-success border-4 shadow-sm">
+            <div class="card-body py-2">
+                <small class="text-secondary fw-semibold">Ingresos Totales</small>
+                <h4 class="mb-0 text-success fw-bold">${{ ingresos_totales|intcomma }}</h4>
+            </div>
+        </div>
     </div>
-  </div>
-  <div class="col-12 col-md-4">
-    <div class="card border-danger">
-      <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-danger">Egresos</h6>
-        <h3 class="card-title text-danger">{{ total_egresos|intcomma }}</h3>
-      </div>
+    <div class="col-6 col-md-4">
+        <div class="card border-0 border-start border-danger border-4 shadow-sm">
+            <div class="card-body py-2">
+                <small class="text-secondary fw-semibold">Egresos Totales</small>
+                <h4 class="mb-0 text-danger fw-bold">${{ egresos_totales|intcomma }}</h4>
+            </div>
+        </div>
     </div>
-  </div>
-  <div class="col-12 col-md-4">
-    <div class="card border-primary">
-      <div class="card-body">
-        <h6 class="card-subtitle mb-2 text-primary">Balance</h6>
-        <h3 class="card-title text-primary">{{ balance|intcomma }}</h3>
-      </div>
+    <div class="col-12 col-md-4">
+        <div class="card border-0 border-start border-primary border-4 shadow-sm">
+            <div class="card-body py-2">
+                <small class="text-secondary fw-semibold">Saldo del Mes</small>
+                <h4 class="mb-0 text-primary fw-bold">${{ saldo_mes|intcomma }}</h4>
+            </div>
+        </div>
     </div>
-  </div>
 </div> {% endcomment %}
 
-{# --- SALDOS POR MÉTODO --- #}
-<div class="card mb-4">
-  <div class="card-header bg-light fw-semibold">
-    Saldos por método de pago (Ingresos - Egresos)
+<div class="card border-0 shadow-sm mb-5">
+  <div class="card-header bg-transparent fw-bold border-bottom">
+    Saldos por método de pago
   </div>
   <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
-      <thead>
+    <table class="table table-sm align-middle mb-0" style="font-size: 0.85rem;">
+      <thead class="bg-body-tertiary">
         <tr>
-          <th>Método</th>
-          <th class="text-end">Monto ingreso</th>
-          <th class="text-end">Egreso (pendiente)</th>
-          <th class="text-end">Egreso (pagado)</th>
-          <th class="text-end">Total (restante)</th>
+          <th class="ps-3 py-2">Método</th>
+          <th class="text-end">Ingresos</th>
+          <th class="text-end">Pendiente</th>
+          <th class="text-end">Pagado</th>
+          <th class="text-end pe-3">Restante</th>
         </tr>
       </thead>
       <tbody>
         {% for r in saldos_por_metodo %}
-          <tr class="{% if r.total_restante < 0 %}table-danger{% elif r.total_restante > 0 %}table-success{% endif %}">
-            <td class="fw-semibold">{{ r.metodo_nombre }}</td>
-            <td class="text-end">{{ r.ingresos|intcomma }}</td>
-            <td class="text-end">{{ r.egreso_pendiente|intcomma }}</td>
-            <td class="text-end">{{ r.egreso_pagado|intcomma }}</td>
-            <td class="text-end fw-semibold">{{ r.total_restante|intcomma }}</td>
+          <tr class="{% if r.total_restante < 0 %}table-danger-subtle{% endif %}">
+            <td class="fw-semibold ps-3">{{ r.metodo_nombre }}</td>
+            <td class="text-end text-success">${{ r.ingresos|intcomma }}</td>
+            <td class="text-end text-warning">${{ r.egreso_pendiente|intcomma }}</td>
+            <td class="text-end text-danger">${{ r.egreso_pagado|intcomma }}</td>
+            <td class="text-end pe-3 fw-bold {% if r.total_restante < 0 %}text-danger{% else %}text-primary{% endif %}">${{ r.total_restante|intcomma }}</td>
           </tr>
         {% empty %}
-          <tr><td colspan="5" class="text-center text-secondary">Sin datos</td></tr>
+          <tr><td colspan="5" class="text-center py-3 text-muted">Sin datos de métodos este mes</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
-
-{# --- SALDOS POR TIPO (Ingreso/Egreso) --- #}
-{% comment %} <div class="card mb-4">
-  <div class="card-header bg-light fw-semibold">
-    Saldos por tipo de gasto (Ingresos - Egresos)
-  </div>
-  <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
-      <thead>
-        <tr>
-          <th>Tipo</th>
-          <th class="text-end">Monto ingreso</th>
-          <th class="text-end">Monto egreso</th>
-          <th class="text-end">Total (restante)</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for t in saldos_por_tipo %}
-          <tr class="{% if t.total_restante < 0 %}table-danger{% elif t.total_restante > 0 %}table-success{% endif %}">
-            <td class="fw-semibold text-capitalize">{{ t.tipo_nombre }}</td>
-            <td class="text-end">{{ t.ingresos|intcomma }}</td>
-            <td class="text-end">{{ t.egresos|intcomma }}</td>
-            <td class="text-end fw-semibold">{{ t.total_restante|intcomma }}</td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="4" class="text-center text-secondary">Sin datos</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div> {% endcomment %}
-{% comment %} </div> {% endcomment %}
-
-{# --- TABLAS AGRUPADAS --- #}
-<div class="row g-4 mb-4">
-  <div class="col-12 col-lg-4">
-    <div class="card">
-      <div class="card-header bg-light fw-semibold">Totales Egreso por Método de Pago</div>
-      <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-          <thead>
-            <tr><th>Método</th><th class="text-end">Total</th></tr>
-          </thead>
-          <tbody>
-            {% for m in totales_por_metodo %}
-              <tr>
-                <td class="fw-semibold">{{ m.nombre }}</td>
-                <td class="text-end">{{ m.total|intcomma }}</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-12 col-lg-4">
-    <div class="card">
-      <div class="card-header bg-light fw-semibold">Totales por Categoría</div>
-      <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-          <thead>
-            <tr><th>Categoría</th><th class="text-end">Total</th></tr>
-          </thead>
-          <tbody>
-            {% for c in totales_por_categoria %}
-              <tr>
-                <td class="fw-semibold">{{ c.nombre }}</td>
-                <td class="text-end">{{ c.total|intcomma }}</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="2" class="text-center text-secondary">Sin datos</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+<h3 class="h5 mb-3 text-success border-bottom pb-2"><i class="bi bi-graph-up-arrow me-2"></i>Ingresos</h3>
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-5">
+    {% for cat in categorias_ingresos %}
+        {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="ingreso" %}
+    {% endfor %}
 </div>
 
-{# --- LISTA DE PENDIENTES --- #}
-<div class="card mb-4">
-  <div class="card-header bg-light fw-semibold">
-    Pendientes de pago
-    <span class="badge bg-warning text-dark ms-2">{{ pendientes|length }}</span>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
-      <thead>
-        <tr>
-          <th>Fecha</th>
-          <th>Concepto</th>
-          <th class="text-end">Monto</th>
-          <th>Tipo</th>
-          <th>Categoría</th>
-          <th>Método</th>
-          <th>Estado</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for g in pendientes %}
-        <tr class="table-warning">
-          <td>{{ g.mes }}/{{ g.anio }}</td>
-          <td>{{ g.concepto }}</td>
-          <td class="text-end">{{ g.monto|intcomma }}</td>
-          <td>{{ g.tipo.descripcion }}</td>
-          <td>{{ g.categoria.descripcion }}</td>
-          <td>{{ g.metodo.descripcion }}</td>
-          <td><span class="badge bg-warning text-dark text-uppercase">{{ g.estado_pago }}</span></td>
-          <td class="text-end">
-            <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="8" class="text-center text-secondary">No hay pendientes</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<h3 class="h5 mb-3 text-danger border-bottom pb-2"><i class="bi bi-graph-down-arrow me-2"></i>Egresos</h3>
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    {% for cat in categorias_egresos %}
+        {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="egreso" %}
+    {% endfor %}
 </div>
 
-{# --- LISTADO DETALLADO --- #}
-<div class="table-responsive">
-  <table class="table table-sm align-middle">
-    <thead>
-      <tr>
-        <th>Fecha</th><th>Concepto</th><th class="text-end">Monto</th><th>Tipo</th><th>Categoría</th><th>Método</th><th>Estado</th><th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for g in object_list %}
-      <tr>
-        <td>{{ g.mes }}/{{ g.anio }}</td>
-        <td>{{ g.concepto }}</td>
-        <td class="text-end">{{ g.monto|intcomma }}</td>
-        <td>
-          <span class="badge
-            {% if g.tipo.descripcion|lower == 'ingreso' %}bg-success
-            {% elif g.tipo.descripcion|lower == 'egreso' %}bg-danger
-            {% else %}bg-secondary{% endif %}
-          ">{{ g.tipo.descripcion }}</span>
-        </td>
-        <td><span class="badge bg-primary-subtle text-primary">{{ g.categoria.descripcion }}</span></td>
-        <td><span class="badge bg-info-subtle text-info">{{ g.metodo.descripcion }}</span></td>
-        <td>
-          {% if g.estado_pago == 'pendiente' %}
-            <span class="badge bg-warning text-dark">Pendiente</span>
-          {% elif g.estado_pago == 'parcial' %}
-            <span class="badge bg-secondary">Parcial</span>
-          {% else %}
-            <span class="badge bg-success">Pagado</span>
-          {% endif %}
-        </td>
-        <td class="text-end">
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">Editar</a>
-          <a class="btn btn-sm btn-outline-danger" href="{% url 'gastos:delete' g.pk %}">Borrar</a>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="8" class="text-center text-secondary">Sin resultados</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+<style>
+    .border-bottom-subtle { border-bottom: 1px solid var(--bs-border-color-translucent); }
+    .transition { transition: all 0.2s ease-in-out; }
+    .hover-shadow:hover { transform: translateY(-2px); box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1) !important; }
+    .table-borderless > :not(caption) > * > * { border-bottom-width: 0; }
 
-<p class="mt-2"><strong>Total:</strong> {{ total|intcomma }}</p>
+    /* Forzar visibilidad de texto en filas amarillas (Pendientes) */
+    .table-warning {
+        --bs-table-color: #664d03 !important; /* Un tono café/miel oscuro para el texto */
+    }
 
-{% if is_paginated %}
-<nav aria-label="Paginación">
-  <ul class="pagination">
-    {% if page_obj.has_previous %}
-      <li class="page-item">
-        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&anio={{ f_anio }}&mes={{ f_mes }}&categoria={{ f_categoria }}&metodo={{ f_metodo }}&estado_pago={{ f_estado }}">«</a>
-      </li>
-    {% endif %}
-    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
-    {% if page_obj.has_next %}
-      <li class="page-item">
-        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if f_anio %}&anio={{ f_anio }}{% endif %}{% if f_mes %}&mes={{ f_mes }}{% endif %}{% if f_categoria %}&categoria={{ f_categoria }}{% endif %}{% if f_metodo %}&metodo={{ f_metodo }}{% endif %}{% if f_estado %}&estado_pago={{ f_estado }}{% endif %}">»</a>
-      </li>
-    {% endif %}
-  </ul>
-</nav>
-{% endif %}
+    /* Ajuste específico para el modo oscuro para que no brille demasiado */
+    [data-bs-theme="dark"] .table-warning {
+        --bs-table-bg: rgba(255, 193, 7, 0.15) !important; /* Fondo más sutil */
+        --bs-table-color: #ffda6a !important;            /* Texto amarillo claro legible */
+        border-left: 4px solid #ffc107;                 /* Borde lateral para resaltar */
+    }
+
+    /* Asegurar que los iconos y enlaces dentro de la fila amarilla hereden el color */
+    .table-warning td, 
+    .table-warning i, 
+    .table-warning a {
+        color: inherit !important;
+    }
+</style>
 {% endblock %}

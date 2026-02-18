@@ -6,14 +6,13 @@
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-  <h1 class="h4 mb-0">Ahorros</h1>
+  <h1 class="h4 mb-0 text-body-emphasis">Rastreo de Ahorros</h1>
   
   <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
     <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
       <i class="bi bi-arrow-left me-2"></i> 
       <span>Lista de Gastos</span>
     </a>
-    
     <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:create' %}">
       <i class="bi bi-plus-lg me-2"></i> 
       <span>Nuevo</span>
@@ -33,15 +32,6 @@
     </select>
   </div>
   <div class="col-6 col-md-3">
-    <label class="form-label small text-secondary">Tipo</label>
-    <select class="form-select form-select-sm" name="tipo">
-      <option value="">Todos</option>
-      {% for t in tipos %}
-        <option value="{{ t.id }}" {% if f_tipo == t.id %}selected{% endif %}>{{ t.descripcion }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-12 col-md-3">
     <label class="form-label small text-secondary">Categoría</label>
     <select class="form-select form-select-sm" name="categoria">
       <option value="">Todas</option>
@@ -58,35 +48,42 @@
   </div>
 </form>
 
-{# --- RESUMEN --- #}
+{# --- RESUMEN DETALLADO --- #}
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="card border-success shadow-sm">
+    <div class="card border-0 border-start border-success border-4 shadow-sm h-100">
       <div class="card-body py-2">
-        <h6 class="small text-success mb-1 fw-bold">Ingresos</h6>
-        <h4 class="mb-0">${{ total_ingresos|intcomma }}</h4>
+        <h6 class="small text-success mb-1 fw-bold">Ingresos (Ahorrado)</h6>
+        <h4 class="mb-0 text-success">${{ ing_pag|intcomma }}</h4>
+        {% if ing_pen > 0 %}
+          <small class="text-muted">Proyectado: +${{ ing_pen|intcomma }}</small>
+        {% endif %}
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card border-danger shadow-sm">
+    <div class="card border-0 border-start border-danger border-4 shadow-sm h-100">
       <div class="card-body py-2">
-        <h6 class="small text-danger mb-1 fw-bold">Egresos</h6>
-        <h4 class="mb-0">${{ total_egresos|intcomma }}</h4>
+        <h6 class="small text-danger mb-1 fw-bold">Egresos (Retiros)</h6>
+        <h4 class="mb-0 text-danger">${{ egr_pag|intcomma }}</h4>
+        {% if egr_pen > 0 %}
+          <small class="text-muted">Pendiente: -${{ egr_pen|intcomma }}</small>
+        {% endif %}
       </div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="card bg-primary text-white shadow-sm">
+    <div class="card border-0 border-start border-primary border-4 shadow-sm h-100">
       <div class="card-body py-2">
-        <h6 class="small mb-1 fw-bold">Saldo Actual</h6>
-        <h4 class="mb-0">${{ balance_ahorro|intcomma }}</h4>
+        <h6 class="small text-primary mb-1 fw-bold">Saldo Real Actual</h6>
+        <h4 class="mb-0 text-primary">${{ balance_real|intcomma }}</h4>
+        <small class="fw-medium">Total Final Proyectado: ${{ balance_proyectado|intcomma }}</small>
       </div>
     </div>
   </div>
 </div>
 
-{# --- TABLA CORREGIDA --- #}
+{# --- TABLA ACTUALIZADA CON CATEGORÍA --- #}
 <div class="card shadow-sm border-0">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
@@ -94,20 +91,35 @@
         <tr class="small">
           <th class="ps-3 py-3">FECHA</th>
           <th class="py-3">CONCEPTO</th>
-          <th class="text-end py-3">MONTO</th>
           <th class="py-3">CATEGORÍA</th>
+          <th class="text-end py-3">MONTO</th>
+          <th class="text-center py-3">ESTADO</th>
           <th class="text-end pe-3 py-3">ACCIONES</th>
         </tr>
       </thead>
       <tbody>
         {% for g in movimientos %}
-        <tr>
+        <tr class="{% if g.estado_pago == 'pendiente' %}table-warning fw-medium{% endif %}">
           <td class="small ps-3">{{ g.mes }}/{{ g.anio }}</td>
-          <td>{{ g.concepto }}</td>
+          <td>
+            {{ g.concepto }}
+            {% if g.estado_pago == 'pendiente' %}
+              <i class="bi bi-clock-history ms-1 small" title="Pendiente"></i>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-body-secondary text-secondary-emphasis fw-normal border">
+                {{ g.categoria.descripcion }}
+            </span>
+          </td>
           <td class="text-end fw-bold {% if g.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
             ${{ g.monto|intcomma }}
           </td>
-          <td><span class="badge bg-secondary-subtle text-secondary fw-normal">{{ g.categoria.descripcion }}</span></td>
+          <td class="text-center">
+            <span class="badge {% if g.estado_pago == 'pagado' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %} border">
+              {{ g.get_estado_pago_display }}
+            </span>
+          </td>
           <td class="text-end pe-3">
             <a class="btn btn-sm btn-outline-primary" href="{% url 'gastos:edit' g.pk %}">
                 <i class="bi bi-pencil"></i>
@@ -116,7 +128,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="5" class="text-center text-secondary py-5">No se encontraron registros de ahorro.</td>
+          <td colspan="6" class="text-center text-secondary py-5">No se encontraron registros de ahorro.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -125,7 +137,18 @@
 </div>
 
 <style>
-  /* Asegura que los encabezados de tabla mantengan contraste en dark mode */
+  /* Solución contraste para filas amarillas en modo oscuro */
+  .table-warning {
+      --bs-table-color: #664d03 !important;
+  }
+  [data-bs-theme="dark"] .table-warning {
+      --bs-table-bg: rgba(255, 193, 7, 0.15) !important;
+      --bs-table-color: #ffda6a !important;
+      border-left: 4px solid #ffc107;
+  }
+  .table-warning td, .table-warning i, .table-warning a {
+      color: inherit !important;
+  }
   [data-bs-theme="dark"] thead.bg-body-tertiary {
       background-color: rgba(255, 255, 255, 0.05) !important;
   }

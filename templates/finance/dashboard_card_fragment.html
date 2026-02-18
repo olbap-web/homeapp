@@ -76,7 +76,7 @@
                             {% if mostrar_tipo == item.tipo.descripcion|lower %}
                             <tr class="border-bottom-subtle {% if item.estado_pago == 'pendiente' %}table-warning fw-medium{% endif %}">
                                 <td class="ps-3 py-2 text-body">
-                                    {{ item.concept }}
+                                    {{ item.concepto }}
                                     {% if item.estado_pago == 'pendiente' %}<i class="bi bi-clock-history ms-1 small"></i>{% endif %}
                                 </td>
                                 <td class="py-2">

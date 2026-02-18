@@ -241,9 +241,7 @@ class PlantillaGastoListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Obtenemos las categorías que tienen al menos una plantilla activa
-        context['categorias_con_plantillas'] = Categoria.objects.filter(
-            plantillas__activo=True
-        ).distinct().prefetch_related('plantillas')
+        context['categorias_con_plantillas'] = Categoria.objects.filter().distinct().prefetch_related('plantillas')
         
         context['meses'] = MESES
         context['anio_actual'] = timezone.now().year
@@ -434,4 +432,5 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
             'MESES': MESES,
             'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
         })
+
         return context

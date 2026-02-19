@@ -395,7 +395,14 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
         matriz_datos = {}
         for cat in Categoria.objects.all().order_by('descripcion'):
             matriz_datos[cat.descripcion] = {m[0]: 0 for m in MESES}
-            resumen = movimientos_anio.filter(categoria=cat).values('mes').annotate(total=Sum('monto'))
+            resumen = movimientos_anio.filter(
+                categoria=cat, 
+                tipo__descripcion__iexact="egreso"
+            ).exclude(
+                categoria__descripcion__icontains="Sueldo"
+            ).exclude(
+                categoria__descripcion__icontains="Saldo"
+            ).values('mes').annotate(total=Sum('monto'))
             for r in resumen:
                 matriz_datos[cat.descripcion][r['mes']] = r['total']
 

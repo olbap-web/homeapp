@@ -414,8 +414,6 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
         # Suma de Ingresos Totales
         qs_ingresos = movimientos_anio.filter(
             tipo__descripcion__iexact='ingreso'
-        ).exclude(
-                categoria__descripcion__icontains="Ahorro"
         ).values('mes').annotate(total=Sum('monto'))
         for r in qs_ingresos:
             ingresos_totales[r['mes']] = r['total']

@@ -393,7 +393,9 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
         
         # 1. Matriz Principal (La que ya tienes)
         matriz_datos = {}
-        for cat in Categoria.objects.all().order_by('descripcion'):
+        for cat in Categoria.objects.filter().exclude(
+                    descripcion__icontains="Sueldo" #sueldo siempre será ingreso
+                ).order_by('descripcion'):
             matriz_datos[cat.descripcion] = {m[0]: 0 for m in MESES}
             resumen = movimientos_anio.filter(
                 categoria=cat, 

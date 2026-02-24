@@ -34,7 +34,7 @@ class Categoria(TimeStampedModel):
 class Gasto(TimeStampedModel):
     ESTADO_PAGO = (
         ("pendiente", "Pendiente"),
-        ("parcial",   "Parcial"),
+        # ("parcial",   "Parcial"),
         ("pagado",    "Pagado"),
     )
 

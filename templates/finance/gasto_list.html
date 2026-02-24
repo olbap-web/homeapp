@@ -37,9 +37,18 @@
       {% endfor %}
     </select>
   </div>
-  <div class="col-12 col-md-auto">
-    <button class="btn btn-sm btn-outline-secondary w-100">Filtrar</button>
+  <div class="col-12 col-md-3">
+    <label class="form-label small opacity-75">Método de Pago</label>
+    <select class="form-select form-select-sm" name="metodo" onchange="this.form.submit()">
+        <option value="">Todos los métodos</option>
+        {% for m in metodos %}
+            <option value="{{ m.id }}" {% if f_metodo == m.id %}selected{% endif %}>{{ m.descripcion }}</option>
+        {% endfor %}
+    </select>
   </div>
+   {% comment %} <div class="col-12 col-md-auto">
+    <button class="btn btn-sm btn-outline-secondary w-100">Filtrar</button>
+  </div> {% endcomment %}
 </form>
 
 {% comment %} <div class="row g-3 mb-4">
@@ -95,6 +104,32 @@
           </tr>
         {% empty %}
           <tr><td colspan="5" class="text-center py-3 text-muted">Sin datos de métodos este mes</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-5">
+  <div class="card-header bg-transparent fw-bold border-bottom text-danger">
+    Desglose de Egresos por método
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0" style="font-size: 0.85rem;">
+      <thead class="bg-body-tertiary">
+        <tr>
+          <th class="ps-3 py-2">Método de Pago</th>
+          <th class="text-end pe-3">Total Egresado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in egresos_por_metodo %}
+          <tr>
+            <td class="fw-semibold ps-3">{{ e.metodo_nombre }}</td>
+            <td class="text-end pe-3 text-danger fw-bold">${{ e.total|intcomma }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="2" class="text-center py-3 text-muted">No hay egresos este mes</td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -35,17 +35,17 @@
               <i class="bi bi-book"></i> Finanzas
             </a>
           </li>
-          <li class="nav-item">
+          {% comment %} <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/families/' %} active{% endif %}" href="{% url 'families:my_groups' %}">
               <i class="bi bi-people"></i> Grupos
             </a>
-          </li>
+          </li> {% endcomment %}
 
-          <li class="nav-item">
+          {% comment %} <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/pets/' %} active{% endif %}" href="{% url 'pets:pet_list' %}">
               <i class="bi bi-people"></i> LoveOnes
             </a>
-          </li>
+          </li> {% endcomment %}
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/notes/' %} active{% endif %}" href="{% url 'pbl_notes:note_list' %}">
               <i class="bi bi-bookmark-check"></i> Notas

@@ -71,32 +71,7 @@
             </a>
           </li>
           {# Dropdown de juegos #}
-          {% with ns=request.resolver_match.namespace path=request.path %}
-          {% comment %} <li class="nav-item dropdown">
-            <a
-              class="nav-link dropdown-toggle{% if ns == 'word_search' %} active{% elif path|slice:':13' == '/word-search/' %} active{% endif %}"
-              href="#"
-              role="button"
-              data-bs-toggle="dropdown"
-              aria-expanded="false"
-            >
-              <i class="bi bi-controller"></i> Juegos
-            </a>
-            <ul class="dropdown-menu">
-              <li>
-                <a class="dropdown-item{% if ns == 'word_search' %} active{% elif path|slice:':13' == '/word-search/' %} active{% endif %}"
-                   href="{% url 'word_search:sopa_index' %}">
-                  <i class="bi bi-grid-3x3-gap me-2"></i>Sopa de Letras
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item disabled" href="#">
-                  <i class="bi bi-cards me-2"></i>Carioca (próximamente)
-                </a>
-              </li>
-            </ul>
-          </li> {% endcomment %}
-          {% endwith %}
+         
         {% endif %}
       </ul>
 

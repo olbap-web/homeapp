@@ -72,7 +72,7 @@
                         <tr class="text-secondary opacity-75 border-bottom">
                             <th class="ps-3 fw-normal" style="width: 40%;">Concepto</th>
                             <th class="fw-normal">Método</th> <th class="text-end fw-normal">Monto</th>
-                            <th class="text-end fw-normal">Fecha Creación</th>
+                            <th class="text-end fw-normal">Fecha Última Modificación</th>
                             <th class="text-end pe-3 fw-normal" style="width: 40px;"></th>
                             <th class="text-end pe-3 fw-normal" style="width: 40px;"></th>
                         </tr>
@@ -95,7 +95,7 @@
                                 </td>
                                 <td class="py-2">
                                     <span class="text-secondary small text-uppercase" style="font-size: 0.7rem;">
-                                        {{ item.created_at|date:"d-m-Y" }}
+                                        {{ item.updated_at|date:"d-m-Y" }}
                                     </span>
                                 </td>
                                 <td class="text-end pe-3 py-2">

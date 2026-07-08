@@ -8,6 +8,7 @@ from django.http import HttpResponseRedirect
 
 from .models import Project, Feature, FeatureComment, ProjectCharge
 from .forms import ProjectForm, ProjectChargeForm
+from django.db.models import Max
 
 @login_required
 def projects_dashboard(request):
@@ -37,7 +38,11 @@ def projects_dashboard(request):
     features = []
     charges = []
     if active_project:
-        features = active_project.features.all().prefetch_related('comments').order_by('is_completed', 'priority')
+        # features = active_project.features.all().prefetch_related('comments').order_by('updated_at','is_completed', 'priority')
+        features = active_project.features.all()\
+            .prefetch_related('comments')\
+            .annotate(ultima_nota=Max('comments__created_at'))\
+            .order_by('-ultima_nota')
         charges = active_project.charges.all().order_by('due_date')
 
     # Alertas próximas del radar que corresponden únicamente al dueño actual

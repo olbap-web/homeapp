@@ -44,6 +44,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         ).order_by('-updated_at')
 
         context['upcoming_alerts'] = ProjectCharge.objects.filter(
+            project__owner=self.request.user,
             is_paid=False,
             alert_enabled=True
         ).order_by('due_date')[:5]

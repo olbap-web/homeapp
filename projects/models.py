@@ -2,6 +2,7 @@ from django.db import models
 
 # Create your models here.
 from django.db import models
+from django.contrib.auth.models import User
 
 # from ..finance.models import TimeStampedModel
 
@@ -21,6 +22,7 @@ class Project(TimeStampedModel):
     ]
     
     title = models.CharField(max_length=200)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="projects")
     client_name = models.CharField(max_length=200, blank=True, null=True)
     description = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='planning')

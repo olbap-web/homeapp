@@ -173,3 +173,23 @@ class ProjectChargeUpdateView(LoginRequiredMixin, UpdateView):
 
     def get_success_url(self):
         return f"{reverse_lazy('projects:dashboard')}?project_id={self.object.project.id}"
+    
+class FeatureUpdateView(LoginRequiredMixin, UpdateView):
+    model = Feature
+    form_class = FeatureForm
+    template_name = 'projects/feature_form.html' 
+
+    def get_queryset(self):
+        return Feature.objects.filter(project__owner=self.request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['active_project'] = self.object.project
+        return context
+
+    def form_valid(self, form):
+        messages.success(self.request, f"Funcionalidad '{form.instance.title}' modificada con éxito.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return f"{reverse_lazy('projects:dashboard')}?project_id={self.object.project.id}"

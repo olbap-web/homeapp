@@ -12,4 +12,5 @@ urlpatterns = [
     path('project/<int:pk>/update/', views.ProjectUpdateView.as_view(), name='project_update'),
     path('charge/<int:charge_id>/toggle-paid/', views.toggle_charge_paid, name='charge_toggle_paid'),
     path('charge/<int:pk>/update/', views.ProjectChargeUpdateView.as_view(), name='charge_update'),
+    path('feature/<int:pk>/update/', views.FeatureUpdateView.as_view(), name='feature_update'),
 ]

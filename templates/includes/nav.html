@@ -25,52 +25,34 @@
         </li>
 
         {% if user.is_authenticated %}
-          {% comment %} <li class="nav-item">
+          <li class="nav-item">
             <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
               <i class="bi bi-speedometer2"></i> Panel
             </a>
-          </li> {% endcomment %}
+          </li>
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/finance/' %} active{% endif %}" href="{% url 'gastos:list' %}">
               <i class="bi bi-book"></i> Finanzas
             </a>
           </li>
-          {% comment %} <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':9' == '/families/' %} active{% endif %}" href="{% url 'families:my_groups' %}">
-              <i class="bi bi-people"></i> Grupos
+          
+          <li class="nav-item">
+            <a class="nav-link{% if request.path|slice:':10' == '/projects/' %} active{% endif %}" href="{% url 'projects:dashboard' %}">
+              <i class="bi bi-kanban"></i> Proyectos
             </a>
-          </li> {% endcomment %}
+          </li>
 
-          {% comment %} <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':9' == '/pets/' %} active{% endif %}" href="{% url 'pets:pet_list' %}">
-              <i class="bi bi-people"></i> LoveOnes
-            </a>
-          </li> {% endcomment %}
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/notes/' %} active{% endif %}" href="{% url 'pbl_notes:note_list' %}">
               <i class="bi bi-bookmark-check"></i> Notas
             </a>
           </li>
 
-          {% comment %} 
-
-            -> https://icons.getbootstrap.com/
-            -bi bi-emoji-dizzy
-            -bi bi-emoji-wink
-            -bi bi-file-code
-            -bi bi-envelope-arrow-dropdown
-
-            ...
-
-
-          {% endcomment %}
-
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/recipes/' %} active{% endif %}" href="{% url 'recipes:my_recipes' %}">
               <i class="bi bi-book-half"></i> Recetas
             </a>
           </li>
-          {# Dropdown de juegos #}
          
         {% endif %}
       </ul>
@@ -136,3 +118,9 @@
     </div>
   </div>
 </nav>
+
+{% comment %} <li class="nav-item">
+            <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
+              <i class="bi bi-speedometer2"></i> Panel
+            </a>
+          </li> {% endcomment %}

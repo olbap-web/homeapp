@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Datos{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-bold border-bottom py-3">
+        <i class="bi bi-pencil-square me-2 text-primary"></i> Formulario de Registro
+      </div>
+      <div class="card-body p-4">
+        
+        <form method="post" class="needs-validation" novalidate>
+          {% csrf_token %}
+          
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold opacity-75">{{ field.label }}</label>
+              
+              {% if field.field.widget.input_type == "checkbox" %}
+                <div class="form-check form-switch mt-1">
+                  {{ field }}
+                </div>
+              {% else %}
+                <div class="w-100">
+                  {{ field }}
+                </div>
+              {% endif %}
+              
+              {% if field.help_text %}
+                <div class="form-text small" style="font-size: 0.75rem;">{{ field.help_text }}</div>
+              {% endif %}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top border-light-subtle">
+            <a href="{% url 'projects:dashboard' %}{% if active_project %}?project_id={{ active_project.id }}{% endif %}" class="btn btn-sm btn-outline-secondary">
+              Cancelar
+            </a>
+            <button type="submit" class="btn btn-sm btn-primary">
+              <i class="bi bi-check-lg me-1"></i> Guardar Cambios
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

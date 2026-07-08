@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Cobro - {{ active_project.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-bold border-bottom py-3">
+        <i class="bi bi-cash-stack me-2 text-success"></i> Registrar Cobro o Servicio
+      </div>
+      <div class="card-body p-4">
+        <div class="mb-3">
+          <span class="text-secondary small">Vincular al proyecto:</span>
+          <span class="fw-semibold small text-success-emphasis d-block">{{ active_project.title }}</span>
+        </div>
+        
+        <form method="post" class="needs-validation">
+          {% csrf_token %}
+          
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold opacity-75">{{ field.label }}</label>
+              
+              {% if field.field.widget.input_type == "select" or field.field.choices %}
+                <div class="w-100">
+                  {{ field }}
+                </div>
+                <script>
+                  document.getElementById('{{ field.id_for_label }}').classList.add('form-select', 'form-select-sm');
+                </script>
+              {% elif field.field.widget.input_type == "checkbox" or field.field.widget.input_type == "checkboxinput" %}
+                <div class="form-check form-switch mt-1">
+                  {{ field }}
+                  <script>
+                    document.getElementById('{{ field.id_for_label }}').classList.add('form-check-input');
+                  </script>
+                </div>
+              {% else %}
+                {{ field }}
+                <script>
+                  document.getElementById('{{ field.id_for_label }}').classList.add('form-control', 'form-control-sm');
+                  // Forzar tipo fecha en inputs de vencimiento si Django los deja como texto básico
+                  {% if "date" in field.name %}
+                    document.getElementById('{{ field.id_for_label }}').setAttribute('type', 'date');
+                  {% endif %}
+                </script>
+              {% endif %}
+              
+              {% if field.help_text %}
+                <div class="form-text small" style="font-size: 0.75rem;">{{ field.help_text }}</div>
+              {% endif %}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top border-light-subtle">
+            <a href="{% url 'projects:dashboard' %}?project_id={{ active_project.id }}" class="btn btn-sm btn-outline-secondary">
+              Cancelar
+            </a>
+            <button type="submit" class="btn btn-sm btn-success">
+              <i class="bi bi-check-lg me-1"></i> Guardar Cobro
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

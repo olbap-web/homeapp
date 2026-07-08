@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Control de Proyectos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h1 class="h4 mb-0"><i class="bi bi-kanban me-2 text-primary"></i>Gestión de Proyectos</h1>
+  <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
+    <a class="btn btn-primary" href="{% url 'projects:project_create' %}">
+      <i class="bi bi-plus-lg me-2"></i> Nuevo Proyecto
+    </a>
+  </div>
+</div>
+
+<form class="row g-2 mb-4 align-items-end" method="get" id="projectFilterForm">
+  <div class="col-12 col-md-4">
+    <label class="form-label small opacity-75 fw-semibold">Seleccionar Proyecto Activo</label>
+    <select class="form-select form-select-sm" name="project_id" onchange="this.form.submit()">
+      {% for p in projects %}
+        <option value="{{ p.id }}" {% if active_project.id == p.id %}selected{% endif %}>
+          {{ p.title }} {% if p.client_name %}({{ p.client_name }}){% endif %}
+        </option>
+      {% empty %}
+        <option value="">No hay proyectos registrados</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+
+{% if active_project %}
+<div class="row g-4">
+  
+  <div class="col-12 col-lg-5 order-1 order-lg-2">
+    
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent fw-bold border-bottom d-flex justify-content-between align-items-center py-2">
+        <span><i class="bi bi-info-square me-2 text-info"></i> Detalles del Proyecto</span>
+        <a href="{% url 'projects:project_update' active_project.id %}" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.75rem;">
+          <i class="bi bi-pencil me-1"></i> Editar Info
+        </a>
+      </div>
+      <div class="card-body py-3">
+        <h3 class="h5 fw-bold text-primary-emphasis mb-1">{{ active_project.title }}</h3>
+        {% if active_project.client_name %}
+          <p class="text-muted small mb-3"><i class="bi bi-person me-1"></i> Cliente: {{ active_project.client_name }}</p>
+        {% endif %}
+        
+        {% if active_project.description %}
+          <p class="small text-body-secondary">{{ active_project.description }}</p>
+        {% endif %}
+        
+        <hr class="border-light-subtle my-2">
+        
+        <div class="d-flex justify-content-between align-items-center text-sm" style="font-size: 0.85rem;">
+          <div>
+            <span class="text-secondary">Estado:</span>
+            <span class="fw-semibold ms-1 text-primary-emphasis">{{ active_project.get_status_display }}</span>
+          </div>
+          {% if active_project.deadline %}
+            <div>
+              <span class="text-secondary"><i class="bi bi-calendar-event me-1"></i> Entrega:</span>
+              <span class="fw-semibold text-danger-emphasis ms-1">{{ active_project.deadline|date:"d/m/Y" }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-bold border-bottom d-flex justify-content-between align-items-center py-2">
+        <span class="text-success"><i class="bi bi-cash-stack me-2"></i> Cobros e Infraestructura</span>
+        <a href="{% url 'projects:charge_create' active_project.id %}" class="btn btn-sm btn-outline-success py-0.5 px-2" style="font-size: 0.75rem;">
+          <i class="bi bi-plus-lg"></i> Cobro
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" style="font-size: 0.8rem;">
+          <thead class="bg-body-tertiary">
+            <tr>
+              <th class="ps-3 py-2">Concepto</th>
+              <th class="text-end">Monto</th>
+              <th class="text-center">Vencimiento</th>
+              <th class="text-end pe-3">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for charge in charges %}
+              <tr>
+                <td class="fw-semibold ps-3">
+                  {{ charge.concept }}
+                  {% if charge.is_recurrent %}
+                    <i class="bi bi-repeat text-secondary ms-1" title="Recurrente"></i>
+                  {% endif %}
+                </td>
+                <td class="text-end fw-bold text-success-emphasis">${{ charge.amount|intcomma }}</td>
+                <td class="text-center text-muted">{{ charge.due_date|date:"d/m" }}</td>
+                <td class="text-end pe-3">
+                  <div class="d-inline-flex gap-2 align-items-center">
+                    <a href="{% url 'projects:charge_update' charge.id %}" class="btn btn-link p-0 text-secondary" title="Editar Cobro">
+                      <i class="bi bi-pencil-square" style="font-size: 0.95rem;"></i>
+                    </a>
+                    <a href="{% url 'projects:charge_toggle_paid' charge.id %}" class="text-decoration-none" title="Cambiar estado de pago">
+                      {% if charge.is_paid %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle py-1"><i class="bi bi-check-circle-fill"></i> Pagado</span>
+                      {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-1"><i class="bi bi-exclamation-circle-fill"></i> Pendiente</span>
+                      {% endif %}
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-3 text-muted">Sin gastos de infraestructura ni cobros asignados.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-12 col-lg-7 order-2 order-lg-1">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h5 mb-0 text-body-emphasis">Funcionalidades</h3>
+        <a href="{% url 'projects:feature_create' active_project.id %}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-plus-circle me-1"></i> Añadir
+        </a>
+    </div>
+
+    <div class="space-y-3">
+      {% for feature in features %}
+        <div class="card border-0 shadow-sm border-start border-4 {% if feature.is_completed %}border-secondary opacity-75{% else %}{% if feature.priority == 1 %}border-danger{% elif feature.priority == 2 %}border-warning{% else %}border-info{% endif %}{% endif %} mb-3">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <h4 class="h6 mb-1 {% if feature.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                  {{ feature.title }}
+                </h4>
+                <p class="small text-secondary mb-2">{{ feature.description }}</p>
+              </div>
+                <a href="{% url 'projects:feature_toggle' feature.id %}" class="text-decoration-none">
+                    <span class="badge {% if feature.is_completed %}bg-success-subtle text-success{% else %}bg-light text-dark border{% endif %}">
+                        {% if feature.is_completed %}<i class="bi bi-check-circle-fill me-1"></i> Completado{% else %}<i class="bi bi-circle me-1"></i> Pendiente{% endif %}
+                    </span>
+                </a>
+            </div>
+
+            <div class="border-top border-bottom-subtle my-2 pt-2">
+              <p class="text-uppercase tracking-wider text-secondary fw-bold" style="font-size: 0.7rem; letter-spacing: 0.05em;">
+                <i class="bi bi-journal-text me-1"></i> Historial de Bitácora ({{ feature.comments.all|length }})
+              </p>
+              
+              {% if feature.comments.all %}
+                <div class="ps-2 border-start border-2 border-light-subtle my-2">
+                  {% for comment in feature.comments.all %}
+                    <div class="mb-2 text-sm bg-body-tertiary p-2 rounded-2" style="font-size: 0.8rem;">
+                      <div class="d-flex justify-content-between text-muted mb-1" style="font-size: 0.75rem;">
+                        <span class="fw-semibold text-info-emphasis">Avance Registrado</span>
+                        <span>{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+                      </div>
+                      <p class="mb-0 text-body-secondary">{{ comment.comment }}</p>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="text-muted italic small ps-1 my-2" style="font-size: 0.75rem;">No hay registros de avance aún en esta tarea.</p>
+              {% endif %}
+            </div>
+
+            <form method="post" class="mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="feature_id" value="{{ feature.id }}">
+              <div class="input-group input-group-sm">
+                <input type="text" name="comment_text" class="form-control bg-body border-secondary-subtle text-sm" placeholder="Añadir nota de progreso a la bitácora..." required>
+                <button class="btn btn-outline-secondary" type="submit">
+                  <i class="bi bi-chat-left-text"></i> Guardar
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      {% empty %}
+        <div class="alert alert-secondary small">No hay funcionalidades asignadas a este proyecto todavía.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endif %}
+
+<style>
+  .border-bottom-subtle { border-bottom: 1px solid var(--bs-border-color-translucent); }
+  .space-y-3 > * + * { margin-top: 1rem !important; }
+  
+  .table-warning {
+    --bs-table-color: #664d03 !important;
+  }
+  [data-bs-theme="dark"] .table-warning {
+    --bs-table-bg: rgba(255, 193, 7, 0.12) !important;
+    --bs-table-color: #ffda6a !important;
+    border-left: 4px solid #ffc107;
+  }
+</style>
+{% endblock %}

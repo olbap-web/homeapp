@@ -7,7 +7,7 @@ from django.urls import reverse_lazy
 from django.http import HttpResponseRedirect
 
 from .models import Project, Feature, FeatureComment, ProjectCharge
-from .forms import ProjectForm, ProjectChargeForm
+from .forms import ProjectForm, ProjectChargeForm, FeatureForm
 from django.db.models import Max
 
 @login_required
@@ -79,12 +79,11 @@ class ProjectCreateView(LoginRequiredMixin, CreateView):
 
 class FeatureCreateView(LoginRequiredMixin, CreateView):
     model = Feature
-    fields = ['title', 'description', 'priority']
+    form_class = FeatureForm
     template_name = 'projects/feature_form.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Asegura que el proyecto contextual pertenezca al usuario
         context['active_project'] = get_object_or_404(Project, id=self.kwargs.get('project_id'), owner=self.request.user)
         return context
 

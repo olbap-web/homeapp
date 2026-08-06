@@ -15,6 +15,7 @@ urlpatterns = [
     
     # path("dashboard/", views.DashboardAnualView.as_view(), name="dashboard_anual"),
     path("dashboard/", views.DashboardAnualConsolidadoView.as_view(), name="dashboard_anual_consolidado"),
+    path('gastos/marcar-pagados/', views.MarcarComoPagadoBulkView.as_view(), name='marcar_pagados_bulk'),
     
     
 ]

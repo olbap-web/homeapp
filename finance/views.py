@@ -448,3 +448,29 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
 
         return context
 
+# finance/views.py
+
+class MarcarComoPagadoBulkView(LoginRequiredMixin, View):
+    """
+    Vista procesadora para cambiar el estado de múltiples gastos a 'pagado'.
+    """
+    def post(self, request, *args, **kwargs):
+        # Obtenemos la lista de IDs seleccionados desde el formulario HTML
+        gasto_ids = request.POST.getlist('gasto_ids')
+        
+        if not gasto_ids:
+            messages.warning(request, "No seleccionaste ningún gasto para actualizar.")
+            return redirect(request.META.get('HTTP_REFERER', 'gastos:list'))
+
+        # Actualizamos masivamente solo los que están en estado 'pendiente'
+        actualizados = Gasto.objects.filter(
+            id__in=gasto_ids, 
+            estado_pago='pendiente'
+        ).update(estado_pago='pagado')
+
+        if actualizados > 0:
+            messages.success(request, f"Se marcaron {actualizados} gastos como pagados exitosamente.")
+        else:
+            messages.info(request, "No se realizaron cambios en los gastos seleccionados.")
+
+        return redirect(request.META.get('HTTP_REFERER', 'gastos:list'))

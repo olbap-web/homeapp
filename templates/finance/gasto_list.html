@@ -46,37 +46,7 @@
         {% endfor %}
     </select>
   </div>
-   {% comment %} <div class="col-12 col-md-auto">
-    <button class="btn btn-sm btn-outline-secondary w-100">Filtrar</button>
-  </div> {% endcomment %}
 </form>
-
-{% comment %} <div class="row g-3 mb-4">
-    <div class="col-6 col-md-4">
-        <div class="card border-0 border-start border-success border-4 shadow-sm">
-            <div class="card-body py-2">
-                <small class="text-secondary fw-semibold">Ingresos Totales</small>
-                <h4 class="mb-0 text-success fw-bold">${{ ingresos_totales|intcomma }}</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4">
-        <div class="card border-0 border-start border-danger border-4 shadow-sm">
-            <div class="card-body py-2">
-                <small class="text-secondary fw-semibold">Egresos Totales</small>
-                <h4 class="mb-0 text-danger fw-bold">${{ egresos_totales|intcomma }}</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card border-0 border-start border-primary border-4 shadow-sm">
-            <div class="card-body py-2">
-                <small class="text-secondary fw-semibold">Saldo del Mes</small>
-                <h4 class="mb-0 text-primary fw-bold">${{ saldo_mes|intcomma }}</h4>
-            </div>
-        </div>
-    </div>
-</div> {% endcomment %}
 
 <div class="card border-0 shadow-sm mb-5">
   <div class="card-header bg-transparent fw-bold border-bottom">
@@ -136,43 +106,75 @@
   </div>
 </div>
 
-<h3 class="h5 mb-3 text-success border-bottom pb-2"><i class="bi bi-graph-up-arrow me-2"></i>Ingresos</h3>
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-5">
-    {% for cat in categorias_ingresos %}
-        {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="ingreso" %}
-    {% endfor %}
-</div>
+<!-- FORMULARIO MASIVO PARA CAMBIO DE ESTADO -->
+<form method="post" action="{% url 'gastos:marcar_pagados_bulk' %}">
+    {% csrf_token %}
 
-<h3 class="h5 mb-3 text-danger border-bottom pb-2"><i class="bi bi-graph-down-arrow me-2"></i>Egresos</h3>
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-    {% for cat in categorias_egresos %}
-        {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="egreso" %}
-    {% endfor %}
-</div>
+    <h3 class="h5 mb-3 text-success border-bottom pb-2"><i class="bi bi-graph-up-arrow me-2"></i>Ingresos</h3>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-5">
+        {% for cat in categorias_ingresos %}
+            {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="ingreso" %}
+        {% endfor %}
+    </div>
+
+    <h3 class="h5 mb-3 text-danger border-bottom pb-2"><i class="bi bi-graph-down-arrow me-2"></i>Egresos</h3>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        {% for cat in categorias_egresos %}
+            {% include "finance/dashboard_card_fragment.html" with cat=cat mostrar_tipo="egreso" %}
+        {% endfor %}
+    </div>
+
+    <!-- BOTÓN FLOTANTE QUE SE ACTIVA AL SELECCIONAR CHECKBOXES -->
+    <div id="floating-btn-container" style="display: none; position: fixed; bottom: 25px; right: 25px; z-index: 1050;">
+        <button type="submit" class="btn btn-success btn-lg shadow-lg d-flex align-items-center gap-2 rounded-pill px-4">
+            <i class="bi bi-check-circle-fill fs-5"></i>
+            <span>Marcar pagados (<strong id="selected-count">0</strong>)</span>
+        </button>
+    </div>
+</form>
 
 <style>
     .border-bottom-subtle { border-bottom: 1px solid var(--bs-border-color-translucent); }
     .transition { transition: all 0.2s ease-in-out; }
     .hover-shadow:hover { transform: translateY(-2px); box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1) !important; }
-    .table-borderless > :not(caption) > * > * { border-bottom-width: 0; }
 
-    /* Forzar visibilidad de texto en filas amarillas (Pendientes) */
+    /* Estilos para estado pendiente */
     .table-warning {
-        --bs-table-color: #664d03 !important; /* Un tono café/miel oscuro para el texto */
+        --bs-table-color: #664d03 !important;
     }
 
-    /* Ajuste específico para el modo oscuro para que no brille demasiado */
     [data-bs-theme="dark"] .table-warning {
-        --bs-table-bg: rgba(255, 193, 7, 0.15) !important; /* Fondo más sutil */
-        --bs-table-color: #ffda6a !important;            /* Texto amarillo claro legible */
-        border-left: 4px solid #ffc107;                 /* Borde lateral para resaltar */
+        --bs-table-bg: rgba(255, 193, 7, 0.15) !important;
+        --bs-table-color: #ffda6a !important;
+        border-left: 4px solid #ffc107;
     }
 
-    /* Asegurar que los iconos y enlaces dentro de la fila amarilla hereden el color */
     .table-warning td, 
     .table-warning i, 
     .table-warning a {
         color: inherit !important;
     }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const checkboxes = document.querySelectorAll('.chk-gasto');
+    const floatingBtn = document.getElementById('floating-btn-container');
+    const selectedCount = document.getElementById('selected-count');
+
+    function updateFloatingButton() {
+        const checked = document.querySelectorAll('.chk-gasto:checked');
+        if (checked.length > 0) {
+            floatingBtn.style.display = 'block';
+            selectedCount.textContent = checked.length;
+        } else {
+            floatingBtn.style.display = 'none';
+        }
+    }
+
+    checkboxes.forEach(chk => {
+        chk.addEventListener('change', updateFloatingButton);
+    });
+});
+</script>
 {% endblock %}

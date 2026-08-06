@@ -1,8 +1,7 @@
-
 {% load humanize %}
-{% comment %} 
+
 <div class="col">
-    <div class="card h-100 border-0 shadow-sm transition ">
+    <div class="card h-100 border-0 shadow-sm transition">
         <div class="card-header bg-transparent border-bottom fw-bold py-2 text-body-emphasis">
             {{ cat.nombre }}
         </div>
@@ -11,100 +10,52 @@
                 <table class="table table-sm table-borderless mb-0" style="font-size: 0.85rem;">
                     <thead>
                         <tr class="text-secondary opacity-75 border-bottom">
-                            <th class="ps-3 fw-normal" style="width: 50%;">Concepto</th>
+                            <!-- Columna para la casilla de selección -->
+                            <th class="ps-3 fw-normal" style="width: 30px;"></th>
+                            <th class="fw-normal" style="width: 35%;">Concepto</th>
+                            <th class="fw-normal">Método</th>
                             <th class="text-end fw-normal">Monto</th>
-                            <th class="text-end pe-3 fw-normal" style="width: 40px;"></th>
-                            <th class="text-end pe-3 fw-normal" style="width: 40px;"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in cat.items %}
-                            {# FILTRO CRUCIAL: Solo mostrar si coincide con el tipo de la sección #}
-                            {% if mostrar_tipo == item.tipo.descripcion|lower %}
-                            <tr class="border-bottom-subtle {% if item.estado_pago == 'pendiente' %}table-warning{% endif %}">
-                                <td class="ps-3 py-2 text-body">
-                                    {{ item.concepto }}
-                                    {% if item.estado_pago == 'pendiente' %}<i class="bi bi-clock-history ms-1 small text-warning-emphasis"></i>{% endif %}
-                                </td>
-                                <td class="text-end py-2 fw-medium {% if item.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
-                                    ${{ item.monto|intcomma }}
-                                </td>
-                                <td class="text-end pe-3 py-2">
-                                    <a href="{% url 'gastos:edit' item.pk %}" class="text-primary text-decoration-none"><i class="bi bi-pencil"></i></a>
-                                </td>
-                                <td class="text-end pe-3 py-2">
-                                    <a href="{% url 'gastos:delete' item.pk %}" class="text-danger text-decoration-none"><i class="bi bi-x-circle"></i></a>
-                                </td>
-                            </tr>
-                            {% endif %}
-                        {% endfor %}
-                    </tbody>
-                    <tfoot>
-                        <tr class="fw-bold">
-                            <td class="ps-3 py-2 text-secondary small">Total</td>
-                            <td class="text-end py-2 border-top">
-                                {# Mostramos el total calculado para este tipo en esta categoría #}
-                                {% if mostrar_tipo == 'ingreso' %}
-                                    ${{ cat.total_ingresos|intcomma }}
-                                {% else %}
-                                    ${{ cat.total_egresos|intcomma }}
-                                {% endif %}
-                            </td>
-                            <td class="border-top"></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </div>
-    </div>
-</div> {% endcomment %}
-
-
-<div class="col">
-    <div class="card h-100 border-0 shadow-sm transition ">
-        <div class="card-header bg-transparent border-bottom fw-bold py-2 text-body-emphasis">
-            {{ cat.nombre }}
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-borderless mb-0" style="font-size: 0.85rem;">
-                    <thead>
-                        <tr class="text-secondary opacity-75 border-bottom">
-                            <th class="ps-3 fw-normal" style="width: 40%;">Concepto</th>
-                            <th class="fw-normal">Método</th> <th class="text-end fw-normal">Monto</th>
-                            <th class="text-end fw-normal">Fecha Última Modificación</th>
-                            <th class="text-end pe-3 fw-normal" style="width: 40px;"></th>
-                            <th class="text-end pe-3 fw-normal" style="width: 40px;"></th>
+                            <th class="text-end fw-normal">Última Mod.</th>
+                            <th class="text-end pe-2 fw-normal" style="width: 30px;"></th>
+                            <th class="text-end pe-3 fw-normal" style="width: 30px;"></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in cat.items %}
                             {% if mostrar_tipo == item.tipo.descripcion|lower %}
                             <tr class="border-bottom-subtle {% if item.estado_pago == 'pendiente' %}table-warning fw-medium{% endif %}">
-                                <td class="ps-3 py-2 text-body">
-                                    {{ item.concepto }}
-                                    {% if item.estado_pago == 'pendiente' %}<i class="bi bi-clock-history ms-1 small"></i>{% endif %}
+                                <!-- Casilla de Selección solo si está pendiente -->
+                                <td class="ps-3 py-2 align-middle">
+                                    {% if item.estado_pago == 'pendiente' %}
+                                        <input type="checkbox" name="gasto_ids" value="{{ item.pk }}" class="form-check-input chk-gasto" style="cursor: pointer;">
+                                    {% endif %}
                                 </td>
-                                <td class="py-2">
+                                <td class="py-2 text-body align-middle">
+                                    {{ item.concepto }}
+                                    {% if item.estado_pago == 'pendiente' %}
+                                        <i class="bi bi-clock-history ms-1 small"></i>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 align-middle">
                                     <span class="text-secondary small text-uppercase" style="font-size: 0.7rem;">
                                         {{ item.metodo.descripcion|slice:":10" }}
                                     </span>
                                 </td>
-                                <td class="text-end py-2 fw-medium {% if item.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
+                                <td class="text-end py-2 fw-medium align-middle {% if item.tipo.descripcion|lower == 'ingreso' %}text-success{% else %}text-danger{% endif %}">
                                     ${{ item.monto|intcomma }}
                                 </td>
-                                <td class="py-2">
+                                <td class="text-end py-2 align-middle">
                                     <span class="text-secondary small text-uppercase" style="font-size: 0.7rem;">
                                         {{ item.updated_at|date:"d-m-Y" }}
                                     </span>
                                 </td>
-                                <td class="text-end pe-3 py-2">
+                                <td class="text-end pe-2 py-2 align-middle">
                                     <a href="{% url 'gastos:edit' item.pk %}" class="text-primary text-decoration-none" title="Editar">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                 </td>
-                                <td class="text-end pe-3 py-2">
-                                    <a href="{% url 'gastos:delete' item.pk %}" class="text-danger text-decoration-none" title="Editar">
+                                <td class="text-end pe-3 py-2 align-middle">
+                                    <a href="{% url 'gastos:delete' item.pk %}" class="text-danger text-decoration-none" title="Eliminar">
                                         <i class="bi bi-x-circle"></i>
                                     </a>
                                 </td>
@@ -114,7 +65,8 @@
                     </tbody>
                     <tfoot>
                         <tr class="fw-bold">
-                            <td colspan="2" class="ps-3 py-2 text-secondary small text-uppercase">Total</td>
+                            <td></td>
+                            <td colspan="2" class="py-2 text-secondary small text-uppercase">Total</td>
                             <td class="text-end py-2 border-top">
                                 {% if mostrar_tipo == 'ingreso' %}
                                     ${{ cat.total_ingresos|intcomma }}
@@ -122,7 +74,7 @@
                                     ${{ cat.total_egresos|intcomma }}
                                 {% endif %}
                             </td>
-                            <td class="border-top"></td>
+                            <td colspan="3" class="border-top"></td>
                         </tr>
                     </tfoot>
                 </table>

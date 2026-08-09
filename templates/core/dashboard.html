@@ -12,6 +12,71 @@
   <div class="col-12">
     <div class="row g-4">
       
+      <!-- SECCIÓN TAREAS PENDIENTES (HOY Y PRÓXIMOS 7 DÍAS) -->
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-bold border-bottom text-primary d-flex justify-content-between align-items-center py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-calendar-check-fill text-primary"></i> Tareas Pendientes (Próximos 7 Días)
+            </div>
+            <div>
+              {% if overdue_tasks_count > 0 %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-2">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ overdue_tasks_count }} Atrasada{{ overdue_tasks_count|pluralize }}
+                </span>
+              {% endif %}
+              <a href="{% url 'tareas:calendario' %}" class="btn btn-xs btn-outline-primary fw-semibold py-1 px-2.5" style="font-size: 0.78rem;">
+                Ir al Calendario <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+          
+          <div class="card-body p-0">
+            <div class="list-group list-group-flush" style="font-size: 0.88rem;">
+              {% for task in upcoming_tasks %}
+                <div class="list-group-item bg-transparent py-2.5 px-3 d-flex justify-content-between align-items-center border-bottom-subtle">
+                  <div class="d-flex align-items-center gap-2.5">
+                    {% if task.fecha == today %}
+                      <span class="badge bg-primary rounded-pill">Hoy</span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                        {{ task.fecha|date:"D d/m" }}
+                      </span>
+                    {% endif %}
+                    
+                    <div>
+                      <span class="fw-bold text-body-emphasis d-block">{{ task.titulo }}</span>
+                      {% if task.descripcion %}
+                        <small class="text-body-secondary text-truncate d-block" style="max-width: 350px;">
+                          {{ task.descripcion }}
+                        </small>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-body-tertiary text-body-secondary border me-1" style="font-size: 0.7rem;">
+                      <i class="bi bi-people me-1"></i>
+                      {% for u in task.asignados.all %}
+                        {{ u.username }}{% if not forloop.last %}, {% endif %}
+                      {% endfor %}
+                    </span>
+                    <a href="{% url 'tareas:calendario' %}" class="btn btn-xs btn-outline-secondary py-0.5 px-2" title="Ver en calendario">
+                      <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="p-3 text-center text-muted">
+                  <i class="bi bi-check-circle text-success me-1"></i> ¡Excelente! No tienes tareas pendientes para los próximos 7 días.
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RADAR DE ALERTAS DE PROYECTOS -->
       <div class="col-12 col-xl-7">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-header bg-transparent fw-bold border-bottom text-warning d-flex align-items-center gap-2 py-3">
@@ -58,6 +123,7 @@
         </div>
       </div>
 
+      <!-- PROYECTOS EN CURSO Y PLANIFICACIÓN -->
       <div class="col-12 col-xl-5">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-header bg-transparent fw-bold border-bottom text-primary d-flex align-items-center gap-2 py-3">
@@ -91,6 +157,7 @@
     </div>
   </div>
 
+  <!-- NOTAS FIJADAS -->
   <div class="col-12">
     <h3 class="h5 mb-3 text-info-emphasis border-bottom pb-2"><i class="bi bi-pin-angle me-2"></i>Notas Fijadas</h3>
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
@@ -119,8 +186,21 @@
     </div>
   </div>
 
+  <!-- APLICACIONES Y ACCESOS RÁPIDOS -->
   <div class="col-12">
     <h3 class="h5 mb-3 text-secondary border-bottom pb-2"><i class="bi bi-grid-3x3-gap me-2"></i>Aplicaciones</h3>
+  </div>
+
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-3 d-flex flex-column justify-content-between">
+        <div>
+          <h5 class="h6 fw-bold"><i class="bi bi-calendar-check me-2 text-primary"></i>Tareas</h5>
+          <p class="card-text small text-secondary">Planificador diario, bitácora colaborativa de tareas y control mensual.</p>
+        </div>
+        <a href="{% url 'tareas:calendario' %}" class="btn btn-outline-primary btn-sm w-100 mt-2">Planificar</a>
+      </div>
+    </div>
   </div>
 
   <div class="col-12 col-md-6 col-xl-3">

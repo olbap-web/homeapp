@@ -1,0 +1,57 @@
+from django.db import models
+from django.contrib.auth.models import User
+from django.utils import timezone
+
+class Tarea(models.Model):
+    titulo = models.CharField(max_length=200)
+    descripcion = models.TextField(blank=True)
+    fecha = models.DateField(default=timezone.now)
+    completada = models.BooleanField(default=False)
+    
+    # Creador de la tarea
+    creador = models.ForeignKey(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name='tareas_creadas'
+    )
+    
+    # Usuarios asignados
+    asignados = models.ManyToManyField(
+        User, 
+        related_name='tareas_asignadas',
+        blank=True
+    )
+    
+    # Seguimiento de finalización
+    completada_por = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='tareas_completadas'
+    )
+    completada_en = models.DateTimeField(null=True, blank=True)
+
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['completada', 'creado_en']
+
+    def __str__(self):
+        estado = f"✓ por {self.completada_por.username}" if self.completada else "✗"
+        return f"{self.titulo} - {self.fecha} ({estado})"
+
+
+class ComentarioTarea(models.Model):
+    tarea = models.ForeignKey(Tarea, on_delete=models.CASCADE, related_name='comentarios')
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE)
+    texto = models.TextField()
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['creado_en']
+
+    def __str__(self):
+        return f"Comentario de {self.usuario.username} en '{self.tarea.titulo}'"

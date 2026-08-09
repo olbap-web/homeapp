@@ -41,6 +41,11 @@
               <i class="bi bi-kanban"></i> Proyectos
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link{% if request.path|slice:':10' == '/tareas/' %} active{% endif %}" href="{% url 'tareas:calendario' %}">
+              <i class="bi bi-journal-arrow-down"></i> Tareas
+            </a>
+          </li>
 
           <li class="nav-item">
             <a class="nav-link{% if request.path|slice:':9' == '/notes/' %} active{% endif %}" href="{% url 'pbl_notes:note_list' %}">

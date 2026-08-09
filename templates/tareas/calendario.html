@@ -212,7 +212,7 @@
             <div class="card-header bg-transparent fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
                 <span>
                     <i class="bi bi-calendar-event me-2 text-primary"></i>
-                    {{ fecha_seleccionada|date:"EEEE d \d\e F \d\e Y"|capfirst }}
+                    {{ fecha_seleccionada|date:"d \d\e F \d\e Y"|capfirst }}
                 </span>
                 <span class="badge bg-primary-subtle text-primary border">
                     {{ tareas_dia_seleccionado|length }} Tarea{{ tareas_dia_seleccionado|length|pluralize }}

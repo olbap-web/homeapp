@@ -35,7 +35,7 @@
     .task-card { 
         background-color: var(--bs-body-bg); 
         border: 1px solid var(--bs-border-color); 
-        border-left: 4px solid var(--bs-primary); 
+        border-left: 4px solid var(--task-color, var(--bs-primary)); 
         border-radius: 6px; 
         padding: 5px 8px; 
         margin-bottom: 6px; 
@@ -48,7 +48,7 @@
         transform: scale(0.98); 
     }
     .task-card.completed { 
-        border-left-color: var(--bs-success); 
+        border-left-color: var(--bs-success) !important; 
         background-color: var(--bs-secondary-bg); 
         opacity: 0.85; 
     }
@@ -171,6 +171,7 @@
 
                                     {% for tarea in dia_data.tareas %}
                                         <div class="task-card {% if tarea.completada %}completed{% endif %}" 
+                                             style="--task-color: {{ tarea.tipo.color|default:'#0d6efd' }};"
                                              onclick="abrirDetalleTarea({{ tarea.id }})">
                                             <div class="d-flex justify-content-between align-items-start">
                                                 <span class="task-title text-truncate {% if tarea.completada %}completed-text{% endif %}">
@@ -195,7 +196,6 @@
 
     <!-- ================= VISTA DIARIA (AGENDA) ================= -->
     <div id="contenedorVistaDia" class="{% if vista_activa != 'dia' %}d-none{% endif %}">
-        <!-- Control de Fecha Diaria -->
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body p-3 d-flex justify-content-between align-items-center">
                 <input type="date" id="selectorFechaDiaria" class="form-control form-control-sm w-auto fw-bold" 
@@ -207,7 +207,6 @@
             </div>
         </div>
 
-        <!-- Lista de Tareas del Día -->
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-transparent fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
                 <span>
@@ -221,11 +220,20 @@
             
             <div class="card-body p-3">
                 {% for tarea in tareas_dia_seleccionado %}
-                    <div class="task-card p-3 mb-2 {% if tarea.completada %}completed{% endif %}" onclick="abrirDetalleTarea({{ tarea.id }})">
+                    <div class="task-card p-3 mb-2 {% if tarea.completada %}completed{% endif %}" 
+                         style="--task-color: {{ tarea.tipo.color|default:'#0d6efd' }};"
+                         onclick="abrirDetalleTarea({{ tarea.id }})">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="fw-bold mb-0 {% if tarea.completada %}completed-text{% endif %}">
-                                {{ tarea.titulo }}
-                            </h6>
+                            <div class="d-flex align-items-center gap-2">
+                                <h6 class="fw-bold mb-0 {% if tarea.completada %}completed-text{% endif %}">
+                                    {{ tarea.titulo }}
+                                </h6>
+                                {% if tarea.tipo %}
+                                    <span class="badge rounded-pill text-white" style="background-color: {{ tarea.tipo.color }}; font-size: 0.7rem;">
+                                        {{ tarea.tipo.nombre }}
+                                    </span>
+                                {% endif %}
+                            </div>
                             {% if tarea.completada %}
                                 <span class="badge bg-success-subtle text-success border">
                                     <i class="bi bi-check-circle-fill me-1"></i> Completada
@@ -280,6 +288,18 @@
                         <label class="form-label fw-semibold">Título</label>
                         <input type="text" name="titulo" class="form-control form-control-lg fs-6" placeholder="Ej: Comprar insumos" required>
                     </div>
+                    
+                    <!-- Selector de Tipo de Tarea -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tipo de Tarea</label>
+                        <select name="tipo" class="form-select">
+                            <option value="">-- Sin categoría --</option>
+                            {% for tipo in tipos_tarea %}
+                                <option value="{{ tipo.id }}">{{ tipo.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Descripción</label>
                         <textarea name="descripcion" class="form-control" rows="2" placeholder="Detalles u observaciones..."></textarea>
@@ -335,7 +355,10 @@
                         </div>
 
                         <div id="vistaLecturaTarea">
-                            <h4 id="tareaTitulo" class="fw-bold mb-2"></h4>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <h4 id="tareaTitulo" class="fw-bold mb-0"></h4>
+                                <span id="tareaTipoBadge" class="badge rounded-pill text-white d-none" style="font-size: 0.75rem;"></span>
+                            </div>
                             <p id="tareaDescripcion" class="text-body-secondary text-break"></p>
                             <hr class="my-2">
                             <div class="small text-body-secondary">
@@ -351,6 +374,18 @@
                                 <label class="form-label small fw-semibold">Título</label>
                                 <input type="text" id="editTitulo" name="titulo" class="form-control form-control-sm" required>
                             </div>
+                            
+                            <!-- Selector Tipo Editar -->
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Tipo de Tarea</label>
+                                <select id="editTipo" name="tipo" class="form-select form-select-sm">
+                                    <option value="">-- Sin categoría --</option>
+                                    {% for tipo in tipos_tarea %}
+                                        <option value="{{ tipo.id }}">{{ tipo.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">Descripción</label>
                                 <textarea id="editDescripcion" name="descripcion" class="form-control form-control-sm" rows="2"></textarea>
@@ -439,12 +474,24 @@
         .then(response => response.json())
         .then(data => {
             document.getElementById('tareaTitulo').innerText = data.titulo;
+            
+            // Badge tipo de tarea en lectura
+            const badgeTipo = document.getElementById('tareaTipoBadge');
+            if (data.tipo) {
+                badgeTipo.innerText = data.tipo.nombre;
+                badgeTipo.style.backgroundColor = data.tipo.color;
+                badgeTipo.classList.remove('d-none');
+            } else {
+                badgeTipo.classList.add('d-none');
+            }
+
             document.getElementById('tareaDescripcion').innerText = data.descripcion || 'Sin descripción.';
             document.getElementById('tareaFecha').innerText = data.fecha_formateada;
             document.getElementById('tareaCreador').innerText = data.creador;
             document.getElementById('tareaAsignados').innerText = data.asignados.map(a => a.nombre).join(', ');
 
             document.getElementById('editTitulo').value = data.titulo;
+            document.getElementById('editTipo').value = data.tipo ? data.tipo.id : '';
             document.getElementById('editDescripcion').value = data.descripcion;
             document.getElementById('editFecha').value = data.fecha;
             

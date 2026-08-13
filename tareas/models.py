@@ -2,11 +2,37 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+class TipoTarea(models.Model):
+    nombre = models.CharField(max_length=50, unique=True)
+    color = models.CharField(
+        max_length=7, 
+        default='#0d6efd', 
+        help_text='Código de color Hexadecimal (ej: #fd7e14 para naranjo, #0d6efd para azul)'
+    )
+
+    class Meta:
+        verbose_name = "Tipo de Tarea"
+        verbose_name_plural = "Tipos de Tareas"
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
 class Tarea(models.Model):
     titulo = models.CharField(max_length=200)
     descripcion = models.TextField(blank=True)
     fecha = models.DateField(default=timezone.now)
     completada = models.BooleanField(default=False)
+    
+    # Tipo de tarea con su respectivo color
+    tipo = models.ForeignKey(
+        TipoTarea,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='tareas'
+    )
     
     # Creador de la tarea
     creador = models.ForeignKey(
@@ -40,8 +66,8 @@ class Tarea(models.Model):
 
     def __str__(self):
         estado = f"✓ por {self.completada_por.username}" if self.completada else "✗"
-        return f"{self.titulo} - {self.fecha} ({estado})"
-
+        tipo_str = f"[{self.tipo.nombre}] " if self.tipo else ""
+        return f"{tipo_str}{self.titulo} - {self.fecha} ({estado})"
 
 class ComentarioTarea(models.Model):
     tarea = models.ForeignKey(Tarea, on_delete=models.CASCADE, related_name='comentarios')

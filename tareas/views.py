@@ -9,13 +9,16 @@ from django.views.decorators.http import require_POST
 from .models import Tarea, ComentarioTarea
 
 
+# Importa TipoTarea en tus imports
+from .models import Tarea, ComentarioTarea, TipoTarea
+
+
 @login_required
 def vista_calendario(request, anio=None, mes=None):
     hoy = date.today()
     anio = int(anio) if anio else hoy.year
     mes = int(mes) if mes else hoy.month
 
-    # Leer fecha seleccionada desde el query parameter ?dia=YYYY-MM-DD
     dia_str = request.GET.get('dia')
     if dia_str:
         try:
@@ -25,26 +28,23 @@ def vista_calendario(request, anio=None, mes=None):
     else:
         fecha_seleccionada = hoy if (hoy.year == anio and hoy.month == mes) else date(anio, mes, 1)
 
-    # Generar matriz del mes
-    cal = calendar.Calendar(firstweekday=0) # 0 = Lunes
+    cal = calendar.Calendar(firstweekday=0)
     dias_mes = cal.monthdatescalendar(anio, mes)
 
     fecha_inicio = dias_mes[0][0]
     fecha_fin = dias_mes[-1][-1]
     
-    # Tareas en las que el usuario está asignado
+    # Añadido select_related('tipo') a la consulta
     tareas = Tarea.objects.filter(
         fecha__gte=fecha_inicio,
         fecha__lte=fecha_fin,
         asignados=request.user
-    ).distinct().prefetch_related('comentarios', 'asignados', 'creador', 'completada_por')
+    ).distinct().select_related('tipo').prefetch_related('comentarios', 'asignados', 'creador', 'completada_por')
 
-    # Agrupar tareas por día para la vista de calendario
     tareas_por_dia = {}
     for tarea in tareas:
         tareas_por_dia.setdefault(tarea.fecha, []).append(tarea)
 
-    # Tareas específicas del día seleccionado para la vista diaria
     tareas_dia_seleccionado = tareas_por_dia.get(fecha_seleccionada, [])
 
     semanas_con_tareas = []
@@ -60,7 +60,6 @@ def vista_calendario(request, anio=None, mes=None):
             })
         semanas_con_tareas.append(semana_data)
 
-    # Navegación del calendario
     mes_anterior = {'anio': anio - 1, 'mes': 12} if mes == 1 else {'anio': anio, 'mes': mes - 1}
     mes_siguiente = {'anio': anio + 1, 'mes': 1} if mes == 12 else {'anio': anio, 'mes': mes + 1}
 
@@ -70,6 +69,7 @@ def vista_calendario(request, anio=None, mes=None):
     ]
 
     todos_los_usuarios = User.objects.filter(is_active=True)
+    tipos_tarea = TipoTarea.objects.all()  # <--- Cargar tipos de tarea
 
     context = {
         'anio': anio,
@@ -82,7 +82,8 @@ def vista_calendario(request, anio=None, mes=None):
         'mes_anterior': mes_anterior,
         'mes_siguiente': mes_siguiente,
         'todos_los_usuarios': todos_los_usuarios,
-        'vista_activa': request.GET.get('vista', 'mes'), # 'mes' o 'dia'
+        'tipos_tarea': tipos_tarea,  # <--- Pasar al context
+        'vista_activa': request.GET.get('vista', 'mes'),
     }
     return render(request, 'tareas/calendario.html', context)
 
@@ -93,6 +94,7 @@ def crear_tarea(request):
     titulo = request.POST.get('titulo', '').strip()
     descripcion = request.POST.get('descripcion', '').strip()
     fecha_str = request.POST.get('fecha')
+    tipo_id = request.POST.get('tipo')  # <--- Leer tipo
     asignados_ids = request.POST.getlist('asignados')
 
     if titulo and fecha_str:
@@ -100,7 +102,8 @@ def crear_tarea(request):
             titulo=titulo,
             descripcion=descripcion,
             fecha=fecha_str,
-            creador=request.user
+            creador=request.user,
+            tipo_id=tipo_id if tipo_id else None  # <--- Guardar tipo
         )
         if asignados_ids:
             tarea.asignados.set(asignados_ids)
@@ -112,7 +115,8 @@ def crear_tarea(request):
 
 @login_required
 def detalle_tarea_api(request, tarea_id):
-    tarea = get_object_or_404(Tarea, id=tarea_id, asignados=request.user)
+    # Añadido select_related('tipo')
+    tarea = get_object_or_404(Tarea.objects.select_related('tipo'), id=tarea_id, asignados=request.user)
     
     comentarios_data = [
         {
@@ -133,6 +137,11 @@ def detalle_tarea_api(request, tarea_id):
         'fecha': tarea.fecha.strftime('%Y-%m-%d'),
         'fecha_formateada': tarea.fecha.strftime('%d/%m/%Y'),
         'completada': tarea.completada,
+        'tipo': {
+            'id': tarea.tipo.id,
+            'nombre': tarea.tipo.nombre,
+            'color': tarea.tipo.color
+        } if tarea.tipo else None,  # <--- Datos del tipo
         'creador': tarea.creador.first_name or tarea.creador.username,
         'creador_id': tarea.creador.id,
         'completada_por': (tarea.completada_por.first_name or tarea.completada_por.username) if tarea.completada_por else None,
@@ -155,11 +164,13 @@ def editar_tarea(request, tarea_id):
     titulo = request.POST.get('titulo', '').strip()
     descripcion = request.POST.get('descripcion', '').strip()
     fecha_str = request.POST.get('fecha')
+    tipo_id = request.POST.get('tipo')  # <--- Leer tipo
     asignados_ids = request.POST.getlist('asignados')
 
     if titulo:
         tarea.titulo = titulo
         tarea.descripcion = descripcion
+        tarea.tipo_id = tipo_id if tipo_id else None  # <--- Actualizar tipo
         if fecha_str:
             tarea.fecha = fecha_str
         if asignados_ids:
@@ -167,8 +178,6 @@ def editar_tarea(request, tarea_id):
         tarea.save()
 
     return redirect(request.META.get('HTTP_REFERER', 'calendario'))
-
-
 @login_required
 @require_POST
 def alternar_estado_tarea(request, tarea_id):

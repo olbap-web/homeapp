@@ -5,9 +5,61 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import FamilyGroupForm, InviteMemberForm
-from .models import FamilyGroup, Membership
+from .models import FamilyGroup, Membership, FamilyGroupApp
 
 from recipes.models import Recipe
+
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from core.models import Session
+
+@login_required
+@require_POST
+def switch_family_group(request, group_id):
+    # 1. Validar que pertenece al nuevo grupo
+    new_group = get_object_or_404(
+        FamilyGroup, 
+        id=group_id, 
+        memberships__user=request.user, 
+        memberships__is_active=True
+    )
+
+    # 2. Buscar la app activa principal del nuevo grupo
+    fg_app = FamilyGroupApp.objects.filter(family_group=new_group, is_active=True).first()
+    new_app = fg_app.app if fg_app else None
+
+    # 3. Buscar la sesión activa actual del usuario
+    active_session = Session.objects.filter(
+        user=request.user,
+        is_active=True,
+        closed_at__isnull=True
+    ).first()
+
+    if active_session:
+        # Reutilizamos la sesión existente actualizando sus referencias
+        active_session.family_group = new_group
+        active_session.app = new_app
+        active_session.save(update_fields=['family_group', 'app'])
+    else:
+        # Si por alguna razón no tenía sesión activa previa, se crea la única activa
+        active_session = Session.objects.create(
+            user=request.user,
+            family_group=new_group,
+            app=new_app,
+            is_active=True
+        )
+
+    # 4. Mensajes de respuesta al usuario
+    if new_app:
+        messages.success(request, f"Cambiado al grupo: {new_group.name}")
+    else:
+        messages.warning(request, f"Cambiaste a '{new_group.name}', pero este grupo no tiene aplicaciones activas.")
+
+    next_url = request.META.get('HTTP_REFERER')
+    return redirect(next_url if next_url else 'home')
+
+
 
 def _user_groups_qs(user):
     return FamilyGroup.objects.filter(memberships__user=user, memberships__is_active=True).distinct()

@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 # Register your models here.
-from .models import FamilyGroup, Membership
+from .models import FamilyGroup, Membership, FamilyGroupApp
 
 
 class MembershipInline(admin.TabularInline):
@@ -25,3 +25,6 @@ class MembershipAdmin(admin.ModelAdmin):
     list_filter = ("role", "is_active")
     search_fields = ("user__username", "group__name")
     autocomplete_fields = ["user", "group"]
+
+
+admin.site.register(FamilyGroupApp)

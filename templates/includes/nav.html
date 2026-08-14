@@ -2,9 +2,47 @@
 
 <nav class="navbar navbar-expand-lg navbar-light bg-body-tertiary border-bottom">
   <div class="container">
-    <a class="navbar-brand fw-semibold" href="{% url 'home' %}">
-      <i class="bi bi-rocket-takeoff"></i> CGFP
+    
+    <!-- BRAND / SELECCIÓN RÁPIDA DE GRUPO -->
+    <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'dashboard' %}">
+      <i class="bi bi-rocket-takeoff"></i> 
+      <span>CGFP</span>
     </a>
+
+    <!-- BADGE O DROPDOWN DE GRUPO FAMILIAR -->
+    {% comment %} {% if current_family_group %}
+      {% if user_family_groups|length > 1 %}
+        <!-- Si tiene más de 1 grupo, se convierte en un desplegable para cambiar rápido -->
+        <div class="dropdown me-auto ms-2">
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-1 py-1 px-2" 
+                  type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-people-fill text-primary"></i>
+            <span class="fw-medium">{{ current_family_group.name }}</span>
+          </button>
+          <ul class="dropdown-menu shadow-sm">
+            <li><h6 class="dropdown-header">Mis Grupos Familiares</h6></li>
+            {% for group in user_family_groups %}
+              <li>
+                <form method="post" action="{% url 'families:switch_family_group' group.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between {% if group.id == current_family_group.id %}active fw-semibold{% endif %}">
+                    <span>{{ group.name }}</span>
+                    {% if group.id == current_family_group.id %}
+                      <i class="bi bi-check-lg ms-2"></i>
+                    {% endif %}
+                  </button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <!-- Si solo tiene 1 grupo, se muestra como badge estático -->
+        <span class="badge bg-secondary-subtle text-secondary border fs-6 me-auto ms-2">
+          <i class="bi bi-people-fill me-1"></i>{{ current_family_group.name }}
+        </span>
+      {% endif %}
+    {% endif %} {% endcomment %}
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
             aria-controls="mainNavbar" aria-expanded="false" aria-label="Mostrar navegación">
@@ -13,53 +51,28 @@
 
     <div class="collapse navbar-collapse" id="mainNavbar">
       <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}">
-            <i class="bi bi-house-door"></i> Inicio
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if request.resolver_match.url_name == 'about' %} active{% endif %}" href="{% url 'about' %}">
-            <i class="bi bi-info-circle"></i> Perfil
-          </a>
-        </li>
-
+        <!-- APPS DINÁMICAS SEGÚN EL GRUPO FAMILIAR -->
         {% if user.is_authenticated %}
+          {% for app in navbar_apps %}
+            <li class="nav-item">
+              <a class="nav-link{% if active_app and active_app.id == app.id %} active fw-semibold{% endif %}" 
+                 href="{% url app.url %}">
+                <i class="{{ app.icon|default:'bi bi-app-indicator' }}"></i> {{ app.name }}
+              </a>
+            </li>
+          {% empty %}
+            <li class="nav-item">
+              <span class="nav-link disabled text-muted fst-italic">Sin módulos activos</span>
+            </li>
+          {% endfor %}
+          {% else %}
           <li class="nav-item">
-            <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
-              <i class="bi bi-speedometer2"></i> Panel
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':9' == '/finance/' %} active{% endif %}" href="{% url 'gastos:list' %}">
-              <i class="bi bi-book"></i> Finanzas
-            </a>
-          </li>
-          
-          <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':10' == '/projects/' %} active{% endif %}" href="{% url 'projects:dashboard' %}">
-              <i class="bi bi-kanban"></i> Proyectos
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':10' == '/tareas/' %} active{% endif %}" href="{% url 'tareas:calendario' %}">
-              <i class="bi bi-journal-arrow-down"></i> Tareas
-            </a>
-          </li>
-
-          <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':9' == '/notes/' %} active{% endif %}" href="{% url 'pbl_notes:note_list' %}">
-              <i class="bi bi-bookmark-check"></i> Notas
-            </a>
-          </li>
-
-          <li class="nav-item">
-            <a class="nav-link{% if request.path|slice:':9' == '/recipes/' %} active{% endif %}" href="{% url 'recipes:my_recipes' %}">
-              <i class="bi bi-book-half"></i> Recetas
-            </a>
-          </li>
-         
+              <a class="nav-link{% if request.resolver_match.url_name == 'about' %} active{% endif %}" href="{% url 'about' %}">
+                <i class="bi bi-info-circle"></i> Perfil
+              </a>
+            </li>
         {% endif %}
+
       </ul>
 
       <ul class="navbar-nav ms-auto align-items-center gap-2">
@@ -86,21 +99,45 @@
         {% if user.is_authenticated %}
           <li class="nav-item dropdown">
             <button class="btn btn-sm btn-navlink dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-person-circle"></i> {{ user.get_short_name|default:user.username }}
+              <i class="bi bi-person-circle me-1"></i> {{ user.get_short_name|default:user.username }}
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
-              <li>
-                <a class="dropdown-item" href="{% url 'dashboard' %}">
-                  <i class="bi bi-speedometer2 me-2"></i> Panel
-                </a>
-              </li>
+              
+              <!-- LISTA DE GRUPOS TAMBIÉN EN EL MENÚ DE USUARIO -->
+              {% if user_family_groups %}
+                <li><h6 class="dropdown-header">Grupo Actual</h6></li>
+                <li>
+                  <span class="dropdown-item-text fw-bold text-primary py-0">
+                    <i class="bi bi-people me-1"></i> {{ current_family_group.name }}
+                  </span>
+                </li>
+                {% if user_family_groups|length > 1 %}
+                  <li><hr class="dropdown-divider"></li>
+                  <li><h6 class="dropdown-header">Cambiar de Grupo:</h6></li>
+                  {% for group in user_family_groups %}
+                    {% if group.id != current_family_group.id %}
+                      <li>
+                        <form method="post" action="{% url 'families:switch_family_group' group.id %}">
+                          {% csrf_token %}
+                          <button type="submit" class="dropdown-item text-muted small py-1">
+                            <i class="bi bi-arrow-repeat me-1"></i> {{ group.name }}
+                          </button>
+                        </form>
+                      </li>
+                    {% endif %}
+                  {% endfor %}
+                {% endif %}
+              {% endif %}
+
               {% if user.is_staff %}
+              <li><hr class="dropdown-divider"></li>
               <li>
                 <a class="dropdown-item" href="{% url 'admin:index' %}">
                   <i class="bi bi-gear-fill me-2"></i> Administración
                 </a>
               </li>
               {% endif %}
+              
               <li><hr class="dropdown-divider"></li>
               <li>
                 <form method="post" action="{% url 'logout' %}">
@@ -114,7 +151,7 @@
           </li>
         {% else %}
           <li class="nav-item">
-            <a class="btn btn-primary" href="{% url 'login' %}?next={% url 'dashboard' %}">
+            <a class="btn btn-primary" href="{% url 'login' %}">
               <i class="bi bi-box-arrow-in-right"></i> Ingresar
             </a>
           </li>
@@ -123,9 +160,3 @@
     </div>
   </div>
 </nav>
-
-{% comment %} <li class="nav-item">
-            <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
-              <i class="bi bi-speedometer2"></i> Panel
-            </a>
-          </li> {% endcomment %}

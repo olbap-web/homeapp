@@ -8,7 +8,8 @@ from django.http import HttpResponseRedirect
 
 from .models import Project, Feature, FeatureComment, ProjectCharge
 from .forms import ProjectForm, ProjectChargeForm, FeatureForm
-from django.db.models import Max
+from django.db.models import Max, F
+from django.db.models.functions import Coalesce
 
 @login_required
 def projects_dashboard(request):
@@ -38,11 +39,29 @@ def projects_dashboard(request):
     features = []
     charges = []
     if active_project:
-        # features = active_project.features.all().prefetch_related('comments').order_by('updated_at','is_completed', 'priority')
+        # features = active_project.features.all().prefetch_related('comments').order_by('-updated_at','is_completed', 'priority')
+        # features = active_project.features.all()\
+        #     .prefetch_related('comments')\
+        #     .annotate(ultima_nota=Max('comments__created_at'))\
+        #     .order_by('-ultima_nota')
+        # features = active_project.features.all()\
+        # .annotate(
+        #     ultima_actividad=Coalesce(
+        #         Max('comments__created_at'),
+        #         F('created_at')
+        #     )
+        # )\
+        # .prefetch_related('comments')\
+        # .order_by('-ultima_actividad')
         features = active_project.features.all()\
-            .prefetch_related('comments')\
-            .annotate(ultima_nota=Max('comments__created_at'))\
-            .order_by('-ultima_nota')
+        .annotate(
+            ultima_actividad=Coalesce(
+                Max('comments__created_at'),
+                F('created_at')
+            )
+        )\
+        .prefetch_related('comments')\
+        .order_by('is_completed', '-ultima_actividad')
         charges = active_project.charges.all().order_by('due_date')
 
     # Alertas próximas del radar que corresponden únicamente al dueño actual

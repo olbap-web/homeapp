@@ -1,285 +1,407 @@
 {% extends "base.html" %}
-{% block title %}{% if is_edit %}Editar{% else %}Crear{% endif %} receta{% endblock %}
+{% block title %}{% if is_edit %}Editar receta{% else %}Nueva receta{% endif %}{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <h1 class="h4 mb-0">{% if is_edit %}Editar{% else %}Crear{% endif %} receta</h1>
-  <div>
-    <a class="btn btn-outline-secondary" href="{% url 'recipes:my_recipes' %}">Mis recetas</a>
-    {% if is_edit %}
-      <a class="btn btn-outline-dark" href="{% url 'recipes:recipe_detail' recipe.id %}">Ver</a>
+<div class="container py-3" style="max-width: 900px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0 fw-bold">
+      {% if is_edit %}
+        <i class="bi bi-pencil-square text-primary me-2"></i>Editar: {{ recipe.title }}
+      {% else %}
+        <i class="bi bi-journal-plus text-primary me-2"></i>Nueva Receta
+      {% endif %}
+    </h1>
+    <a href="{% url 'recipes:my_recipes' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Volver
+    </a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate id="recipe-main-form">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger shadow-sm mb-4">
+        {% for error in form.non_field_errors %}
+          <div><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}</div>
+        {% endfor %}
+      </div>
     {% endif %}
+
+    <!-- 1. INFORMACIÓN GENERAL -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-body-tertiary fw-bold py-3">
+        <i class="bi bi-info-circle me-2 text-primary"></i>1. Información General
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-8">
+            <label class="form-label fw-semibold small">Título de la Receta <span class="text-danger">*</span></label>
+            {{ form.title }}
+            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="form-label fw-semibold small">Imagen de portada</label>
+            {{ form.image }}
+            {% if form.image.errors %}<div class="text-danger small mt-1">{{ form.image.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Descripción o Breve Resumen</label>
+            {{ form.description }}
+            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="col-4 col-md-4">
+            <label class="form-label fw-semibold small">Preparación (min)</label>
+            {{ form.prep_time_min }}
+          </div>
+
+          <div class="col-4 col-md-4">
+            <label class="form-label fw-semibold small">Cocción (min)</label>
+            {{ form.cook_time_min }}
+          </div>
+
+          <div class="col-4 col-md-4">
+            <label class="form-label fw-semibold small">Porciones</label>
+            {{ form.servings }}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Etiquetas / Tags</label>
+            {{ form.tags }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. INGREDIENTES -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-body-tertiary fw-bold py-3 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-egg-fried me-2 text-primary"></i>2. Ingredientes</span>
+        <div class="d-flex gap-2">
+          <!-- BOTÓN QUE ABRE EL MODAL VÍA AJAX -->
+          <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalCreateIngredient">
+            <i class="bi bi-plus-circle me-1"></i>Nuevo ingrediente
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="add-ing-btn">
+            <i class="bi bi-plus-lg me-1"></i>Añadir a la receta
+          </button>
+        </div>
+      </div>
+      
+      <div class="card-body">
+        {{ ing_formset.management_form }}
+        <div id="ing-list">
+          {% for f in ing_formset %}
+            <div class="ing-item p-3 mb-3 bg-body-tertiary rounded border position-relative">
+              {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+              
+              <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-5">
+                  <label class="form-label small text-muted mb-1">Seleccionar Ingrediente</label>
+                  {{ f.ingredient }}
+                </div>
+                <div class="col-5 col-md-3">
+                  <label class="form-label small text-muted mb-1">Cantidad</label>
+                  {{ f.quantity }}
+                </div>
+                <div class="col-5 col-md-3">
+                  <label class="form-label small text-muted mb-1">Unidad</label>
+                  {{ f.unit }}
+                </div>
+                <div class="col-2 col-md-1 text-end">
+                  {% if ing_formset.can_delete %}
+                    <div class="form-check d-none">
+                      {{ f.DELETE }}
+                    </div>
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Eliminar fila">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PASOS DE PREPARACIÓN -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-body-tertiary fw-bold py-3 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ol me-2 text-primary"></i>3. Pasos de Preparación</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="add-step-btn">
+          <i class="bi bi-plus-lg me-1"></i>Añadir Paso
+        </button>
+      </div>
+      <div class="card-body">
+        {{ step_formset.management_form }}
+        <div id="step-list">
+          {% for f in step_formset %}
+            <div class="step-item p-3 mb-3 bg-body-tertiary rounded border position-relative">
+              {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+              
+              <div class="row g-2 align-items-start">
+                <div class="col-3 col-md-2">
+                  <label class="form-label small text-muted mb-1">Paso N°</label>
+                  {{ f.order }}
+                </div>
+                <div class="col-7 col-md-9">
+                  <label class="form-label small text-muted mb-1">Instrucciones</label>
+                  {{ f.text }}
+                </div>
+                <div class="col-2 col-md-1 text-end pt-4">
+                  {% if step_formset.can_delete %}
+                    <div class="form-check d-none">
+                      {{ f.DELETE }}
+                    </div>
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Eliminar paso">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTONES DE GUARDADO -->
+    <div class="d-flex justify-content-end gap-2 mb-5">
+      <a href="{% url 'recipes:my_recipes' %}" class="btn btn-light px-4">Cancelar</a>
+      <button type="submit" class="btn btn-primary px-4 fw-semibold">
+        <i class="bi bi-check-circle me-2"></i>
+        {% if is_edit %}Actualizar Receta{% else %}Guardar Receta{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL DE BOOTSTRAP PARA CREAR UN NUEVO INGREDIENTE VÍA AJAX -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalCreateIngredient" tabindex="-1" aria-labelledby="modalCreateIngredientLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-body-tertiary py-3">
+        <h5 class="modal-title h6 fw-bold mb-0" id="modalCreateIngredientLabel">
+          <i class="bi bi-egg-fried me-2 text-success"></i>Nuevo Ingrediente
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <form id="quick-ingredient-form">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div id="modal-alert" class="alert alert-danger d-none py-2 small"></div>
+          <div class="mb-3">
+            <label for="new-ingredient-name" class="form-label small fw-semibold">Nombre del Ingrediente</label>
+            <input type="text" class="form-control" id="new-ingredient-name" name="name" placeholder="Ej: Harina de almendras, Leche de coco..." required>
+          </div>
+        </div>
+        <div class="modal-footer bg-body-tertiary py-2">
+          <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-sm btn-success px-3" id="save-quick-ing-btn">
+            <span class="spinner-border spinner-border-sm d-none me-1" id="btn-spinner"></span>
+            Guardar e insertar
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 
-{# Mensajes generales (opcional) #}
-{% if messages %}
-  {% for message in messages %}
-    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-  {% endfor %}
-{% endif %}
-
-{# Resumen de errores de form + formsets #}
-{% if form.errors or form.non_field_errors or ing_formset.non_form_errors or step_formset.non_form_errors %}
-  <div class="alert alert-danger">
-    <h6 class="mb-2">Corrige estos campos:</h6>
-    <ul class="mb-0">
-      {# Errores del form principal por campo #}
-      {% for field in form %}
-        {% for err in field.errors %}
-          <li><strong>{{ field.label }}:</strong> {{ err }}</li>
-        {% endfor %}
-      {% endfor %}
-      {# Errores no asociados a un campo específico del form principal #}
-      {% for err in form.non_field_errors %}
-        <li>{{ err }}</li>
-      {% endfor %}
-
-      {# Errores del formset de ingredientes #}
-      {% for err in ing_formset.non_form_errors %}
-        <li><strong>Ingredientes:</strong> {{ err }}</li>
-      {% endfor %}
-      {% for f in ing_formset.forms %}
-        {% if f.errors or f.non_field_errors %}
-          <li>
-            <strong>Ingrediente #{{ forloop.counter }}:</strong>
-            <ul class="mb-0">
-              {% for bf in f.visible_fields %}
-                {% for err in bf.errors %}
-                  <li><strong>{{ bf.label }}:</strong> {{ err }}</li>
-                {% endfor %}
-              {% endfor %}
-              {% for err in f.non_field_errors %}
-                <li>{{ err }}</li>
-              {% endfor %}
-            </ul>
-          </li>
-        {% endif %}
-      {% endfor %}
-
-      {# Errores del formset de pasos #}
-      {% for err in step_formset.non_form_errors %}
-        <li><strong>Pasos:</strong> {{ err }}</li>
-      {% endfor %}
-      {% for f in step_formset.forms %}
-        {% if f.errors or f.non_field_errors %}
-          <li>
-            <strong>Paso #{{ forloop.counter }}:</strong>
-            <ul class="mb-0">
-              {% for bf in f.visible_fields %}
-                {% for err in bf.errors %}
-                  <li><strong>{{ bf.label }}:</strong> {{ err }}</li>
-                {% endfor %}
-              {% endfor %}
-              {% for err in f.non_field_errors %}
-                <li>{{ err }}</li>
-              {% endfor %}
-            </ul>
-          </li>
-        {% endif %}
-      {% endfor %}
-    </ul>
-  </div>
-{% endif %}
-
-<form method="post" enctype="multipart/form-data" class="card p-3 shadow-sm">
-  {% csrf_token %}
-
-  <div class="row g-3">
-    <div class="col-12 col-lg-7">
-      <div class="mb-3">
-        <label class="form-label">Título</label>
-        {{ form.title }}
-        {% if form.title.errors %}<div class="invalid-feedback d-block">{{ form.title.errors|join:", " }}</div>{% endif %}
+<!-- ========================================================================= -->
+<!-- PLANTILLAS OCULTAS PARA FORMSETS DINÁMICOS EN JS -->
+<!-- ========================================================================= -->
+<div id="empty-ing-template" class="d-none">
+  <div class="ing-item p-3 mb-3 bg-body-tertiary rounded border position-relative">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small text-muted mb-1">Seleccionar Ingrediente</label>
+        {{ ing_formset.empty_form.ingredient }}
       </div>
-
-      <div class="mb-3">
-        <label class="form-label">Descripción</label>
-        {{ form.description }}
-        {% if form.description.errors %}<div class="invalid-feedback d-block">{{ form.description.errors|join:", " }}</div>{% endif %}
+      <div class="col-5 col-md-3">
+        <label class="form-label small text-muted mb-1">Cantidad</label>
+        {{ ing_formset.empty_form.quantity }}
       </div>
-
-      <div class="row g-3">
-        <div class="col-4">
-          <label class="form-label">Preparación (min)</label>
-          {{ form.prep_time_min }}
-          {% if form.prep_time_min.errors %}<div class="invalid-feedback d-block">{{ form.prep_time_min.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-4">
-          <label class="form-label">Cocción (min)</label>
-          {{ form.cook_time_min }}
-          {% if form.cook_time_min.errors %}<div class="invalid-feedback d-block">{{ form.cook_time_min.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-4">
-          <label class="form-label">Porciones</label>
-          {{ form.servings }}
-          {% if form.servings.errors %}<div class="invalid-feedback d-block">{{ form.servings.errors|join:", " }}</div>{% endif %}
-        </div>
+      <div class="col-5 col-md-3">
+        <label class="form-label small text-muted mb-1">Unidad</label>
+        {{ ing_formset.empty_form.unit }}
       </div>
-
-      <div class="mb-3 mt-3">
-        <label class="form-label">Imagen</label>
-        {{ form.image }}
-        {% if form.image.errors %}<div class="invalid-feedback d-block">{{ form.image.errors|join:", " }}</div>{% endif %}
-      </div>
-
-      <div class="row g-3">
-        <div class="col-6">
-          <label class="form-label">Visibilidad</label>
-          {{ form.visibility }}
-          {% if form.visibility.errors %}<div class="invalid-feedback d-block">{{ form.visibility.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-6">
-          <label class="form-label">Grupo (si visibilidad = Grupo)</label>
-          {{ form.family_group }}
-          {% if form.family_group.errors %}<div class="invalid-feedback d-block">{{ form.family_group.errors|join:", " }}</div>{% endif %}
-        </div>
-      </div>
-
-      <div class="mb-3 mt-3">
-        <label class="form-label">Etiquetas</label>
-        {{ form.tags }}
-        {% if form.tags.errors %}<div class="invalid-feedback d-block">{{ form.tags.errors|join:", " }}</div>{% endif %}
+      <div class="col-2 col-md-1 text-end">
+        <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Eliminar fila">
+          <i class="bi bi-trash"></i>
+        </button>
       </div>
     </div>
+  </div>
+</div>
 
-    <div class="col-12 col-lg-5">
-      <h5 class="mb-2">Ingredientes</h5>
-      {{ ing_formset.management_form }}
-      <div id="ingredients-forms">
-        {% for f in ing_formset %}
-          <div class="border rounded p-2 mb-2">
-            <div class="row g-2">
-              <div class="col-6">
-                {{ f.ingredient.label_tag }} {{ f.ingredient }}
-                {% if f.ingredient.errors %}<div class="invalid-feedback d-block">{{ f.ingredient.errors|join:", " }}</div>{% endif %}
-
-                <small class="text-secondary d-block mt-1">o escribe uno nuevo:</small>
-                {{ f.ingredient_name }}
-                {% if f.ingredient_name.errors %}<div class="invalid-feedback d-block">{{ f.ingredient_name.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="col-3">
-                {{ f.quantity.label_tag }} {{ f.quantity }}
-                {% if f.quantity.errors %}<div class="invalid-feedback d-block">{{ f.quantity.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="col-3">
-                {{ f.unit.label_tag }} {{ f.unit }}
-                {% if f.unit.errors %}<div class="invalid-feedback d-block">{{ f.unit.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="col-12">
-                {{ f.notes.label_tag }} {{ f.notes }}
-                {% if f.notes.errors %}<div class="invalid-feedback d-block">{{ f.notes.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="col-12">
-                {% if f.DELETE %}<label class="form-check-label">{{ f.DELETE }} Eliminar</label>{% endif %}
-              </div>
-            </div>
-          </div>
-        {% endfor %}
+<div id="empty-step-template" class="d-none">
+  <div class="step-item p-3 mb-3 bg-body-tertiary rounded border position-relative">
+    <div class="row g-2 align-items-start">
+      <div class="col-3 col-md-2">
+        <label class="form-label small text-muted mb-1">Paso N°</label>
+        {{ step_formset.empty_form.order }}
       </div>
-      <button class="btn btn-sm btn-outline-primary" type="button" id="add-ingredient">Agregar ingrediente</button>
-
-      <hr class="my-4">
-
-      <h5 class="mb-2">Pasos</h5>
-      {{ step_formset.management_form }}
-      <div id="steps-forms">
-        {% for f in step_formset %}
-          <div class="border rounded p-2 mb-2">
-            <div class="row g-2">
-              <div class="col-3">
-                {{ f.order.label_tag }} {{ f.order }}
-                {% if f.order.errors %}<div class="invalid-feedback d-block">{{ f.order.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="col-9">
-                {{ f.text.label_tag }} {{ f.text }}
-                {% if f.text.errors %}<div class="invalid-feedback d-block">{{ f.text.errors|join:", " }}</div>{% endif %}
-              </div>
-              <div class="col-12">
-                {% if f.DELETE %}<label class="form-check-label">{{ f.DELETE }} Eliminar</label>{% endif %}
-              </div>
-            </div>
-          </div>
-        {% endfor %}
+      <div class="col-7 col-md-9">
+        <label class="form-label small text-muted mb-1">Instrucciones</label>
+        {{ step_formset.empty_form.text }}
       </div>
-      <button class="btn btn-sm btn-outline-primary" type="button" id="add-step">Agregar paso</button>
+      <div class="col-2 col-md-1 text-end pt-4">
+        <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Eliminar paso">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="mt-3">
-    <button class="btn btn-primary" type="submit">{% if is_edit %}Guardar cambios{% else %}Crear receta{% endif %}</button>
-    <a class="btn btn-secondary" href="{% url 'recipes:my_recipes' %}">Cancelar</a>
-  </div>
-</form>
-
+<!-- ========================================================================= -->
+<!-- JAVASCRIPT DE INTERACCIÓN Y AJAX -->
+<!-- ========================================================================= -->
 <script>
-(function() {
-  function replaceIndex(str, index) {
-    // Reemplaza el índice -0- por -{index}- en names/ids/for
-    return str.replace(/-(\d+)-/, '-' + index + '-');
-  }
+document.addEventListener('DOMContentLoaded', function() {
 
-  function nextStepOrder() {
-    const inputs = Array.from(document.querySelectorAll('#steps-forms input[id^="id_steps-"][id$="-order"]'));
-    const values = inputs.map(i => parseInt(i.value || 0, 10)).filter(n => !isNaN(n));
-    return values.length ? Math.max(...values) + 1 : 1;
-  }
-
-  function cleanClonedErrors(container) {
-    // Elimina mensajes clonados de errores y clases is-invalid del bloque clonado
-    container.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
-    container.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-  }
-
-  function addForm(prefix) {
-    const totalInput = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
-    const total = parseInt(totalInput.value, 10);
-    const container = document.getElementById(prefix === 'ings' ? 'ingredients-forms' : 'steps-forms');
-    const first = container.querySelector('.border');
-    if (!first) return;
-
-    const newForm = first.cloneNode(true);
-
-    // Actualiza labels 'for'
-    newForm.querySelectorAll('label').forEach((lbl) => {
-      if (lbl.htmlFor) lbl.htmlFor = replaceIndex(lbl.htmlFor, total);
-    });
-
-    // Actualiza names/ids y limpia valores
-    newForm.querySelectorAll('input, textarea, select').forEach((el) => {
-      if (el.name) el.name = replaceIndex(el.name, total);
-      if (el.id) el.id = replaceIndex(el.id, total);
-
-      // Limpia valores según tipo
-      if (el.type === 'checkbox') {
-        el.checked = false;
-      } else if (el.tagName === 'SELECT') {
-        el.selectedIndex = 0;
+  // 1. ELIMINAR FILAS DE INGREDIENTES / PASOS
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.remove-row-btn')) {
+      const btn = e.target.closest('.remove-row-btn');
+      const item = btn.closest('.ing-item, .step-item');
+      const deleteCheckbox = item.querySelector('input[type="checkbox"][name$="-DELETE"]');
+      
+      if (deleteCheckbox) {
+        deleteCheckbox.checked = true;
+        item.style.display = 'none';
       } else {
-        el.value = '';
+        item.remove();
       }
-    });
-
-    // Limpia hidden id del formset (ej: ings-0-id)
-    const hiddenId = newForm.querySelector('input[name$="-id"]');
-    if (hiddenId) hiddenId.value = '';
-
-    // Si es un paso, asignar siguiente orden automáticamente
-    if (prefix === 'steps') {
-      const orderInput = newForm.querySelector('input[id$="-order"]');
-      if (orderInput) orderInput.value = nextStepOrder();
     }
+  });
 
-    cleanClonedErrors(newForm);
-    container.appendChild(newForm);
-    totalInput.value = total + 1;
+  // 2. AGREGAR NUEVA FILA DE INGREDIENTE
+  const addIngBtn = document.getElementById('add-ing-btn');
+  const ingList = document.getElementById('ing-list');
+  const totalIngsInput = document.getElementById('id_ings-TOTAL_FORMS');
+  const ingTemplate = document.getElementById('empty-ing-template').innerHTML;
+
+  if (addIngBtn) {
+    addIngBtn.addEventListener('click', function() {
+      let currentCount = parseInt(totalIngsInput.value);
+      let newFormHtml = ingTemplate.replace(/__prefix__/g, currentCount);
+      ingList.insertAdjacentHTML('beforeend', newFormHtml);
+      totalIngsInput.value = currentCount + 1;
+    });
   }
 
-  const btnIng = document.getElementById('add-ingredient');
-  if (btnIng) btnIng.addEventListener('click', function() { addForm('ings'); });
+  // 3. AGREGAR NUEVA FILA DE PASO
+  const addStepBtn = document.getElementById('add-step-btn');
+  const stepList = document.getElementById('step-list');
+  const totalStepsInput = document.getElementById('id_steps-TOTAL_FORMS');
+  const stepTemplate = document.getElementById('empty-step-template').innerHTML;
 
-  const btnStep = document.getElementById('add-step');
-  if (btnStep) btnStep.addEventListener('click', function() { addForm('steps'); });
-})();
+  if (addStepBtn) {
+    addStepBtn.addEventListener('click', function() {
+      let currentCount = parseInt(totalStepsInput.value);
+      let newFormHtml = stepTemplate.replace(/__prefix__/g, currentCount);
+      stepList.insertAdjacentHTML('beforeend', newFormHtml);
+      
+      // Autoasignar número de paso ordenado
+      const newStepOrderInput = stepList.lastElementChild.querySelector('input[name$="-order"]');
+      if (newStepOrderInput) {
+        newStepOrderInput.value = currentCount + 1;
+      }
+
+      totalStepsInput.value = currentCount + 1;
+    });
+  }
+
+  // 4. CREACIÓN RÁPIDA DE INGREDIENTE VÍA AJAX
+  const quickForm = document.getElementById('quick-ingredient-form');
+  const inputName = document.getElementById('new-ingredient-name');
+  const modalAlert = document.getElementById('modal-alert');
+  const spinner = document.getElementById('btn-spinner');
+  const saveBtn = document.getElementById('save-quick-ing-btn');
+  const modalElement = document.getElementById('modalCreateIngredient');
+  
+  let bsModal = null;
+  if (modalElement) {
+    bsModal = new bootstrap.Modal(modalElement);
+  }
+
+  if (quickForm) {
+    quickForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      modalAlert.classList.add('d-none');
+      spinner.classList.remove('d-none');
+      saveBtn.disabled = true;
+
+      const formData = new FormData(quickForm);
+
+      fetch("{% url 'recipes:quick_create_ingredient' %}", {
+        method: "POST",
+        body: formData,
+        headers: {
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      })
+      .then(response => response.json().then(data => ({ status: response.status, body: data })))
+      .then(res => {
+        spinner.classList.add('d-none');
+        saveBtn.disabled = false;
+
+        if (res.body.success) {
+          const newId = res.body.id;
+          const newName = res.body.name;
+
+          // Insertar en todos los <select> activos de la página
+          const ingredientSelects = document.querySelectorAll('select[name$="-ingredient"]');
+          ingredientSelects.forEach(select => {
+            const opt = document.createElement('option');
+            opt.value = newId;
+            opt.textContent = newName;
+            select.appendChild(opt);
+          });
+
+          // Insertar también en el template oculto para futuras filas agregadas con el botón
+          const emptyTemplateSelect = document.querySelector('#empty-ing-template select[name$="-ingredient"]');
+          if (emptyTemplateSelect) {
+            const optTemplate = document.createElement('option');
+            optTemplate.value = newId;
+            optTemplate.textContent = newName;
+            emptyTemplateSelect.appendChild(optTemplate);
+          }
+
+          // Seleccionar automáticamente en la última fila activa
+          if (ingredientSelects.length > 0) {
+            const lastSelect = ingredientSelects[ingredientSelects.length - 1];
+            lastSelect.value = newId;
+          }
+
+          inputName.value = '';
+          if (bsModal) {
+            bsModal.hide();
+          }
+        } else {
+          modalAlert.textContent = res.body.message || "Ocurrió un error al crear el ingrediente.";
+          modalAlert.classList.remove('d-none');
+        }
+      })
+      .catch(err => {
+        spinner.classList.add('d-none');
+        saveBtn.disabled = false;
+        modalAlert.textContent = "Error de comunicación con el servidor.";
+        modalAlert.classList.remove('d-none');
+      });
+    });
+
+    modalElement.addEventListener('shown.bs.modal', function () {
+      inputName.focus();
+    });
+  }
+
+});
 </script>
 {% endblock %}

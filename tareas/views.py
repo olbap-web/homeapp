@@ -68,7 +68,17 @@ def vista_calendario(request, anio=None, mes=None):
         "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
     ]
 
-    todos_los_usuarios = User.objects.filter(is_active=True)
+    active_session = getattr(request, 'active_session', None)
+
+    if active_session and active_session.family_group:
+        # 2. Filtrar usuarios activos pertenecientes al Grupo Familiar de la sesión
+        todos_los_usuarios = User.objects.filter(
+            is_active=True,
+            memberships__group=active_session.family_group,
+            memberships__is_active=True
+        ).distinct()
+    else:
+        todos_los_usuarios = request.user
     tipos_tarea = TipoTarea.objects.all()  # <--- Cargar tipos de tarea
 
     context = {

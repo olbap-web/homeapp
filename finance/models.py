@@ -2,6 +2,8 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
+from families.models import FamilyGroup
+
 class TimeStampedModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -18,11 +20,27 @@ class GastoTipo(TimeStampedModel):
         return self.descripcion
 
 class MetodoPago(TimeStampedModel):
-    descripcion = models.CharField(max_length=60, unique=True)
+    # Opcional: Quitamos unique=True de descripcion para que distintas familias 
+    # puedan tener un método con el mismo nombre (ej. "Efectivo" o "Banco Falabella")
+    descripcion = models.CharField(max_length=60)
+    
+    # NUEVO CAMPO MULTI-TENANT:
+    family_group = models.ForeignKey(
+        FamilyGroup,
+        on_delete=models.CASCADE,
+        related_name="metodos_pago",
+        verbose_name="Grupo Familiar",
+        null=True,
+        blank=True
+    )
+
     class Meta:
         ordering = ["descripcion"]
+        # Evita duplicar el mismo nombre de método dentro de UN MISMO grupo familiar
+        unique_together = ("descripcion", "family_group")
+
     def __str__(self) -> str:
-        return self.descripcion
+        return f" {self.descripcion} - {self.family_group}"
 
 class Categoria(TimeStampedModel):
     descripcion = models.CharField(max_length=80, unique=True)
@@ -54,8 +72,19 @@ class Gasto(TimeStampedModel):
 
     estado_pago = models.CharField(max_length=10, choices=ESTADO_PAGO, default="pendiente", db_index=True)
 
+    family_group = models.ForeignKey(
+        FamilyGroup,
+        on_delete=models.CASCADE,
+        related_name="gastos",
+        verbose_name="Grupo Familiar",
+        null=True,  # Permitimos null temporalmente para la migración
+        blank=True
+    )
+    
+    
     class Meta:
         indexes = [
+            models.Index(fields=["family_group", "anio", "mes"]),
             models.Index(fields=["anio", "mes"]),
             models.Index(fields=["categoria", "anio", "mes"]),
             models.Index(fields=["metodo", "anio", "mes"]),
@@ -87,6 +116,14 @@ class PlantillaGasto(TimeStampedModel):
     )
     
     activo = models.BooleanField(default=True, help_text="Si está desactivado, no se generará en el mes.")
+    family_group = models.ForeignKey(
+        FamilyGroup,
+        on_delete=models.CASCADE,
+        related_name="plantillas_gasto",
+        verbose_name="Grupo Familiar",
+        null=True,
+        blank=True
+    )
 
     class Meta:
         verbose_name = "Plantilla de Gasto"

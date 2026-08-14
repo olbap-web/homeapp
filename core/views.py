@@ -7,6 +7,8 @@ from pbl_notes.models import Note
 from projects.models import ProjectCharge, Project
 from tareas.models import Tarea  # Importamos el modelo Tarea
 
+# from core.models import Session
+
 class HomeView(TemplateView):
     template_name = 'core/home.html'
 

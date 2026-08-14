@@ -3,6 +3,10 @@ from django import forms
 from datetime import datetime
 from .models import Gasto, PlantillaGasto
 
+from families.models import FamilyGroup
+
+from .models import MetodoPago
+
 # Lista de meses en español
 MESES = [
     (1, "Enero"), (2, "Febrero"), (3, "Marzo"), (4, "Abril"),
@@ -17,8 +21,11 @@ class GastoForm(forms.ModelForm):
         model = Gasto
         fields = ["tipo", "categoria", "metodo", "concepto", "monto", "mes", "anio", "estado_pago"]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, family_group=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if family_group:
+            # 🔒 FILTRO CLAVE: Solo métodos de pago del grupo familiar actual
+            self.fields['metodo'].queryset = MetodoPago.objects.filter(family_group=family_group)
 
         if not self.instance.pk:
             now = datetime.now()

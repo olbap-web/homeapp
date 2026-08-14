@@ -2,48 +2,55 @@
 {% block title %}{{ recipe.title }}{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <h1 class="h4 mb-0">{{ recipe.title }}</h1>
-  <div class="d-flex gap-2">
-    {% if recipe.owner_id == request.user.id %}
-      {% if recipe.visibility == "GROUP" %}
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:share_recipe' recipe.id %}">Cambiar grupo</a>
-        <a class="btn btn-sm btn-outline-danger" href="{% url 'recipes:unshare_recipe' recipe.id %}">Dejar de compartir</a>
-      {% else %}
-        <a class="btn btn-sm btn-primary" href="{% url 'recipes:share_recipe' recipe.id %}">Compartir con grupo</a>
-      {% endif %}
+<div class="container py-3" style="max-width: 800px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{% url 'recipes:my_recipes' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Volver al recetario
+    </a>
+    <a href="{% url 'recipes:recipe_edit' recipe.id %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-pencil-square me-1"></i>Editar Receta
+    </a>
+  </div>
+
+  <div class="card border-0 shadow-sm overflow-hidden mb-4">
+    {% if recipe.image %}
+      <img src="{{ recipe.image.url }}" class="card-img-top" alt="{{ recipe.title }}" style="max-height: 350px; object-fit: cover;">
     {% endif %}
-    <a class="btn btn-sm btn-outline-secondary" href="{% url 'recipes:my_recipes' %}">Mis recetas</a>
+    <div class="card-body p-4">
+      <h1 class="h3 fw-bold mb-2">{{ recipe.title }}</h1>
+      <p class="text-muted small mb-3">
+        Por: <strong>{{ recipe.owner.get_short_name|default:recipe.owner.username }}</strong> · 
+        <i class="bi bi-clock me-1"></i>{{ recipe.get_total_time }} min · 
+        Porciones: {{ recipe.servings }}
+      </p>
+
+      {% if recipe.description %}
+        <p class="card-text lead fs-6 text-secondary mb-4">{{ recipe.description }}</p>
+      {% endif %}
+
+      <hr class="my-4">
+
+      <h5 class="fw-bold mb-3"><i class="bi bi-egg-fried me-2 text-primary"></i>Ingredientes</h5>
+      <ul class="list-group list-group-flush mb-4">
+        {% for item in recipe.get_ingredients %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <span>{{ item.ingredient.name }}</span>
+            <span class="badge bg-secondary-subtle text-secondary border">{{ item.quantity }} {{ item.unit }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item px-0 text-muted fst-italic">Sin ingredientes especificados.</li>
+        {% endfor %}
+      </ul>
+
+      <h5 class="fw-bold mb-3"><i class="bi bi-list-ol me-2 text-primary"></i>Preparación</h5>
+      <ol class="list-group list-group-numbered list-group-flush">
+        {% for step in recipe.get_steps %}
+          <li class="list-group-item px-0 pb-3">{{ step.text }}</li>
+        {% empty %}
+          <li class="list-group-item px-0 text-muted fst-italic">Sin pasos especificados.</li>
+        {% endfor %}
+      </ol>
+    </div>
   </div>
 </div>
-
-<div class="mb-2">
-  {% if recipe.visibility == "PRIVATE" %}
-    <span class="badge text-bg-secondary">Privada</span>
-  {% elif recipe.visibility == "GROUP" and recipe.family_group %}
-    <span class="badge text-bg-primary">Grupo: {{ recipe.family_group.name }}</span>
-  {% else %}
-    <span class="badge text-bg-success">Pública</span>
-  {% endif %}
-</div>
-
-<p class="text-secondary">Tiempo total: {{ recipe.get_total_time }} min · Porciones: {{ recipe.servings }}</p>
-
-<h5>Ingredientes</h5>
-<ul>
-  {% for ri in recipe.get_ingredients %}
-    <li>{{ ri.ingredient.name }}  -  {{ ri.quantity }} {{ ri.unit }} {% if ri.notes %} | {{ ri.notes }}{% endif %}</li>
-  {% empty %}
-    <li class="text-secondary">Sin ingredientes.</li>
-  {% endfor %}
-</ul>
-
-<h5>Pasos</h5>
-<ol>
-  {% for s in recipe.get_steps %}
-    <li>{{ s.text }}</li>
-  {% empty %}
-    <li class="text-secondary">Sin pasos.</li>
-  {% endfor %}
-</ol>
 {% endblock %}

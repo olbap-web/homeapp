@@ -19,3 +19,5 @@ __py*/
 core/static/core/*
 
 static/*
+
+media/

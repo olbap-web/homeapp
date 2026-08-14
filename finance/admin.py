@@ -8,7 +8,7 @@ class GastoTipoAdmin(admin.ModelAdmin):
 
 @admin.register(MetodoPago)
 class MetodoPagoAdmin(admin.ModelAdmin):
-    list_display = ("descripcion", "created_at")
+    list_display = ("descripcion", "created_at", "family_group")
     search_fields = ("descripcion",)
 
 @admin.register(Categoria)
@@ -18,7 +18,7 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(Gasto)
 class GastoAdmin(admin.ModelAdmin):
-    list_display = ("concepto", "monto", "tipo", "categoria", "metodo", "mes", "anio", "created_at")
+    list_display = ("concepto", "monto", "tipo", "categoria", "metodo", "mes", "anio", "created_at", "family_group")
     list_filter = ("tipo", "categoria", "metodo", "anio", "mes")
     search_fields = ("concepto",)
     autocomplete_fields = ("tipo", "categoria", "metodo")

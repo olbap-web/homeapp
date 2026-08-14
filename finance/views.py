@@ -4,21 +4,15 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, TemplateView
 from django.db.models import (
-    Sum,Q, F, Case, When, IntegerField, Value as V
+    Sum, Q, F, Case, When, IntegerField, Value as V
 )
-
 from django.shortcuts import redirect
 from django.contrib import messages
 from django.views import View
-
-
 from django.db.models.functions import Coalesce
 
 from .models import Gasto, Categoria, MetodoPago, GastoTipo, PlantillaGasto
 from .forms import GastoForm, PlantillaGastoForm
-
-
-
 
 MESES = [
     (1, "Enero"), (2, "Febrero"), (3, "Marzo"), (4, "Abril"),
@@ -27,19 +21,42 @@ MESES = [
 ]
 
 
-class AhorroListView(ListView):
+class FamilyGroupMixin:
+    """
+    Mixin de seguridad Multi-Tenant:
+    Asegura que todas las consultas y guardados se aíslen por el Grupo Familiar de la sesión activa.
+    """
+    def get_family_group(self):
+        active_session = getattr(self.request, 'active_session', None)
+        return active_session.family_group if active_session else None
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        fg = self.get_family_group()
+        if fg:
+            return qs.filter(family_group=fg)
+        return qs.none()
+
+    def form_valid(self, form):
+        fg = self.get_family_group()
+        if fg:
+            form.instance.family_group = fg
+        return super().form_valid(form)
+
+
+class AhorroListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
     model = Gasto
     template_name = 'finance/ahorro_list.html'
     context_object_name = 'movimientos'
 
     def get_queryset(self):
-        # Buscamos el ID del método que sea ahorro para filtrar de forma más limpia
+        # super().get_queryset() ya aplica el filtro por family_group
         metodo_ahorro = MetodoPago.objects.filter(descripcion__icontains="ahorro").first()
         
         if not metodo_ahorro:
             return Gasto.objects.none()
 
-        queryset = Gasto.objects.filter(metodo=metodo_ahorro)
+        queryset = super().get_queryset().filter(metodo=metodo_ahorro)
 
         # Filtros de la URL
         anio = self.request.GET.get('anio')
@@ -58,8 +75,8 @@ class AhorroListView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         qs = self.object_list 
+        fg = self.get_family_group()
 
-        # Agregación detallada por tipo y estado
         totales = qs.aggregate(
             ingresos_pagados=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso', estado_pago='pagado')),
             ingresos_pendientes=Sum('monto', filter=Q(tipo__descripcion__icontains='ingreso', estado_pago='pendiente')),
@@ -67,31 +84,30 @@ class AhorroListView(ListView):
             egresos_pendientes=Sum('monto', filter=Q(tipo__descripcion__icontains='egreso', estado_pago='pendiente'))
         )
 
-        # Totales procesados (Coalesce a 0 para evitar None)
         context['ing_pag'] = totales['ingresos_pagados'] or 0
         context['ing_pen'] = totales['ingresos_pendientes'] or 0
         context['egr_pag'] = totales['egresos_pagados'] or 0
         context['egr_pen'] = totales['egresos_pendientes'] or 0
         
-        # Balances
         context['balance_real'] = context['ing_pag'] - context['egr_pag']
         context['balance_proyectado'] = (context['ing_pag'] + context['ing_pen']) - (context['egr_pag'] + context['egr_pen'])
 
-        # Mantener datos para selects
-        context['anos_disponibles'] = Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
+        # Filtramos los años según los gastos del grupo familiar
+        context['anos_disponibles'] = Gasto.objects.filter(family_group=fg).values_list('anio', flat=True).distinct().order_by('-anio')
         context['tipos'] = GastoTipo.objects.all()
         context['categorias'] = Categoria.objects.all()
         
         return context
 
 
-class GastoListView(LoginRequiredMixin, ListView):
+class GastoListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
     model = Gasto
     template_name = "finance/gasto_list.html"
     paginate_by = 20
 
     def base_qs(self):
-        return Gasto.objects.select_related("tipo", "metodo", "categoria")
+        # Evita la recursión y filtra por el Grupo Familiar de la sesión
+        return super().get_queryset().select_related("tipo", "metodo", "categoria")
 
     @staticmethod
     def _to_int_or_none(val, *, min_value=None, max_value=None):
@@ -108,7 +124,6 @@ class GastoListView(LoginRequiredMixin, ListView):
         return iv
 
     def _defaults(self):
-        now = timezone.now()
         anio = self._to_int_or_none(self.request.GET.get("anio"), min_value=1900, max_value=3000)
         mes = self._to_int_or_none(self.request.GET.get("mes"), min_value=1, max_value=12)
         categoria = self._to_int_or_none(self.request.GET.get("categoria"), min_value=1)
@@ -116,8 +131,15 @@ class GastoListView(LoginRequiredMixin, ListView):
         estado_raw = self.request.GET.get("estado_pago")
         estado = estado_raw if estado_raw in ("pendiente", "parcial", "pagado") else None
 
-        if anio is None: anio = now.year
-        if mes is None: mes = now.month
+        # Si el usuario no seleccionó un Año o Mes, buscamos la fecha del último gasto registrado
+        if anio is None or mes is None:
+            ultimo_gasto = self.base_qs().order_by("-anio", "-mes").first()
+            now = timezone.now()
+            
+            if anio is None:
+                anio = ultimo_gasto.anio if ultimo_gasto else now.year
+            if mes is None:
+                mes = ultimo_gasto.mes if ultimo_gasto else now.month
 
         return anio, mes, categoria, metodo, estado
 
@@ -137,8 +159,9 @@ class GastoListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         anio, mes, categoria, metodo_id, estado = self._defaults()
+        fg = self.get_family_group()
         
-        # IMPORTANTE: Aplicamos los mismos filtros que en el queryset para que los totales coincidan
+        # Obtenemos los gastos aplicando el filtro
         qs_total = self.base_qs()
         filters = {"anio": anio, "mes": mes}
         if categoria: filters["categoria_id"] = categoria
@@ -160,7 +183,7 @@ class GastoListView(LoginRequiredMixin, ListView):
                 if t_ingr > 0: categorias_ingresos.append(data)
                 if t_egr > 0: categorias_egresos.append(data)
 
-        # 2. Saldos por Método (Lógica para tabla de saldos)
+        # 2. Saldos por Método
         INT0 = V(0, output_field=IntegerField())
         ingreso_case = Case(When(tipo__descripcion__iexact="ingreso", then=F("monto")), default=INT0, output_field=IntegerField())
         egr_pend_case = Case(When(tipo__descripcion__iexact="egreso", estado_pago__in=["pendiente", "parcial"], then=F("monto")), default=INT0, output_field=IntegerField())
@@ -174,7 +197,7 @@ class GastoListView(LoginRequiredMixin, ListView):
             total_restante=F("ingresos") - (F("egreso_pendiente") + F("egreso_pagado")),
         ).order_by("metodo_nombre")
 
-        # 3. Nueva Agrupación: Egresos Totales por Método
+        # 3. Egresos Totales por Método
         egresos_por_metodo = qs_total.filter(
             tipo__descripcion__iexact="egreso"
         ).values(
@@ -183,11 +206,23 @@ class GastoListView(LoginRequiredMixin, ListView):
             total=Sum("monto")
         ).order_by("-total")
 
-        # 4. Totales Generales (Respetando filtros)
+        # 4. Totales Generales
         agg = qs_total.aggregate(
             ing_t=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='ingreso')), 0, output_field=IntegerField()),
             egr_t=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='egreso')), 0, output_field=IntegerField()),
         )
+
+        # 5. Obtener los AÑOS DISPONIBLES dinámicamente según los datos reales del Grupo Familiar
+        anos_disponibles = list(
+            Gasto.objects.filter(family_group=fg)
+            .values_list('anio', flat=True)
+            .distinct()
+            .order_by('-anio')
+        )
+
+        # Si por alguna razón no hay gastos creados aún, ponemos el año actual
+        if not anos_disponibles:
+            anos_disponibles = [timezone.now().year]
 
         ctx.update({
             'categorias_ingresos': categorias_ingresos,
@@ -199,14 +234,17 @@ class GastoListView(LoginRequiredMixin, ListView):
             'saldo_mes': agg['ing_t'] - agg['egr_t'],
             'MESES': MESES,
             'categorias': Categoria.objects.all(),
-            'metodos': MetodoPago.objects.all(),
-            'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio'),
-            'f_anio': anio, 'f_mes': mes, 'f_categoria': categoria, 'f_metodo': metodo_id, 'f_estado': estado
+            # 'metodos': MetodoPago.objects.all(),
+            'metodos': MetodoPago.objects.filter(family_group=fg),
+            'anos_disponibles': anos_disponibles,
+            'f_anio': anio, 
+            'f_mes': mes, 
+            'f_categoria': categoria, 
+            'f_metodo': metodo_id, 
+            'f_estado': estado
         })
         return ctx
-
-
-class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, CreateView):
     permission_required = "gastos.add_gasto"
     model = Gasto
     form_class = GastoForm
@@ -214,7 +252,7 @@ class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     success_url = reverse_lazy("gastos:list")
 
 
-class GastoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+class GastoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, UpdateView):
     permission_required = "gastos.change_gasto"
     model = Gasto
     form_class = GastoForm
@@ -222,38 +260,44 @@ class GastoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     success_url = reverse_lazy("gastos:list")
 
 
-class GastoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+class GastoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, DeleteView):
     permission_required = "gastos.delete_gasto"
     model = Gasto
     template_name = "finance/gasto_confirm_delete.html"
     success_url = reverse_lazy("gastos:list")
 
 
+# =============================================================================
+# PLANTILLAS DE GASTO
+# =============================================================================
 
-######
-
-
-class PlantillaGastoListView(LoginRequiredMixin, ListView):
+class PlantillaGastoListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
     model = PlantillaGasto
     template_name = "finance/plantilla_list.html"
     context_object_name = "plantillas"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Obtenemos las categorías que tienen al menos una plantilla activa
-        context['categorias_con_plantillas'] = Categoria.objects.filter().distinct().prefetch_related('plantillas')
+        fg = self.get_family_group()
+        
+        # Filtramos las categorías prefetch asignadas solo al grupo familiar actual
+        context['categorias_con_plantillas'] = Categoria.objects.filter(
+            plantillas__family_group=fg
+        ).distinct().prefetch_related('plantillas')
         
         context['meses'] = MESES
         context['anio_actual'] = timezone.now().year
         return context
 
-class PlantillaCreateView(LoginRequiredMixin, CreateView):
+
+class PlantillaCreateView(LoginRequiredMixin, FamilyGroupMixin, CreateView):
     model = PlantillaGasto
     form_class = PlantillaGastoForm
     template_name = "finance/plantilla_form.html"
     success_url = reverse_lazy("gastos:plantilla_list")
 
-class PlantillaUpdateView(LoginRequiredMixin, UpdateView):
+
+class PlantillaUpdateView(LoginRequiredMixin, FamilyGroupMixin, UpdateView):
     model = PlantillaGasto
     form_class = PlantillaGastoForm
     template_name = "finance/plantilla_form.html"
@@ -262,26 +306,26 @@ class PlantillaUpdateView(LoginRequiredMixin, UpdateView):
 
 class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
     """
-    Vista procesadora que no renderiza template, solo ejecuta la lógica
-    y redirige con un mensaje de éxito/error.
+    Genera gastos masivos únicamente desde las plantillas pertenecientes al Grupo Familiar activo.
     """
     def post(self, request, *args, **kwargs):
         mes = request.POST.get("mes")
         anio = request.POST.get("anio")
+        
+        fg = getattr(request.active_session, 'family_group', None) if hasattr(request, 'active_session') else None
 
-        if not mes or not anio:
-            messages.error(request, "Debes especificar mes y año.")
+        if not mes or not anio or not fg:
+            messages.error(request, "Error de validación o no posees un grupo activo.")
             return redirect("gastos:plantilla_list")
 
-        plantillas = PlantillaGasto.objects.filter(activo=True)
+        # SOLO leemos plantillas del grupo familiar actual
+        plantillas = PlantillaGasto.objects.filter(family_group=fg, activo=True)
         creados = 0
         omitidos = 0
 
         for p in plantillas:
-            # VALIDACIÓN: Evitar duplicados
-            # Verificamos si ya existe un gasto con la misma plantilla_id (si la agregaste)
-            # o por el concepto exacto en ese mes/año.
             existe = Gasto.objects.filter(
+                family_group=fg,
                 concepto=p.descripcion,
                 mes=mes,
                 anio=anio,
@@ -290,6 +334,7 @@ class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
 
             if not existe:
                 Gasto.objects.create(
+                    family_group=fg, # <--- ASIGNACIÓN DEL GRUPO
                     tipo=p.tipo,
                     metodo=p.metodo,
                     categoria=p.categoria,
@@ -309,41 +354,41 @@ class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
         if omitidos > 0:
             messages.warning(request, f"Se omitieron {omitidos} registros que ya existían para este periodo.")
             
-        return redirect("gastos:list") 
+        return redirect("gastos:list")
 
-##Dashboard
-class DashboardAnualView(LoginRequiredMixin, ListView):
+
+# =============================================================================
+# DASHBOARDS
+# =============================================================================
+
+class DashboardAnualView(LoginRequiredMixin, FamilyGroupMixin, ListView):
     model = Gasto
     template_name = "finance/dashboard_anual.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        fg = self.get_family_group()
         
-        # Filtros de fecha
         anio_sel = int(self.request.GET.get('anio', timezone.now().year))
         mes_sel = int(self.request.GET.get('mes', timezone.now().month))
 
-        # Queryset base del mes
-        movimientos_mes = Gasto.objects.filter(
+        # super().get_queryset() garantiza el aislamiento por family_group
+        movimientos_mes = self.get_queryset().filter(
             anio=anio_sel, 
             mes=mes_sel
         ).select_related('categoria', 'tipo')
 
-        # Totales principales
         totales = movimientos_mes.aggregate(
             ingresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='ingreso')), 0, output_field=IntegerField()),
             egresos=Coalesce(Sum('monto', filter=Q(tipo__descripcion__iexact='egreso')), 0, output_field=IntegerField()),
         )
 
-        # Clasificación de categorías
         categorias_ingresos = []
         categorias_egresos = []
-        
 
         for cat in Categoria.objects.all().order_by('descripcion'):
             items = movimientos_mes.filter(categoria=cat)
             if items.exists():
-                # Usamos alias explícitos para evitar el KeyError 'Sum'
                 t_ingr = items.filter(tipo__descripcion__iexact='ingreso').aggregate(ingresos=Sum('monto'))['ingresos'] or 0
                 t_egr = items.filter(tipo__descripcion__iexact='egreso').aggregate(egresos=Sum('monto'))['egresos'] or 0
                 
@@ -354,13 +399,11 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
                     'total_egresos': t_egr,
                 }
                 
-                # Solo agregamos si el total correspondiente es mayor a 0
                 if t_ingr > 0:
                     categorias_ingresos.append(data)
                 if t_egr > 0:
                     categorias_egresos.append(data)
 
-        # Resumen de Egresos por Categoría (Tabla superior)
         resumen_egresos_cat = (
             movimientos_mes.filter(tipo__descripcion__iexact='egreso')
             .values(nombre=F('categoria__descripcion'))
@@ -378,24 +421,25 @@ class DashboardAnualView(LoginRequiredMixin, ListView):
             'categorias_egresos': categorias_egresos,
             'resumen_egresos_cat': resumen_egresos_cat,
             'MESES': MESES,
-            'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
+            'anos_disponibles': Gasto.objects.filter(family_group=fg).values_list('anio', flat=True).distinct().order_by('-anio')
         })
         return context
-    
+
+
 class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
     template_name = "finance/dashboard_anual_consolidado.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        fg = getattr(self.request.active_session, 'family_group', None) if hasattr(self.request, 'active_session') else None
+        
         anio_sel = int(self.request.GET.get('anio', timezone.now().year))
         
-        movimientos_anio = Gasto.objects.filter(anio=anio_sel)
+        # Aislamiento explícito por Grupo Familiar
+        movimientos_anio = Gasto.objects.filter(family_group=fg, anio=anio_sel)
         
-        # 1. Matriz Principal (La que ya tienes)
         matriz_datos = {}
-        for cat in Categoria.objects.filter().exclude(
-                    descripcion__icontains="Sueldo" #sueldo siempre será ingreso
-                ).order_by('descripcion'):
+        for cat in Categoria.objects.exclude(descripcion__icontains="Sueldo").order_by('descripcion'):
             matriz_datos[cat.descripcion] = {m[0]: 0 for m in MESES}
             resumen = movimientos_anio.filter(
                 categoria=cat, 
@@ -405,25 +449,22 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
             ).exclude(
                 categoria__descripcion__icontains="Saldo"
             ).values('mes').annotate(total=Sum('monto'))
+            
             for r in resumen:
                 matriz_datos[cat.descripcion][r['mes']] = r['total']
 
-        # 2. Cálculos para el TFOOT
-        # Inicializamos diccionarios para los 12 meses
         ingresos_totales = {m[0]: 0 for m in MESES}
         egresos_sin_finanza = {m[0]: 0 for m in MESES}
         
-        # Suma de Ingresos Totales
         qs_ingresos = movimientos_anio.filter(
             tipo__descripcion__iexact='ingreso'
         ).exclude(
-                categoria__descripcion__icontains="Ahorro"
-            ).values('mes').annotate(total=Sum('monto'))
+            categoria__descripcion__icontains="Ahorro"
+        ).values('mes').annotate(total=Sum('monto'))
+        
         for r in qs_ingresos:
             ingresos_totales[r['mes']] = r['total']
 
-        # Suma de Egresos (Filtrando la categoría 'Finanzas' o 'Finanza')
-        # Cambia 'Finanza' por el nombre exacto que tengas en tu BD
         qs_egresos = movimientos_anio.filter(
             tipo__descripcion__iexact='egreso'
         ).exclude(
@@ -433,7 +474,6 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
         for r in qs_egresos:
             egresos_sin_finanza[r['mes']] = r['total']
 
-        # Cálculo de la Diferencia (Ingresos - Egresos seleccionados)
         diferencia_mensual = {m: (ingresos_totales[m] - egresos_sin_finanza[m]) for m in range(1, 13)}
 
         context.update({
@@ -443,27 +483,27 @@ class DashboardAnualConsolidadoView(LoginRequiredMixin, TemplateView):
             'egresos_sin_finanza': egresos_sin_finanza,
             'diferencia_mensual': diferencia_mensual,
             'MESES': MESES,
-            'anos_disponibles': Gasto.objects.values_list('anio', flat=True).distinct().order_by('-anio')
+            'anos_disponibles': Gasto.objects.filter(family_group=fg).values_list('anio', flat=True).distinct().order_by('-anio')
         })
 
         return context
 
-# finance/views.py
 
 class MarcarComoPagadoBulkView(LoginRequiredMixin, View):
     """
-    Vista procesadora para cambiar el estado de múltiples gastos a 'pagado'.
+    Marca gastos masivamente como pagados, asegurando que pertenezcan al grupo de la sesión.
     """
     def post(self, request, *args, **kwargs):
-        # Obtenemos la lista de IDs seleccionados desde el formulario HTML
         gasto_ids = request.POST.getlist('gasto_ids')
+        fg = getattr(request.active_session, 'family_group', None) if hasattr(request, 'active_session') else None
         
-        if not gasto_ids:
+        if not gasto_ids or not fg:
             messages.warning(request, "No seleccionaste ningún gasto para actualizar.")
             return redirect(request.META.get('HTTP_REFERER', 'gastos:list'))
 
-        # Actualizamos masivamente solo los que están en estado 'pendiente'
+        # SE APLICA EL FILTRO DE SEGURIDAD family_group=fg
         actualizados = Gasto.objects.filter(
+            family_group=fg,
             id__in=gasto_ids, 
             estado_pago='pendiente'
         ).update(estado_pago='pagado')

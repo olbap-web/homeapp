@@ -40,7 +40,7 @@ class MetodoPago(TimeStampedModel):
         unique_together = ("descripcion", "family_group")
 
     def __str__(self) -> str:
-        return f" {self.descripcion} - {self.family_group}"
+        return f" {self.descripcion}"
 
 class Categoria(TimeStampedModel):
     descripcion = models.CharField(max_length=80, unique=True)

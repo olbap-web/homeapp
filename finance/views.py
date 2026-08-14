@@ -244,12 +244,29 @@ class GastoListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
             'f_estado': estado
         })
         return ctx
+# class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, CreateView):
+#     permission_required = "gastos.add_gasto"
+#     model = Gasto
+#     form_class = GastoForm
+#     template_name = "finance/gasto_form.html"
+#     success_url = reverse_lazy("gastos:list")
 class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, CreateView):
     permission_required = "gastos.add_gasto"
     model = Gasto
     form_class = GastoForm
     template_name = "finance/gasto_form.html"
     success_url = reverse_lazy("gastos:list")
+
+    def get_form_kwargs(self):
+        # 1. Obtén los kwargs por defecto (data, files, instance, etc.)
+        kwargs = super().get_form_kwargs()
+        
+        # 2. Inyecta tu parámetro personalizado al diccionario
+        # (Ajusta 'self.request.user.family_group' según cómo tu sistema obtenga el grupo)
+        kwargs['family_group'] = self.get_family_group()
+        
+        # 3. Retorna los kwargs actualizados
+        return kwargs
 
 
 class GastoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, UpdateView):

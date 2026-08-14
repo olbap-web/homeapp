@@ -137,9 +137,9 @@ class GastoListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
             now = timezone.now()
             
             if anio is None:
-                anio = ultimo_gasto.anio if ultimo_gasto else now.year
+                anio =  now.year
             if mes is None:
-                mes = ultimo_gasto.mes if ultimo_gasto else now.month
+                mes =  now.month
 
         return anio, mes, categoria, metodo, estado
 

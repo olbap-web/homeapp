@@ -14,6 +14,9 @@ from django.db.models.functions import Coalesce
 from .models import Gasto, Categoria, MetodoPago, GastoTipo, PlantillaGasto
 from .forms import GastoForm, PlantillaGastoForm
 
+from django.db.models import Prefetch
+
+
 MESES = [
     (1, "Enero"), (2, "Febrero"), (3, "Marzo"), (4, "Abril"),
     (5, "Mayo"), (6, "Junio"), (7, "Julio"), (8, "Agosto"),
@@ -298,21 +301,30 @@ class PlantillaGastoListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
         context = super().get_context_data(**kwargs)
         fg = self.get_family_group()
         
-        # Filtramos las categorías prefetch asignadas solo al grupo familiar actual
+        # 1. Filtramos explícitamente las plantillas del grupo
+        plantillas_filtradas = PlantillaGasto.objects.filter(family_group=fg)
+        
+        # 2. Usamos Prefetch para que la plantilla HTML solo vea las filtradas
         context['categorias_con_plantillas'] = Categoria.objects.filter(
             plantillas__family_group=fg
-        ).distinct().prefetch_related('plantillas')
+        ).distinct().prefetch_related(
+            Prefetch('plantillas', queryset=plantillas_filtradas)
+        )
         
         context['meses'] = MESES
         context['anio_actual'] = timezone.now().year
         return context
-
 
 class PlantillaCreateView(LoginRequiredMixin, FamilyGroupMixin, CreateView):
     model = PlantillaGasto
     form_class = PlantillaGastoForm
     template_name = "finance/plantilla_form.html"
     success_url = reverse_lazy("gastos:plantilla_list")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['family_group'] = self.get_family_group()
+        return kwargs
 
 
 class PlantillaUpdateView(LoginRequiredMixin, FamilyGroupMixin, UpdateView):
@@ -321,6 +333,10 @@ class PlantillaUpdateView(LoginRequiredMixin, FamilyGroupMixin, UpdateView):
     template_name = "finance/plantilla_form.html"
     success_url = reverse_lazy("gastos:plantilla_list")
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['family_group'] = self.get_family_group()
+        return kwargs
 
 class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
     """

@@ -46,6 +46,7 @@ class GastoForm(forms.ModelForm):
 
         
 class PlantillaGastoForm(forms.ModelForm):
+    
     class Meta:
         model = PlantillaGasto
         fields = [
@@ -76,6 +77,21 @@ class PlantillaGastoForm(forms.ModelForm):
             'activo': '¿Está activa para generación automática?',
         }
 
+    def __init__(self, *args, **kwargs):
+        # 1. Extraemos el 'family_group' de los kwargs (usamos pop para que no rompa el super init)
+        family_group = kwargs.pop('family_group', None)
+        
+        # 2. Inicializamos el formulario normal
+        super().__init__(*args, **kwargs)
+        
+        # 3. Si viene el family_group, filtramos el queryset del campo 'metodo'
+        if family_group:
+            self.fields['metodo'].queryset = self.fields['metodo'].queryset.filter(family_group=family_group)
+            
+            # Opcional: También puedes filtrar la categoría si es que las categorías pertenecen a grupos familiares
+            # self.fields['categoria'].queryset = self.fields['categoria'].queryset.filter(family_group=family_group)
+    
+    
     def clean_monto_estimado(self):
         """Limpia los puntos de miles antes de guardar en la base de datos"""
         monto = self.cleaned_data.get('monto_estimado')

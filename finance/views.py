@@ -244,13 +244,13 @@ class GastoListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
             'f_estado': estado
         })
         return ctx
-# class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, CreateView):
+# class GastoCreateView(LoginRequiredMixin,  FamilyGroupMixin, CreateView):
 #     permission_required = "gastos.add_gasto"
 #     model = Gasto
 #     form_class = GastoForm
 #     template_name = "finance/gasto_form.html"
 #     success_url = reverse_lazy("gastos:list")
-class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, CreateView):
+class GastoCreateView(LoginRequiredMixin,  FamilyGroupMixin, CreateView):
     permission_required = "gastos.add_gasto"
     model = Gasto
     form_class = GastoForm
@@ -269,7 +269,7 @@ class GastoCreateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMi
         return kwargs
 
 
-class GastoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, UpdateView):
+class GastoUpdateView(LoginRequiredMixin,  FamilyGroupMixin, UpdateView):
     permission_required = "gastos.change_gasto"
     model = Gasto
     form_class = GastoForm
@@ -277,7 +277,7 @@ class GastoUpdateView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMi
     success_url = reverse_lazy("gastos:list")
 
 
-class GastoDeleteView(LoginRequiredMixin, PermissionRequiredMixin, FamilyGroupMixin, DeleteView):
+class GastoDeleteView(LoginRequiredMixin,  FamilyGroupMixin, DeleteView):
     permission_required = "gastos.delete_gasto"
     model = Gasto
     template_name = "finance/gasto_confirm_delete.html"

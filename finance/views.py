@@ -39,7 +39,8 @@ class FamilyGroupMixin:
 
     def form_valid(self, form):
         fg = self.get_family_group()
-        if fg:
+        # Validamos que form tenga "instance" (ModelForm) para no romper el DeleteView
+        if fg and hasattr(form, 'instance'):
             form.instance.family_group = fg
         return super().form_valid(form)
 

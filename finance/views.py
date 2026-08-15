@@ -279,6 +279,18 @@ class GastoUpdateView(LoginRequiredMixin,  FamilyGroupMixin, UpdateView):
     form_class = GastoForm
     template_name = "finance/gasto_form.html"
     success_url = reverse_lazy("gastos:list")
+    
+    def get_form_kwargs(self):
+            # 1. Obtén los kwargs por defecto (data, files, instance, etc.)
+            kwargs = super().get_form_kwargs()
+            
+            # 2. Inyecta tu parámetro personalizado al diccionario
+            # (Ajusta 'self.request.user.family_group' según cómo tu sistema obtenga el grupo)
+            kwargs['family_group'] = self.get_family_group()
+            
+            # 3. Retorna los kwargs actualizados
+            return kwargs
+    
 
 
 class GastoDeleteView(LoginRequiredMixin,  FamilyGroupMixin, DeleteView):

@@ -3,46 +3,55 @@
 
 {% block content %}
 
-
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-  <h1 class="h4 mb-0">Plantillas de gastos</h1>
-  
-  <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
-
-    <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
-      <i class="bi bi-arrow-left me-2"></i> 
-      <span>Lista de Gastos</span>
-    </a>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h1 class="h3 mb-1">Mis Plantillas Mensuales</h1>
+        <p class="text-muted mb-0 small">Guarda aquí tus gastos o ingresos fijos para generarlos rápidamente cada mes.</p>
+    </div>
     
-    <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:plantilla_create' %}">
-      <i class="bi bi-plus-lg me-2"></i> 
-      <span>Nueva Plantilla</span>
-    </a>
-    
-  </div>
+    <div class="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
+        <a class="btn btn-outline-secondary d-flex align-items-center justify-content-center" href="{% url 'gastos:list' %}">
+            <i class="bi bi-arrow-left me-2"></i> 
+            <span>Volver a Gastos</span>
+        </a>
+        <a class="btn btn-primary d-flex align-items-center justify-content-center" href="{% url 'gastos:plantilla_create' %}">
+            <i class="bi bi-plus-lg me-2"></i> 
+            <span>Nueva Plantilla</span>
+        </a>
+    </div>
 </div>
 
+<!-- Tarjeta de Generación -->
 <div class="card border-primary mb-4 shadow-sm">
-    <div class="card-body bg-primary-subtle">
-        <h5 class="card-title text-primary-emphasis">Proyectar Gastos del Mes</h5>
-        <p class="card-text text-muted small">Esto creará gastos en estado "Pendiente" basados en tus plantillas activas.</p>
-        <form method="post" action="{% url 'gastos:generar_desde_plantilla' %}" class="row g-2 align-items-end">
+    <div class="card-body bg-primary-subtle rounded">
+        <h5 class="card-title text-primary-emphasis mb-1">
+            <i class="bi bi-calendar-check me-2"></i>Generar gastos del mes
+        </h5>
+        <p class="card-text text-muted mb-3">
+            Elige un mes y un año. El sistema creará todos los gastos listados abajo de forma automática para que no tengas que ingresarlos uno por uno.
+        </p>
+        
+        <form method="post" action="{% url 'gastos:generar_desde_plantilla' %}" class="row g-3 align-items-end">
             {% csrf_token %}
             <div class="col-12 col-md-4">
-                <label class="form-label small fw-bold">Mes a generar</label>
-                <select name="mes" class="form-select">
+                <label for="mes-select" class="form-label text-dark fw-medium">¿Qué mes quieres generar?</label>
+                <select name="mes" id="mes-select" class="form-select form-select-lg shadow-sm">
                     {% for num, nombre in meses %}
                         <option value="{{ num }}" {% if num == mes_sel %}selected{% endif %}>{{ nombre }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-6 col-md-4">
-                <label class="form-label small fw-bold">Año</label>
-                <input type="number" name="anio" class="form-control" value="{{ anio_actual }}">
+            
+            <div class="col-6 col-md-3">
+                <label for="anio-input" class="form-label text-dark fw-medium">Año</label>
+                <input type="number" name="anio" id="anio-input" class="form-control form-select-lg shadow-sm" value="{{ anio_actual }}">
             </div>
-            <div class="col-6 col-md-4">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-magic"></i> Generar
+            
+            <div class="col-6 col-md-5">
+                <!-- Se agregó la confirmación de JS en el evento onclick -->
+                <button type="submit" class="btn btn-primary btn-lg w-100 shadow-sm" 
+                        onclick="return confirm('¿Estás seguro que deseas generar los gastos de la plantilla para este mes?');">
+                    <i class="bi bi-magic me-2"></i> Generar ahora
                 </button>
             </div>
         </form>
@@ -51,39 +60,46 @@
 
 {% for categoria in categorias_con_plantillas %}
     <div class="card mb-4 shadow-sm border-0">
-        <div class="card-header bg-body-secondary fw-bold py-2">
-            {{ categoria.descripcion }}
+        <div class="card-header bg-body-secondary fw-bold py-3 fs-5 text-dark">
+            <i class="bi bi-folder2-open me-2 text-primary"></i> {{ categoria.descripcion }}
         </div>
         <div class="table-responsive">
-            <table class="table align-middle mb-0" style="font-size: 0.9rem;">
-                <thead class="">
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.95rem;">
+                <thead class="table">
                     <tr>
-                        <th class="ps-3">Concepto</th>
+                        <th class="ps-3 py-3">Concepto</th>
                         <th>Tipo</th>
-                        <th class="d-none d-md-table-cell">Método Sugerido</th>
-                        <th class="text-end">Monto Est.</th>
-                        <th class="text-center">Día</th>
-                        <th class="text-end pe-3">Acciones</th>
+                        <th class="d-none d-md-table-cell">Método de Pago</th>
+                        <th class="text-end">Monto Estimado</th>
+                        <th class="text-center">Día del mes</th>
+                        <th class="text-center pe-3">Modificar</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in categoria.plantillas.all %}
-                    <tr class="{% if not p.activo %}text-muted {% endif %}">
-                        <td class="ps-3">
-                            {% if not p.activo %}<i class="bi bi-eye-slash me-1"></i>{% endif %}
+                    {% comment %} <tr class="{% if not p.activo %}text-muted bg-light{% endif %}"> {% endcomment %}
+                    <tr class="">
+
+                        <td class="ps-3 fw-medium">
+                            {% if not p.activo %}
+                                <i class="bi bi-eye-slash me-1 text-danger" title="Plantilla inactiva"></i>
+                            {% endif %}
                             {{ p.descripcion }}
                         </td>
                         <td>
-                            <span class="badge {% if p.tipo.descripcion|lower == 'ingreso' %}bg-success{% else %}bg-danger{% endif %}">
-                                {{ p.tipo.descripcion|slice:":1"|upper }}
+                            <!-- Mostramos la palabra completa en lugar de solo la primera letra -->
+                            <span class="badge rounded-pill {% if p.tipo.descripcion|lower == 'ingreso' %}bg-success{% else %}bg-danger{% endif %} fw-normal" style="font-size: 0.85rem;">
+                                {{ p.tipo.descripcion }}
                             </span>
                         </td>
                         <td class="d-none d-md-table-cell">{{ p.metodo.descripcion }}</td>
-                        <td class="text-end fw-bold text-primary">${{ p.monto_estimado|intcomma }}</td>
-                        <td class="text-center">{{ p.dia_sugerido }}</td>
-                        <td class="text-end pe-3">
-                            <a href="{% url 'gastos:plantilla_edit' p.pk %}" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-pencil"></i>
+                        <td class="text-end fw-bold fs-6">${{ p.monto_estimado|intcomma }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary rounded-circle p-2">{{ p.dia_sugerido }}</span>
+                        </td>
+                        <td class="text-center pe-3">
+                            <a href="{% url 'gastos:plantilla_edit' p.pk %}" class="btn btn-sm btn-light border text-primary" title="Editar plantilla">
+                                <i class="bi bi-pencil-fill me-1"></i> Editar
                             </a>
                         </td>
                     </tr>
@@ -93,8 +109,13 @@
         </div>
     </div>
 {% empty %}
-    <div class="alert alert-info border-0 shadow-sm">
-        <i class="bi bi-info-circle me-2"></i> No tienes plantillas creadas todavía.
+    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center p-4">
+        <i class="bi bi-info-circle-fill fs-3 me-3"></i> 
+        <div>
+            <h5 class="alert-heading mb-1">Aún no tienes plantillas</h5>
+            <p class="mb-0">Crea tu primera plantilla para automatizar esos gastos que se repiten todos los meses (como el arriendo, la luz, o el internet).</p>
+        </div>
     </div>
 {% endfor %}
+
 {% endblock %}

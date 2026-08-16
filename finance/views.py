@@ -55,7 +55,7 @@ class AhorroListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
 
     def get_queryset(self):
         # super().get_queryset() ya aplica el filtro por family_group
-        metodo_ahorro = MetodoPago.objects.filter(descripcion__icontains="ahorro").first()
+        metodo_ahorro = MetodoPago.objects.filter(family_group= self.get_family_group(), descripcion__icontains="ahorro").first()
         
         if not metodo_ahorro:
             return Gasto.objects.none()
@@ -350,7 +350,7 @@ class PlantillaUpdateView(LoginRequiredMixin, FamilyGroupMixin, UpdateView):
         kwargs['family_group'] = self.get_family_group()
         return kwargs
 
-class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
+class GenerarGastosDesdePlantillaView(LoginRequiredMixin, FamilyGroupMixin, View):
     """
     Genera gastos masivos únicamente desde las plantillas pertenecientes al Grupo Familiar activo.
     """
@@ -358,8 +358,8 @@ class GenerarGastosDesdePlantillaView(LoginRequiredMixin, View):
         mes = request.POST.get("mes")
         anio = request.POST.get("anio")
         
-        fg = getattr(request.active_session, 'family_group', None) if hasattr(request, 'active_session') else None
-
+        fg = self.get_family_group()
+        
         if not mes or not anio or not fg:
             messages.error(request, "Error de validación o no posees un grupo activo.")
             return redirect("gastos:plantilla_list")

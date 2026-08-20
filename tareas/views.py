@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -12,7 +12,6 @@ from .models import Tarea, ComentarioTarea
 
 # Importa TipoTarea en tus imports
 from .models import Tarea, ComentarioTarea, TipoTarea
-
 
 @login_required
 def vista_calendario(request, anio=None, mes=None):
@@ -29,13 +28,17 @@ def vista_calendario(request, anio=None, mes=None):
     else:
         fecha_seleccionada = hoy if (hoy.year == anio and hoy.month == mes) else date(anio, mes, 1)
 
+    # --- Cálculos para la vista diaria ---
+    dia_anterior = fecha_seleccionada - timedelta(days=1)
+    dia_siguiente = fecha_seleccionada + timedelta(days=1)
+    es_hoy_seleccionado = (fecha_seleccionada == hoy)
+
     cal = calendar.Calendar(firstweekday=0)
     dias_mes = cal.monthdatescalendar(anio, mes)
 
     fecha_inicio = dias_mes[0][0]
     fecha_fin = dias_mes[-1][-1]
     
-    # Añadido select_related('tipo') a la consulta
     tareas = Tarea.objects.filter(
         fecha__gte=fecha_inicio,
         fecha__lte=fecha_fin,
@@ -72,7 +75,7 @@ def vista_calendario(request, anio=None, mes=None):
     active_session = getattr(request, 'active_session', None)
 
     if active_session and active_session.family_group:
-        # 2. Filtrar usuarios activos pertenecientes al Grupo Familiar de la sesión
+        # Filtrar usuarios activos pertenecientes al Grupo Familiar de la sesión
         todos_los_usuarios = User.objects.filter(
             is_active=True,
             memberships__group=active_session.family_group,
@@ -80,7 +83,8 @@ def vista_calendario(request, anio=None, mes=None):
         ).distinct()
     else:
         todos_los_usuarios = request.user
-    tipos_tarea = TipoTarea.objects.all()  # <--- Cargar tipos de tarea
+        
+    tipos_tarea = TipoTarea.objects.all()
 
     context = {
         'anio': anio,
@@ -92,9 +96,12 @@ def vista_calendario(request, anio=None, mes=None):
         'tareas_dia_seleccionado': tareas_dia_seleccionado,
         'mes_anterior': mes_anterior,
         'mes_siguiente': mes_siguiente,
+        'dia_anterior': dia_anterior,
+        'dia_siguiente': dia_siguiente,
+        'es_hoy_seleccionado': es_hoy_seleccionado,
         'todos_los_usuarios': todos_los_usuarios,
-        'tipos_tarea': tipos_tarea,  # <--- Pasar al context
-        'vista_activa': request.GET.get('vista', 'mes'),
+        'tipos_tarea': tipos_tarea,
+        'vista_activa': request.GET.get('vista', 'dia'), # <-- Por defecto carga la vista de día
     }
     return render(request, 'tareas/calendario.html', context)
 

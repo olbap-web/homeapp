@@ -2,10 +2,13 @@ from datetime import date, timedelta
 from django.views.generic import TemplateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render, redirect
+from django.db.models import Sum
 
 from pbl_notes.models import Note
 from projects.models import ProjectCharge, Project
 from tareas.models import Tarea  # Importamos el modelo Tarea
+
+from finance.models import Gasto
 
 # from core.models import Session
 
@@ -68,6 +71,24 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         context['upcoming_tasks'] = tareas_proximas
         context['overdue_tasks_count'] = tareas_atrasadas
         context['today'] = hoy
+
+        # ---------------------------------------------------------
+        # 5. NUEVO: GASTOS PENDIENTES DEL MES ACTUAL
+        # ---------------------------------------------------------
+        # NOTA: Ajusta el filtro de `family_group` dependiendo de 
+        # cómo vincules a tu usuario con el FamilyGroup.
+        gastos_pendientes = Gasto.objects.filter(
+            mes=hoy.month,
+            anio=hoy.year,
+            estado_pago='pendiente',
+            # Ejemplo: family_group__users=self.request.user <-- ¡Ajusta esto según tu modelo de Usuario/Familia!
+        ).select_related('categoria')
+
+        # Calculamos el total de dinero pendiente
+        total_pendientes = gastos_pendientes.aggregate(total=Sum('monto'))['total'] or 0
+
+        context['gastos_pendientes'] = gastos_pendientes
+        context['total_pendientes'] = total_pendientes
 
         return context
 

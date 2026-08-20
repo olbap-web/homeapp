@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.timezone import localtime
 from django.views.decorators.http import require_POST
 from .models import Tarea, ComentarioTarea
 
@@ -134,7 +135,7 @@ def detalle_tarea_api(request, tarea_id):
             'usuario_id': c.usuario.id,
             'usuario_nombre': c.usuario.first_name or c.usuario.username,
             'texto': c.texto,
-            'creado_en': c.creado_en.strftime('%d/%m/%Y %H:%M'),
+            'creado_en': localtime(c.creado_en).strftime('%d/%m/%Y %H:%M'), # <-- CORREGIDO
             'es_propio': c.usuario == request.user
         }
         for c in tarea.comentarios.all().select_related('usuario')
@@ -155,7 +156,8 @@ def detalle_tarea_api(request, tarea_id):
         'creador': tarea.creador.first_name or tarea.creador.username,
         'creador_id': tarea.creador.id,
         'completada_por': (tarea.completada_por.first_name or tarea.completada_por.username) if tarea.completada_por else None,
-        'completada_en': tarea.completada_en.strftime('%d/%m/%Y %H:%M') if tarea.completada_en else None,
+        # 'completada_en': tarea.completada_en.strftime('%d/%m/%Y %H:%M') if tarea.completada_en else None,
+        'completada_en': localtime(tarea.completada_en).strftime('%d/%m/%Y %H:%M') if tarea.completada_en else None, # <-- CORREGIDO
         'asignados': [
             {'id': u.id, 'nombre': u.first_name or u.username} for u in tarea.asignados.all()
         ],
@@ -206,7 +208,8 @@ def alternar_estado_tarea(request, tarea_id):
         return JsonResponse({
             'completada': tarea.completada,
             'completada_por': (tarea.completada_por.first_name or tarea.completada_por.username) if tarea.completada_por else None,
-            'completada_en': tarea.completada_en.strftime('%d/%m/%Y %H:%M') if tarea.completada_en else None,
+            # 'completada_en': tarea.completada_en.strftime('%d/%m/%Y %H:%M') if tarea.completada_en else None,
+            'completada_en': localtime(tarea.completada_en).strftime('%d/%m/%Y %H:%M') if tarea.completada_en else None, # <-- CORREGIDO
         })
 
     return redirect(request.META.get('HTTP_REFERER', 'calendario'))
@@ -229,7 +232,8 @@ def agregar_comentario(request, tarea_id):
                 'id': comentario.id,
                 'usuario_nombre': request.user.first_name or request.user.username,
                 'texto': comentario.texto,
-                'creado_en': comentario.creado_en.strftime('%d/%m/%Y %H:%M'),
+                # 'creado_en': comentario.creado_en.strftime('%d/%m/%Y %H:%M'),
+                'creado_en': localtime(comentario.creado_en).strftime('%d/%m/%Y %H:%M'), # <-- CORREGIDO
                 'es_propio': True
             })
 
@@ -249,7 +253,8 @@ def editar_comentario(request, comentario_id):
             return JsonResponse({
                 'id': comentario.id,
                 'texto': comentario.texto,
-                'actualizado_en': comentario.actualizado_en.strftime('%d/%m/%Y %H:%M')
+                # 'actualizado_en': comentario.actualizado_en.strftime('%d/%m/%Y %H:%M')
+                'actualizado_en': localtime(comentario.actualizado_en).strftime('%d/%m/%Y %H:%M') # <-- CORREGIDO
             })
 
     return redirect(request.META.get('HTTP_REFERER', 'calendario'))

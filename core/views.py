@@ -26,6 +26,10 @@ class AboutView(TemplateView):
 
 class DashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'core/dashboard.html'
+    
+    def get_family_group(self):
+        active_session = getattr(self.request, 'active_session', None)
+        return active_session.family_group if active_session else None
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -81,7 +85,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             mes=hoy.month,
             anio=hoy.year,
             estado_pago='pendiente',
-            # Ejemplo: family_group__users=self.request.user <-- ¡Ajusta esto según tu modelo de Usuario/Familia!
+            family_group=self.get_family_group() 
         ).select_related('categoria')
 
         # Calculamos el total de dinero pendiente

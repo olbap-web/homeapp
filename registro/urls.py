@@ -14,6 +14,9 @@ urlpatterns = [
     
     path('plantillas/editar/<int:plantilla_id>/', views.editar_plantilla, name='editar_plantilla'),
     
+    # ... tus rutas anteriores ...
+    path('lineas/', views.gestionar_lineas, name='gestionar_lineas'),
+    path('lineas/editar/<int:linea_id>/', views.editar_linea, name='editar_linea'),
     
 ]
 

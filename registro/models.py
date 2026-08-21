@@ -15,6 +15,18 @@ class Plantilla(models.Model):
         ordering = ["orden"]
 
 
+class Linea(models.Model):
+    nombre = models.CharField(max_length=255, unique=True, verbose_name="Nombre del Paso (Ej: Prop. Perfiles)")
+    is_active = models.BooleanField(default=True, verbose_name="¿Está Activo?")
+    # orden = models.PositiveIntegerField(default=0, help_text="Para mantener el mismo orden del Excel")
+    
+    def __str__(self):
+        return self.nombre
+    
+    class Meta:
+        db_table = "reg_linea"
+
+
 class Registro(models.Model):
     ESTADO_GLOBAL = (
         ("incorporado", "Incorporado"),
@@ -27,7 +39,8 @@ class Registro(models.Model):
     )
     
     codigo = models.CharField(max_length=255, null=False, blank=False, verbose_name="Codigo Ventana")
-    linea = models.CharField(max_length=255, null=False, blank=False, verbose_name="Linea")
+    # linea = models.CharField(max_length=255, null=False, blank=False, verbose_name="Linea")
+    linea = models.ForeignKey(Linea, on_delete=models.PROTECT, default=1, null=True, blank=True)
     estado = models.CharField(max_length=50, choices=ESTADO_GLOBAL, default="sin_iniciar", db_index=True)
     observacion = models.TextField(verbose_name="Observación", null=True, blank=True)
     

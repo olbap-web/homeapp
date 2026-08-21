@@ -7,17 +7,61 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required 
-from .models import Registro, Parametro, Plantilla
 
-from .forms import PlantillaForm, RegistroForm, RegistroUpdateForm
-
+from .models import Registro, Parametro, Plantilla, Linea 
+from .forms import PlantillaForm, RegistroForm, RegistroUpdateForm, LineaForm
 
 @login_required
 def tablero_registros(request):
-    # prefetch_related optimiza la consulta trayendo todos los parámetros y plantillas de golpe
-    registros = Registro.objects.prefetch_related('parametros__plantilla').all().order_by("-id")
-    return render(request, 'registro/tablero.html', {'registros': registros})
+    # Capturamos el parámetro de la URL si existe
+    linea_id = request.GET.get('linea_id')
+    
+    # Consulta base
+    registros = Registro.objects.prefetch_related('parametros__plantilla').all()
+    
+    # Aplicamos el filtro si el usuario seleccionó una línea
+    if linea_id and linea_id.isdigit():
+        registros = registros.filter(linea_id=linea_id)
+        
+    # Traemos las líneas activas para poblar el menú desplegable del filtro
+    lineas_activas = Linea.objects.filter(is_active=True).order_by('nombre')
+    
+    return render(request, 'registro/tablero.html', {
+        'registros': registros,
+        'lineas': lineas_activas,
+        # Convertimos a entero para comparar en el template y mantener seleccionado el filtro actual
+        'linea_seleccionada': int(linea_id) if linea_id and linea_id.isdigit() else None
+    })
+    
+ 
+# --- NUEVO CRUD DE LÍNEAS ---
+@login_required
+def gestionar_lineas(request):
+    if request.method == 'POST':
+        form = LineaForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('registro:gestionar_lineas')
+    else:
+        form = LineaForm()
+        
+    lineas = Linea.objects.all().order_by('id')
+    return render(request, 'registro/gestionar_lineas.html', {'form': form, 'lineas': lineas})
 
+@login_required
+def editar_linea(request, linea_id):
+    linea = get_object_or_404(Linea, id=linea_id)
+    if request.method == 'POST':
+        form = LineaForm(request.POST, instance=linea)
+        if form.is_valid():
+            form.save()
+            return redirect('registro:gestionar_lineas')
+    else:
+        form = LineaForm(instance=linea)
+        
+    return render(request, 'registro/editar_linea.html', {'form': form, 'linea': linea})   
+    
+    
 @login_required
 def editar_plantilla(request, plantilla_id):
     plantilla = get_object_or_404(Plantilla, id=plantilla_id)

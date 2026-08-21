@@ -4,16 +4,35 @@
 <div class="container-fluid mt-4">
     
     <!-- NUEVO: Cabecera con título y botones de navegación -->
+    <!-- Cabecera con título, filtro y botones de navegación -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="mb-0">Tablero de Control - Parametrización</h2>
-        <div>
-            <a href="{% url 'registro:crear_registro' %}" class="btn btn-success me-2">
-                <!-- Si usas iconos de bootstrap, puedes descomentar la etiqueta <i> -->
-                <!-- <i class="bi bi-plus-circle"></i> --> Nuevo Registro
-            </a>
-            <a href="{% url 'registro:gestionar_plantillas' %}" class="btn btn-outline-primary">
-                <!-- <i class="bi bi-gear"></i> --> Gestionar Plantillas
-            </a>
+        <h2 class="mb-0">Tablero de Control</h2>
+        
+        <div class="d-flex align-items-center">
+            <!-- NUEVO: Filtro por Línea -->
+            <form method="GET" class="m-0 me-3">
+                <select name="linea_id" class="form-select border-primary text-primary fw-bold" onchange="this.form.submit()">
+                    <option value="">Todas las Líneas</option>
+                    {% for linea in lineas %}
+                        <option value="{{ linea.id }}" {% if linea_seleccionada == linea.id %}selected{% endif %}>
+                            Línea {{ linea.nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <a href="{% url 'registro:crear_registro' %}" class="btn btn-success me-2">Nuevo Registro</a>
+            
+            <!-- Agregué un dropdown simple por si quieres agrupar las configuraciones -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Configuraciones
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{% url 'registro:gestionar_lineas' %}">Gestionar Líneas</a></li>
+                    <li><a class="dropdown-item" href="{% url 'registro:gestionar_plantillas' %}">Gestionar Plantillas</a></li>
+                </ul>
+            </div>
         </div>
     </div>
     

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Editar Registro: {{ registro.codigo }}</h5>
+                    <a href="{% url 'registro:tablero_registros' %}" class="btn btn-sm btn-outline-dark">Volver al Tablero</a>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Código Ventana</label>
+                                {{ form.codigo }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Línea</label>
+                                {{ form.linea }}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Estado Global</label>
+                            {{ form.estado }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Observación</label>
+                            {{ form.observacion }}
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success">Guardar Cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

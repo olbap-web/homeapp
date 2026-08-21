@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    
+    <!-- NUEVO: Cabecera con título y botones de navegación -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Tablero de Control - Parametrización</h2>
+        <div>
+            <a href="{% url 'registro:crear_registro' %}" class="btn btn-success me-2">
+                <!-- Si usas iconos de bootstrap, puedes descomentar la etiqueta <i> -->
+                <!-- <i class="bi bi-plus-circle"></i> --> Nuevo Registro
+            </a>
+            <a href="{% url 'registro:gestionar_plantillas' %}" class="btn btn-outline-primary">
+                <!-- <i class="bi bi-gear"></i> --> Gestionar Plantillas
+            </a>
+        </div>
+    </div>
+    
+    <!-- Cuerpo del tablero -->
+    <div class="row">
+        {% for registro in registros %}
+        <div class="col-12 mb-4">
+            <div class="card shadow-sm">
+                <!-- Cabecera de la tarjeta con el avance -->
+                <!-- Cabecera de la tarjeta con el avance y botón de sincronizar -->
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold" id="titulo-registro-{{ registro.id }}" >{{ registro }}</h6>
+                    
+                    <div class="d-flex align-items-center">
+                        <a href="{% url 'registro:editar_registro' registro.id %}" class="btn btn-sm btn-outline-primary me-2" title="Editar Registro">
+                            Editar
+                        </a>
+                        <!-- Botón para sincronizar parámetros faltantes -->
+                        <form action="{% url 'registro:sincronizar_parametros' registro.id %}" method="POST" class="m-0 me-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-primary" title="Agregar parámetros faltantes según nuevas plantillas">
+                                Actualizar Parámetros
+                            </button>
+                        </form>
+                        
+                        <!-- Porcentaje -->
+                        <span class="badge bg-primary fs-6" id="avance-{{ registro.id }}">
+                            {{ registro.porcentaje_avance }}%
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Cuerpo con los parámetros en grilla -->
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for parametro in registro.parametros.all %}
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small text-muted mb-1">{{ parametro.plantilla.nombre }}</label>
+                            
+                            <!-- El select contiene data attributes para identificar qué estamos actualizando -->
+                            <select class="form-select form-select-sm selector-estado fw-bold" 
+                                    data-parametro-id="{{ parametro.id }}" 
+                                    data-registro-id="{{ registro.id }}">
+                                <option value="sin_iniciar" {% if parametro.estado == 'sin_iniciar' %}selected{% endif %}>Sin Iniciar</option>
+                                <option value="en_proceso" {% if parametro.estado == 'en_proceso' %}selected{% endif %}>En Proceso</option>
+                                <option value="listo" {% if parametro.estado == 'listo' %}selected{% endif %}>Listo</option>
+                                <option value="pendiente" {% if parametro.estado == 'pendiente' %}selected{% endif %}>Pendiente</option>
+                            </select>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <!-- Mensaje por si no hay registros aún -->
+        <div class="col-12 text-center py-5">
+            <h4 class="text-muted">Aún no hay registros de ventanas.</h4>
+            <p>Comienza creando tus plantillas y luego genera tu primer registro.</p>
+            <a href="{% url 'registro:crear_registro' %}" class="btn btn-success mt-2">Crear mi primer registro</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    const selectores = document.querySelectorAll('.selector-estado');
+    
+    // Función para dar color tipo Trello al select
+    function actualizarColorSelect(select) {
+        select.classList.remove('bg-light', 'bg-warning', 'bg-success', 'bg-danger', 'text-white', 'text-dark');
+        
+        if (select.value === 'sin_iniciar') {
+            select.classList.add('bg-light', 'text-dark');
+        } else if (select.value === 'en_proceso') {
+            select.classList.add('bg-warning', 'text-dark');
+        } else if (select.value === 'listo') {
+            select.classList.add('bg-success', 'text-white');
+        } else if (select.value === 'pendiente') {
+            select.classList.add('bg-danger', 'text-white');
+        }
+    }
+
+    // Inicializar colores al cargar la página
+    selectores.forEach(select => {
+        actualizarColorSelect(select);
+        
+        // Escuchar el evento de cambio
+        select.addEventListener('change', function() {
+            const parametroId = this.dataset.parametroId;
+            const registroId = this.dataset.registroId;
+            const nuevoEstado = this.value;
+            
+            // Actualizar color visualmente al instante
+            actualizarColorSelect(this);
+            
+            // Enviar la petición a Django
+            fetch('{% url "registro:actualizar_parametro" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    'parametro_id': parametroId,
+                    'nuevo_estado': nuevoEstado
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Actualizar el porcentaje en la cabecera sin recargar la página
+                    const badgeAvance = document.getElementById(`avance-${registroId}`);
+                    badgeAvance.textContent = `${data.nuevo_porcentaje}%`;
+                    
+                    // NUEVO: Actualizar el título del registro con el estado
+                    const tituloRegistro = document.getElementById(`titulo-registro-${registroId}`);
+                    if (tituloRegistro) {
+                        tituloRegistro.textContent = data.texto_registro;
+                    }
+                } else {
+                    console.error('Error del servidor:', data.message);
+                }
+            })
+        });
+    });
+});
+
+// Función estándar de Django para obtener el token CSRF desde las cookies
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

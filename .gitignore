@@ -21,3 +21,5 @@ core/static/core/*
 static/*
 
 media/
+
+*.erd.json

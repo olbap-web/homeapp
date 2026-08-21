@@ -1,0 +1,155 @@
+from django.shortcuts import render
+
+# Create your views here.
+import json
+from django.shortcuts import render, get_object_or_404, redirect
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required 
+from .models import Registro, Parametro, Plantilla
+
+from .forms import PlantillaForm, RegistroForm, RegistroUpdateForm
+
+
+@login_required
+def tablero_registros(request):
+    # prefetch_related optimiza la consulta trayendo todos los parámetros y plantillas de golpe
+    registros = Registro.objects.prefetch_related('parametros__plantilla').all().order_by("-id")
+    return render(request, 'registro/tablero.html', {'registros': registros})
+
+@login_required
+def editar_plantilla(request, plantilla_id):
+    plantilla = get_object_or_404(Plantilla, id=plantilla_id)
+    
+    if request.method == 'POST':
+        # Pasamos instance=plantilla para actualizar
+        form = PlantillaForm(request.POST, instance=plantilla)
+        if form.is_valid():
+            form.save()
+            return redirect('registro:gestionar_plantillas')
+    else:
+        # Poblamos el formulario con los datos actuales de la plantilla
+        form = PlantillaForm(instance=plantilla)
+        
+    return render(request, 'registro/editar_plantilla.html', {
+        'form': form, 
+        'plantilla': plantilla
+    })
+
+
+@login_required
+@require_POST
+def actualizar_parametro(request):
+    try:
+        data = json.loads(request.body)
+        parametro_id = data.get('parametro_id')
+        nuevo_estado = data.get('nuevo_estado')
+        
+        # 1. Actualizamos el parámetro
+        parametro = get_object_or_404(Parametro, id=parametro_id)
+        parametro.estado = nuevo_estado
+        parametro.save(update_fields=['estado'])
+        
+        # 2. Obtenemos el registro
+        registro = parametro.registro
+        
+        # --- NUEVA LÓGICA DE AUTOMATIZACIÓN ---
+        total_parametros = registro.parametros.count()
+        parametros_listos = registro.parametros.filter(estado="listo").count()
+        
+        if total_parametros > 0:
+            if total_parametros == parametros_listos:
+                # Si todos están listos, el registro pasa a listo
+                registro.estado = "pendiente_revision"
+                registro.save(update_fields=['estado'])
+            elif registro.estado == "pendiente_revision" and parametros_listos < total_parametros:
+                # Si el registro estaba listo, pero se devolvió un parámetro a otro estado
+                registro.estado = "en_proceso"
+                registro.save(update_fields=['estado'])
+        # --------------------------------------
+        
+        return JsonResponse({
+            'status': 'success',
+            'nuevo_porcentaje': registro.porcentaje_avance,
+            'nuevo_estado_registro': registro.estado,
+            'texto_registro': str(registro)
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+@login_required 
+def editar_registro(request, registro_id):
+    # Obtenemos el registro o devolvemos 404 si no existe
+    registro = get_object_or_404(Registro, id=registro_id)
+    
+    if request.method == 'POST':
+        # Le pasamos la 'instance' para que actualice y no cree uno nuevo
+        form = RegistroUpdateForm(request.POST, instance=registro)
+        if form.is_valid():
+            form.save()
+            return redirect('registro:tablero_registros')
+    else:
+        # Poblamos el formulario con los datos actuales
+        form = RegistroUpdateForm(instance=registro)
+        
+    return render(request, 'registro/editar_registro.html', {
+        'form': form, 
+        'registro': registro
+    })    
+
+@login_required
+def gestionar_plantillas(request):
+    if request.method == 'POST':
+        form = PlantillaForm(request.POST)
+        if form.is_valid():
+            form.save()
+            # Cambia 'registro' por tu app_name si es distinto
+            return redirect('registro:gestionar_plantillas') 
+    else:
+        form = PlantillaForm()
+        
+    plantillas = Plantilla.objects.all().order_by('orden')
+    return render(request, 'registro/gestionar_plantillas.html', {'form': form, 'plantillas': plantillas})
+
+@login_required
+def crear_registro(request):
+    if request.method == 'POST':
+        form = RegistroForm(request.POST)
+        if form.is_valid():
+            form.save() # Aquí se dispara tu señal post_save automáticamente
+            return redirect('registro:tablero_registros')
+    else:
+        form = RegistroForm()
+        
+    # Traemos las plantillas activas para mostrarlas como previsualización
+    plantillas_activas = Plantilla.objects.filter(is_active=True).order_by('orden')
+    
+    return render(request, 'registro/crear_registro.html', {
+        'form': form, 
+        'plantillas_activas': plantillas_activas
+    })
+    
+    
+@login_required
+@require_POST
+def sincronizar_parametros(request, registro_id):
+    registro = get_object_or_404(Registro, id=registro_id)
+    plantillas_activas = Plantilla.objects.filter(is_active=True)
+    
+    # Obtenemos los IDs de las plantillas que el registro YA tiene
+    plantillas_existentes = registro.parametros.values_list('plantilla_id', flat=True)
+    
+    # Filtramos las plantillas activas excluyendo las que ya existen
+    plantillas_faltantes = plantillas_activas.exclude(id__in=plantillas_existentes)
+    
+    if plantillas_faltantes.exists():
+        # Creamos solo los parámetros que faltan
+        parametros_nuevos = [
+            Parametro(registro=registro, plantilla=plantilla, estado="sin_iniciar")
+            for plantilla in plantillas_faltantes
+        ]
+        Parametro.objects.bulk_create(parametros_nuevos)
+        
+    # Recargamos el tablero para mostrar los nuevos selects
+    return redirect('registro:tablero_registros')

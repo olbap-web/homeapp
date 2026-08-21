@@ -19,19 +19,25 @@
     
     <!-- Cuerpo del tablero -->
     <div class="row">
-        {% for registro in registros %}
+       {% for registro in registros %}
         <div class="col-12 mb-4">
             <div class="card shadow-sm">
-                <!-- Cabecera de la tarjeta con el avance -->
-                <!-- Cabecera de la tarjeta con el avance y botón de sincronizar -->
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0 fw-bold" id="titulo-registro-{{ registro.id }}" >{{ registro }}</h6>
+                
+                <!-- CABECERA CLICKEABLE (Activa el collapse) -->
+                <div class="card-header d-flex justify-content-between align-items-center" 
+                     style="cursor: pointer;" 
+                     data-bs-toggle="collapse" 
+                     data-bs-target="#collapse-{{ registro.id }}" 
+                     aria-expanded="false">
                     
-                    <div class="d-flex align-items-center">
+                    <h5 class="mb-0 fw-bold" id="titulo-registro-{{ registro.id }}">{{ registro }}</h5>
+                    
+                    <!-- event.stopPropagation() evita que hacer clic en un botón abra/cierre la tarjeta -->
+                    <div class="d-flex align-items-center" onclick="event.stopPropagation();">
                         <a href="{% url 'registro:editar_registro' registro.id %}" class="btn btn-sm btn-outline-primary me-2" title="Editar Registro">
                             Editar
                         </a>
-                        <!-- Botón para sincronizar parámetros faltantes -->
+                        
                         <form action="{% url 'registro:sincronizar_parametros' registro.id %}" method="POST" class="m-0 me-3">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-outline-primary" title="Agregar parámetros faltantes según nuevas plantillas">
@@ -46,26 +52,30 @@
                     </div>
                 </div>
                 
-                <!-- Cuerpo con los parámetros en grilla -->
-                <div class="card-body">
-                    <div class="row g-3">
-                        {% for parametro in registro.parametros.all %}
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small text-muted mb-1">{{ parametro.plantilla.nombre }}</label>
-                            
-                            <!-- El select contiene data attributes para identificar qué estamos actualizando -->
-                            <select class="form-select form-select-sm selector-estado fw-bold" 
-                                    data-parametro-id="{{ parametro.id }}" 
-                                    data-registro-id="{{ registro.id }}">
-                                <option value="sin_iniciar" {% if parametro.estado == 'sin_iniciar' %}selected{% endif %}>Sin Iniciar</option>
-                                <option value="en_proceso" {% if parametro.estado == 'en_proceso' %}selected{% endif %}>En Proceso</option>
-                                <option value="listo" {% if parametro.estado == 'listo' %}selected{% endif %}>Listo</option>
-                                <option value="pendiente" {% if parametro.estado == 'pendiente' %}selected{% endif %}>Pendiente</option>
-                            </select>
+                <!-- CUERPO DE LA TARJETA DENTRO DE UN COLLAPSE -->
+                <!-- Agregamos la clase "collapse" y el ID que coincida con el data-bs-target de arriba -->
+                <div id="collapse-{{ registro.id }}" class="collapse">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            {% for parametro in registro.parametros.all %}
+                            <div class="col-md-3 col-sm-6">
+                                <label class="form-label small text-muted mb-1">{{ parametro.plantilla.nombre }}</label>
+                                
+                                <select class="form-select form-select-sm selector-estado fw-bold" 
+                                        data-parametro-id="{{ parametro.id }}" 
+                                        data-registro-id="{{ registro.id }}">
+                                    <option value="sin_iniciar" {% if parametro.estado == 'sin_iniciar' %}selected{% endif %}>Sin Iniciar</option>
+                                    <option value="en_proceso" {% if parametro.estado == 'en_proceso' %}selected{% endif %}>En Proceso</option>
+                                    <option value="listo" {% if parametro.estado == 'listo' %}selected{% endif %}>Listo</option>
+                                    <option value="pendiente" {% if parametro.estado == 'pendiente' %}selected{% endif %}>Pendiente</option>
+                                </select>
+                            </div>
+                            {% endfor %}
                         </div>
-                        {% endfor %}
                     </div>
                 </div>
+                <!-- FIN DEL COLLAPSE -->
+                
             </div>
         </div>
         {% empty %}

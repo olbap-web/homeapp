@@ -33,7 +33,20 @@
                     <h5 class="mb-0 fw-bold" id="titulo-registro-{{ registro.id }}">{{ registro }}</h5>
                     
                     <!-- event.stopPropagation() evita que hacer clic en un botón abra/cierre la tarjeta -->
-                    <div class="d-flex align-items-center" onclick="event.stopPropagation();">
+                    <div class=" d-flex align-items-center" onclick="event.stopPropagation();">
+                        <!-- Porcentaje -->
+                        <span class="badge bg-primary fs-6" id="avance-{{ registro.id }}">
+                            {{ registro.porcentaje_avance }}%
+                        </span>
+                    </div>
+                </div>
+                
+                
+                <!-- CUERPO DE LA TARJETA DENTRO DE UN COLLAPSE -->
+                <!-- Agregamos la clase "collapse" y el ID que coincida con el data-bs-target de arriba -->
+                <div id="collapse-{{ registro.id }}" class="collapse">
+
+                    <div class="card-body d-flex align-items-center" onclick="event.stopPropagation();">
                         <a href="{% url 'registro:editar_registro' registro.id %}" class="btn btn-sm btn-outline-primary me-2" title="Editar Registro">
                             Editar
                         </a>
@@ -45,16 +58,8 @@
                             </button>
                         </form>
                         
-                        <!-- Porcentaje -->
-                        <span class="badge bg-primary fs-6" id="avance-{{ registro.id }}">
-                            {{ registro.porcentaje_avance }}%
-                        </span>
+                        
                     </div>
-                </div>
-                
-                <!-- CUERPO DE LA TARJETA DENTRO DE UN COLLAPSE -->
-                <!-- Agregamos la clase "collapse" y el ID que coincida con el data-bs-target de arriba -->
-                <div id="collapse-{{ registro.id }}" class="collapse">
                     <div class="card-body">
                         <div class="row g-3">
                             {% for parametro in registro.parametros.all %}

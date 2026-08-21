@@ -56,16 +56,27 @@ def actualizar_parametro(request):
         
         # --- NUEVA LÓGICA DE AUTOMATIZACIÓN ---
         total_parametros = registro.parametros.count()
+        
+        # Contamos específicamente los estados clave
+        parametros_sin_iniciar = registro.parametros.filter(estado="sin_iniciar").count()
         parametros_listos = registro.parametros.filter(estado="listo").count()
         
         if total_parametros > 0:
-            if total_parametros == parametros_listos:
-                # Si todos están listos, el registro pasa a listo
-                registro.estado = "pendiente_revision"
-                registro.save(update_fields=['estado'])
-            elif registro.estado == "pendiente_revision" and parametros_listos < total_parametros:
-                # Si el registro estaba listo, pero se devolvió un parámetro a otro estado
-                registro.estado = "en_proceso"
+            # Escenario 1: Todos los parámetros están intactos
+            if parametros_sin_iniciar == total_parametros:
+                nuevo_estado_global = "sin_iniciar"
+                
+            # Escenario 2: Todos los parámetros están terminados
+            elif parametros_listos == total_parametros:
+                nuevo_estado_global = "pendiente_revision"
+                
+            # Escenario 3: Cualquier otra mezcla (algunos listos, uno pendiente, otro en proceso...)
+            else:
+                nuevo_estado_global = "en_proceso"
+                
+            # Solo hacemos la consulta UPDATE a la base de datos si el estado debe cambiar
+            if registro.estado != nuevo_estado_global:
+                registro.estado = nuevo_estado_global
                 registro.save(update_fields=['estado'])
         # --------------------------------------
         
@@ -77,7 +88,6 @@ def actualizar_parametro(request):
         })
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
-
 @login_required 
 def editar_registro(request, registro_id):
     # Obtenemos el registro o devolvemos 404 si no existe

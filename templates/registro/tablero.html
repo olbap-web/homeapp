@@ -5,12 +5,18 @@
     
     <!-- NUEVO: Cabecera con título y botones de navegación -->
     <!-- Cabecera con título, filtro y botones de navegación -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- Cabecera con título, filtro y botones de navegación -->
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center mb-4 gap-3">
         <h2 class="mb-0">Tablero de Control</h2>
         
-        <div class="d-flex align-items-center">
-            <!-- NUEVO: Filtro por Línea -->
-            <form method="GET" class="m-0 me-3">
+        <!-- Contenedor de controles: apilado en móvil, en fila en tablets/escritorio -->
+        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2">
+            
+            <!-- FORMULARIO UNIFICADO RESPONSIVO -->
+            <form method="GET" class="d-flex flex-column flex-sm-row m-0 gap-2">
+                <input type="text" name="buscar_codigo" value="{{ buscar_codigo }}" 
+                       class="form-control border-primary" placeholder="Buscar código...">
+                       
                 <select name="linea_id" class="form-select border-primary text-primary fw-bold" onchange="this.form.submit()">
                     <option value="">Todas las Líneas</option>
                     {% for linea in lineas %}
@@ -19,19 +25,23 @@
                         </option>
                     {% endfor %}
                 </select>
+                
+                <button type="submit" class="btn btn-primary">Buscar</button>
             </form>
 
-            <a href="{% url 'registro:crear_registro' %}" class="btn btn-success me-2">Nuevo Registro</a>
-            
-            <!-- Agregué un dropdown simple por si quieres agrupar las configuraciones -->
-            <div class="dropdown">
-                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    Configuraciones
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="{% url 'registro:gestionar_lineas' %}">Gestionar Líneas</a></li>
-                    <li><a class="dropdown-item" href="{% url 'registro:gestionar_plantillas' %}">Gestionar Plantillas</a></li>
-                </ul>
+            <!-- Botones de Acción (agrupados para que se vean bien en móvil) -->
+            <div class="d-flex gap-2">
+                <a href="{% url 'registro:crear_registro' %}" class="btn btn-success flex-grow-1 text-center">Nuevo Registro</a>
+                
+                <div class="dropdown flex-grow-1">
+                    <button class="btn btn-outline-primary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Configuraciones
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end w-100">
+                        <li><a class="dropdown-item" href="{% url 'registro:gestionar_lineas' %}">Gestionar Líneas</a></li>
+                        <li><a class="dropdown-item" href="{% url 'registro:gestionar_plantillas' %}">Gestionar Plantillas</a></li>
+                    </ul>
+                </div>
             </div>
         </div>
     </div>

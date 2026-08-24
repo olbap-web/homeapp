@@ -3,46 +3,77 @@
 {% block content %}
 <div class="container-fluid mt-4">
     
-    <!-- NUEVO: Cabecera con título y botones de navegación -->
-    <!-- Cabecera con título, filtro y botones de navegación -->
-    <!-- Cabecera con título, filtro y botones de navegación -->
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center mb-4 gap-3">
-        <h2 class="mb-0">Tablero de Control</h2>
+    <!-- NIVEL 1: CABECERA Y ACCIONES PRINCIPALES -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
+        <h2 class="mb-0 fw-bold">Tablero de Control</h2>
         
-        <!-- Contenedor de controles: apilado en móvil, en fila en tablets/escritorio -->
-        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2">
+        <!-- Botones de Acción -->
+        <div class="d-flex gap-2">
+            <a href="{% url 'registro:crear_registro' %}" class="btn btn-success shadow-sm">
+                Nuevo Registro
+            </a>
             
-            <!-- FORMULARIO UNIFICADO RESPONSIVO -->
-            <form method="GET" class="d-flex flex-column flex-sm-row m-0 gap-2">
-                <input type="text" name="buscar_codigo" value="{{ buscar_codigo }}" 
-                       class="form-control border-primary" placeholder="Buscar código...">
-                       
-                <select name="linea_id" class="form-select border-primary text-primary fw-bold" onchange="this.form.submit()">
-                    <option value="">Todas las Líneas</option>
-                    {% for linea in lineas %}
-                        <option value="{{ linea.id }}" {% if linea_seleccionada == linea.id %}selected{% endif %}>
-                            Línea {{ linea.nombre }}
-                        </option>
-                    {% endfor %}
-                </select>
-                
-                <button type="submit" class="btn btn-primary">Buscar</button>
-            </form>
-
-            <!-- Botones de Acción (agrupados para que se vean bien en móvil) -->
-            <div class="d-flex gap-2">
-                <a href="{% url 'registro:crear_registro' %}" class="btn btn-success flex-grow-1 text-center">Nuevo Registro</a>
-                
-                <div class="dropdown flex-grow-1">
-                    <button class="btn btn-outline-primary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        Configuraciones
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end w-100">
-                        <li><a class="dropdown-item" href="{% url 'registro:gestionar_lineas' %}">Gestionar Líneas</a></li>
-                        <li><a class="dropdown-item" href="{% url 'registro:gestionar_plantillas' %}">Gestionar Plantillas</a></li>
-                    </ul>
-                </div>
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Configuraciones
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{% url 'registro:gestionar_lineas' %}">Gestionar Líneas</a></li>
+                    <li><a class="dropdown-item" href="{% url 'registro:gestionar_plantillas' %}">Gestionar Plantillas</a></li>
+                </ul>
             </div>
+        </div>
+    </div>
+
+    <!-- NIVEL 2: BARRA DE BÚSQUEDA Y FILTROS -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body p-3">
+            <!-- Usamos el sistema de Grid (row/col) para que se adapte perfecto -->
+            <form method="GET" class="row g-2 align-items-center m-0">
+                
+                <!-- Buscador de texto -->
+                <div class="col-12 col-md-4 col-lg-3">
+                    <input type="text" name="buscar_codigo" value="{{ buscar_codigo }}" 
+                           class="form-control border-primary" placeholder="Buscar código...">
+                </div>
+                
+                <!-- Filtro por Línea -->
+                <div class="col-12 col-md-4 col-lg-3">
+                    <select name="linea_id" class="form-select border-primary text-primary fw-bold" onchange="this.form.submit()">
+                        <option value="">Todas las Líneas</option>
+                        {% for linea in lineas %}
+                            <option value="{{ linea.id }}" {% if linea_seleccionada == linea.id %}selected{% endif %}>
+                                Línea {{ linea.nombre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filtro por Estado -->
+                <div class="col-12 col-md-4 col-lg-3">
+                    <select name="estado" class="form-select border-primary text-primary fw-bold" onchange="this.form.submit()">
+                        <option value="">Todos los Estados</option>
+                        {% for valor, etiqueta in estados %}
+                            <option value="{{ valor }}" {% if estado_seleccionado == valor %}selected{% endif %}>
+                                {{ etiqueta }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Botones de Búsqueda y Limpieza -->
+                <div class="col-12 col-lg-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">Buscar</button>
+                    
+                    <!-- Solo mostramos el botón de limpiar si hay algún filtro activo -->
+                    {% if buscar_codigo or linea_seleccionada or estado_seleccionado %}
+                        <a href="{% url 'registro:tablero_registros' %}" class="btn btn-outline-secondary" title="Limpiar filtros">
+                            Limpiar
+                        </a>
+                    {% endif %}
+                </div>
+                
+            </form>
         </div>
     </div>
     

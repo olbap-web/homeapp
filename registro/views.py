@@ -11,53 +11,34 @@ from django.contrib.auth.decorators import login_required
 from .models import Registro, Parametro, Plantilla, Linea 
 from .forms import PlantillaForm, RegistroForm, RegistroUpdateForm, LineaForm
 
-# @login_required
-# def tablero_registros(request):
-#     # Capturamos el parámetro de la URL si existe
-#     linea_id = request.GET.get('linea_id')
-    
-#     # Consulta base
-#     registros = Registro.objects.prefetch_related('parametros__plantilla').all()
-    
-#     # Aplicamos el filtro si el usuario seleccionó una línea
-#     if linea_id and linea_id.isdigit():
-#         registros = registros.filter(linea_id=linea_id)
-        
-#     # Traemos las líneas activas para poblar el menú desplegable del filtro
-#     lineas_activas = Linea.objects.filter(is_active=True).order_by('nombre')
-    
-#     return render(request, 'registro/tablero.html', {
-#         'registros': registros,
-#         'lineas': lineas_activas,
-#         # Convertimos a entero para comparar en el template y mantener seleccionado el filtro actual
-#         'linea_seleccionada': int(linea_id) if linea_id and linea_id.isdigit() else None
-#     })
-    
 @login_required
 def tablero_registros(request):
     linea_id = request.GET.get('linea_id')
-    buscar_codigo = request.GET.get('buscar_codigo', '') # Capturamos lo que el usuario escribió
+    buscar_codigo = request.GET.get('buscar_codigo', '')
+    estado_filtro = request.GET.get('estado', '') # NUEVO: Capturamos el estado
     
     # Consulta base
     registros = Registro.objects.prefetch_related('parametros__plantilla').all()
     
-    # 1. Aplicamos el filtro por código si existe
+    # Aplicamos filtros
     if buscar_codigo:
-        # icontains busca coincidencias parciales ignorando mayúsculas/minúsculas
         registros = registros.filter(codigo__icontains=buscar_codigo)
         
-    # 2. Aplicamos el filtro si el usuario seleccionó una línea
     if linea_id and linea_id.isdigit():
         registros = registros.filter(linea_id=linea_id)
         
-    # Traemos las líneas activas para poblar el menú desplegable del filtro
+    if estado_filtro: # NUEVO: Filtramos por estado
+        registros = registros.filter(estado=estado_filtro)
+        
     lineas_activas = Linea.objects.filter(is_active=True).order_by('nombre')
     
     return render(request, 'registro/tablero.html', {
         'registros': registros,
         'lineas': lineas_activas,
         'linea_seleccionada': int(linea_id) if linea_id and linea_id.isdigit() else None,
-        'buscar_codigo': buscar_codigo, # Lo enviamos al template
+        'buscar_codigo': buscar_codigo,
+        'estados': Registro.ESTADO_GLOBAL, # NUEVO: Enviamos las opciones de estado al HTML
+        'estado_seleccionado': estado_filtro, # NUEVO: Para mantener seleccionado el actual
     })
  
 # --- NUEVO CRUD DE LÍNEAS ---

@@ -79,6 +79,7 @@ class Parametro(models.Model):
     
     class Meta:
         db_table = "reg_registro_parametro"
+        ordering=["plantilla__orden"]
 
 
 @receiver(post_save, sender=Registro)

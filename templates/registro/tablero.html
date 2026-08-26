@@ -122,6 +122,9 @@
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
+                            <p>{{registro.observacion }}</p>
+                        </div>
+                        <div class="row g-3">
                             {% for parametro in registro.parametros.all %}
                             <div class="col-md-3 col-sm-6">
                                 <label class="form-label small text-muted mb-1">{{ parametro.plantilla.nombre }}</label>

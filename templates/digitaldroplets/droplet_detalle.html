@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle del Servidor | {{ droplet.name }}{% endblock %}
+
+{% block content %}
+<!-- Botón Volver -->
+<div class="mb-3">
+    <a href="{% url 'digital:lista_droplets' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver a mis Droplets
+    </a>
+</div>
+
+<!-- Cabecera de Información -->
+<div class="mb-4 border-bottom pb-3 d-flex justify-content-between align-items-center">
+    <div>
+        <h2 class="m-0" style="color: var(--bs-heading-color);">{{ droplet.name }}</h2>
+        <p class="text-muted m-0 mt-2">
+            <i class="bi bi-geo-alt"></i> Región: <strong>{{ droplet.region.name }}</strong> | 
+            <i class="bi bi-memory"></i> Memoria: <strong>{{ droplet.memory }} MB</strong> | 
+            <i class="bi bi-cpu"></i> vCPUs: <strong>{{ droplet.vcpus }}</strong> | 
+            <i class="bi bi-hdd"></i> Disco Base: <strong>{{ droplet.disk }} GB</strong>
+        </p>
+        <p class="text-muted m-0 mt-1 small">
+            <i class="bi bi-device-hdd"></i> Volúmenes Block Storage adjuntos: 
+            <strong>{% if droplet.volume_ids %}{{ droplet.volume_ids|length }}{% else %}0{% endif %}</strong>
+        </p>
+    </div>
+    <div>
+        {% if droplet.status == 'active' %}
+            <span class="text-success fw-bold fs-5"><i class="bi bi-check-circle-fill"></i> Activo</span>
+        {% else %}
+            <span class="text-danger fw-bold fs-5"><i class="bi bi-x-circle-fill"></i> Apagado</span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Acciones del Servidor -->
+<div class="row g-4 mt-2">
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm transition" style="background: transparent;">
+            <div class="card-body">
+                <h5 class="card-title border-bottom pb-2"><i class="bi bi-camera"></i> Crear Snapshot Base</h5>
+                <p class="card-text text-muted small mt-3">Genera una copia exacta de este servidor. Ideal para usarlo como plantilla para futuros servidores.</p>
+                
+                <form action="{% url 'digital:crear_snapshot' droplet.id %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="droplet_name" value="{{ droplet.name }}">
+                    <button type="submit" class="btn btn-outline-primary w-100" onclick="return confirm('¿Iniciar la creación del snapshot para {{ droplet.name }}?');">
+                        <i class="bi bi-camera"></i> Solicitar Snapshot
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm transition" style="background: transparent; border-color: #dc3545;">
+            <div class="card-body">
+                <h5 class="card-title border-bottom pb-2 text-danger"><i class="bi bi-trash"></i> Eliminar Servidor</h5>
+                <p class="card-text text-muted small mt-3">Destruye permanentemente este Droplet. Dejarás de pagar por él de inmediato. Los snapshots que hayas creado no se borrarán.</p>
+                
+                <form action="{% url 'digital:eliminar_servidor' droplet.id %}" method="POST">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('ATENCIÓN: ¿Estás ABSOLUTAMENTE SEGURO de querer destruir este servidor? Esta acción no se puede deshacer.');">
+                        <i class="bi bi-exclamation-triangle"></i> Destruir Droplet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

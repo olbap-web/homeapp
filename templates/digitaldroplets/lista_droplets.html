@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Droplets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+    <h2 class="m-0" style="color: var(--bs-heading-color);">Infraestructura en DigitalOcean</h2>
+    <!-- Puedes agregar aquí un botón para "Crear Nuevo Servidor" si lo deseas -->
+    <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#crearDropletModal">
+        <i class="bi bi-plus-circle"></i> Crear Nuevo Servidor
+    </button>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Estado</th>
+                <th>Memoria (MB)</th>
+                <th>vCPUs</th>
+                <th>IP Pública</th>
+                <th class="text-center">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for droplet in droplets %}
+            <tr>
+                <td class="fw-semibold">
+                    <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="text-decoration-none">
+                        {{ droplet.name }}
+                    </a>
+                </td>
+                <td>
+                    {% if droplet.status == 'active' %}
+                        <span class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Activo</span>
+                    {% else %}
+                        <span class="text-danger fw-bold"><i class="bi bi-x-circle-fill"></i> Apagado</span>
+                    {% endif %}
+                </td>
+                <td>{{ droplet.memory }}</td>
+                <td>{{ droplet.vcpus }}</td>
+                <td>
+                    {% for network in droplet.networks.v4 %}
+                        {% if network.type == 'public' %}
+                            {{ network.ip_address }}
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                <td class="text-center">
+                    <!-- Botón nuevo para ir a la vista de administrar (Upgrade/Disco) -->
+                    <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-gear"></i> Administrar
+                    </a>
+
+                    <!-- Botón de snapshot con el namespace "digital:" -->
+                    <form action="{% url 'digital:crear_snapshot' droplet.id %}" method="POST" class="d-inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="droplet_name" value="{{ droplet.name }}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm" onclick="return confirm('¿Estás seguro de crear un snapshot para {{ droplet.name }}?');">
+                            <i class="bi bi-camera"></i> Snapshot
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No se encontraron droplets en tu cuenta.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal para Crear Servidor -->
+<div class="modal fade" id="crearDropletModal" tabindex="-1" aria-labelledby="crearDropletModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content" style="background-color: var(--bs-body-bg); color: var(--bs-body-color); border-color: var(--bs-border-color);">
+      
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title" id="crearDropletModalLabel"><i class="bi bi-server"></i> Crear Instancia desde Snapshot</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <form action="{% url 'digital:crear_servidor' %}" method="POST">
+        {% csrf_token %}
+        <div class="modal-body">
+            <p class="small text-muted mb-4">Ingresa el nombre de tu nuevo droplet y el ID del snapshot que usarás como imagen base.</p>
+            
+            <div class="mb-3">
+                <label for="nombre" class="form-label fw-bold small">Nombre del Servidor</label>
+                <input type="text" class="form-control" id="nombre" name="nombre" placeholder="ej. worker-backend-01" required>
+            </div>
+            
+            <div class="mb-3">
+                <label for="snapshot_id" class="form-label fw-bold small">Snapshot Base (Plantilla)</label>
+                <select class="form-select" id="snapshot_id" name="snapshot_id" required>
+                    <option value="">Selecciona un snapshot...</option>
+                    {% for snap in snapshots %}
+                        <!-- El 'value' envía el ID a la vista, pero el usuario ve el nombre bonito -->
+                        <option value="{{ snap.id }}">
+                            {{ snap.name }} (Tamaño min. disco: {{ snap.min_disk_size }}GB)
+                        </option>
+                    {% empty %}
+                        <option value="" disabled>No tienes snapshots disponibles</option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">El nuevo servidor nacerá como un clon exacto de este snapshot.</div>
+            </div>
+        </div>
+        
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-outline-primary"><i class="bi bi-rocket"></i> Crear Droplet</button>
+        </div>
+      </form>
+      
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="{% static 'core/favicon.ico' %}" sizes="any">
-  <title>{% block title %}{% endblock %} | CGFP</title>
+  <title>{% block title %}{{request.active_session.app.name}}{% endblock %} | CGFP</title>
 
   {# --- Tema --- #}
   <script>

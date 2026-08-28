@@ -7,7 +7,6 @@
 
   <link rel="icon" href="{% static 'core/favicon.ico' %}" sizes="any">
 
-
   <title>{% block title %}{% endblock %} | CGFP</title>
 
   {# --- Tema: aplicar antes de cargar el CSS para evitar FOUC --- #}
@@ -22,9 +21,7 @@
       };
       const applyTheme = (theme) => {
         if (theme === 'auto') {
-          // const prefersDark = window.matchMedia('(prefers-color-scheme: light)').matches;
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
           document.documentElement.setAttribute('data-bs-theme', prefersDark ? 'dark' : 'light');
         } else {
           document.documentElement.setAttribute('data-bs-theme', theme);
@@ -45,6 +42,41 @@
   <link href="{% static "core/bootstrap-5.3.8-dist/css/bootstrap.min.css" %}" rel="stylesheet">
 
   <style>
+    /* ---------------------------------------------------
+       1. DISEÑO DE FONDO PROFESIONAL Y MINIMALISTA
+       --------------------------------------------------- */
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      display: flex; 
+      flex-direction: column; 
+    }
+    
+    body { 
+      min-height: 100vh; 
+      background-color: var(--bs-body-bg);
+      
+      /* Ajuste de visibilidad: puntos ligeramente más grandes y con mayor contraste */
+      background-image: 
+        radial-gradient(rgba(var(--bs-body-color-rgb), 0.09) 1.5px, transparent 1.5px),
+        linear-gradient(to bottom, rgba(var(--bs-primary-rgb), 0.08) 0%, transparent 400px);
+      background-size: 24px 24px, 100% 100%;
+      background-attachment: fixed;
+    }
+
+    /* ---------------------------------------------------
+       2. ELEMENTOS ESTRUCTURALES Y LAYOUT
+       --------------------------------------------------- */
+    main { flex: 1 0 auto; }
+    footer { flex-shrink: 0; }
+
+    /* Para que el nav destaque sutilmente sobre el fondo texturizado */
+    .navbar {
+      background-color: rgba(var(--bs-body-bg-rgb), 0.8) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
     /* Dropdown perfil: botón como enlace */
     .btn-navlink {
       --bs-btn-padding-y: .5rem;
@@ -59,82 +91,71 @@
       --bs-btn-active-bg: var(--bs-tertiary-bg);
     }
 
-    /* Layout: footer al final siempre */
-    html, body { height: 100%; margin: 0; display: flex; flex-direction: column; }
-    body { min-height: 100vh; }
-    main { flex: 1 0 auto; }
-    footer { flex-shrink: 0; }
-
-    /* Ajustes suaves para modo oscuro (opcional) */
+    /* ---------------------------------------------------
+       3. AJUSTES MODO OSCURO (Tablas y Cards)
+       --------------------------------------------------- */
     @media (prefers-color-scheme: dark) {
       [data-bs-theme="dark"] .navbar { border-bottom-color: rgba(255,255,255,.08); }
       [data-bs-theme="dark"] footer { border-top-color: rgba(255,255,255,.08); }
     }
 
-    /* Contraste de tablas en modo oscuro (global) */
     [data-bs-theme="dark"] .table {
-      --bs-table-color: var(--bs-body-color);            /* texto principal */
-      --bs-table-bg: var(--bs-body-bg);                  /* fondo acorde al body */
-      --bs-table-border-color: rgba(255,255,255,.15);    /* bordes más visibles */
-      --bs-table-striped-bg: rgba(255,255,255,.05);      /* zebra más marcada */
+      --bs-table-color: var(--bs-body-color);
+      --bs-table-bg: var(--bs-body-bg);
+      --bs-table-border-color: rgba(255,255,255,.15);
+      --bs-table-striped-bg: rgba(255,255,255,.05);
       --bs-table-striped-color: var(--bs-table-color);
-      --bs-table-hover-bg: rgba(255,255,255,.08);        /* hover legible */
+      --bs-table-hover-bg: rgba(255,255,255,.08);
       --bs-table-hover-color: var(--bs-table-color);
     }
 
-    /* Cabeceras un poquito más intensas en dark */
     [data-bs-theme="dark"] .table thead th {
       color: var(--bs-emphasis-color);
       border-bottom-color: rgba(255,255,255,.25);
     }
 
-    /* Opcional: cards/listas que contienen tablas */
     [data-bs-theme="dark"] .card {
       --bs-card-bg: var(--bs-body-bg);
       --bs-card-color: var(--bs-body-color);
       --bs-card-border-color: rgba(255,255,255,.12);
     }
 
-
-    /* ----------*/
-    /* Dock flotante de acciones */
-    .fab-dock{
+    /* ---------------------------------------------------
+       4. COMPONENTES FLOTANTES Y UTILIDADES
+       --------------------------------------------------- */
+    .fab-dock {
       position: fixed;
       right: 1rem;
       bottom: calc(1rem + env(safe-area-inset-bottom, 0));
-      z-index: 1030;              /* sobre cards/nav */
+      z-index: 1030;
       display: flex;
-      flex-direction: column;     /* vertical en móvil */
+      flex-direction: column;
       gap: .5rem;
       align-items: flex-end;
     }
-    .fab-dock .btn{
+    
+    .fab-dock .btn {
       border-radius: 999px;
       box-shadow: 0 10px 20px rgba(0,0,0,.15);
     }
-    .fab-dock .btn-icon{
-      padding: .7rem .9rem;       /* compacto en móvil */
+    
+    .fab-dock .btn-icon {
+      padding: .7rem .9rem;
     }
 
-    /* En pantallas medianas+: horizontal */
-    @media (min-width: 768px){
-      .fab-dock{
-        flex-direction: row;
-      }
-      .fab-dock .btn-icon{
-        padding: .7rem 1rem;
-      }
+    @media (min-width: 768px) {
+      .fab-dock { flex-direction: row; }
+      .fab-dock .btn-icon { padding: .7rem 1rem; }
     }
 
     .hover-shadow:hover {
       box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.1);
-      background-color: #fff;
+      /* background-color: #fff; <- Eliminado para que no rompa el dark mode en cards */
     }
+    
     .transition {
       transition: all 0.2s ease-in-out;
     }
-
-
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -146,7 +167,7 @@
     {% if messages %}
       <div class="mb-3">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags|default:'secondary' }} alert-dismissible fade show" role="alert">
+          <div class="alert alert-{{ message.tags|default:'secondary' }} alert-dismissible fade show shadow-sm" role="alert">
             {{ message }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
           </div>
@@ -160,15 +181,12 @@
   <footer class="border-top py-3 bg-body-tertiary mt-auto">
     <div class="container small d-flex justify-content-between">
       <span>© {% now "Y" %} Pablo Garrido Cid</span>
-      {% comment %} <span class="text-secondary">HomeApp</span> {% endcomment %}
     </div>
   </footer>
 
-<script src="{% static 'core/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js' %}"></script>
-
+  <script src="{% static 'core/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js' %}"></script>
 
   <script>
-    // Confirmación opcional de logout
     document.addEventListener("DOMContentLoaded", () => {
       const btn = document.getElementById("logoutBtn");
       if (btn) {
@@ -178,7 +196,6 @@
         });
       }
 
-      // Dropdown de tema
       const themeButtons = document.querySelectorAll('[data-theme-value]');
       const icon = document.getElementById('themeIcon');
       const label = document.getElementById('themeLabel');

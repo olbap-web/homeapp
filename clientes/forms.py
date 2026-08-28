@@ -1,9 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 import re
-
-from django.contrib.auth.forms import AuthenticationForm
 
 class LoginClienteForm(AuthenticationForm):
     def clean_username(self):
@@ -19,7 +17,7 @@ class RegistroClienteForm(UserCreationForm):
         max_length=12, 
         required=True, 
         label="RUT", 
-        help_text="Ejemplo: 12345678-9 (sin puntos y con guion)"
+        help_text="Ejemplo: 12345678-9"
     )
     first_name = forms.CharField(max_length=30, required=True, label="Nombre")
     last_name = forms.CharField(max_length=30, required=True, label="Apellido")
@@ -40,13 +38,37 @@ class RegistroClienteForm(UserCreationForm):
         # 1. Limpieza extrema
         rut_limpio = rut.replace('.', '').replace('-', '').replace(' ', '').upper()
         
-        # 2. Validar formato
-        import re
+        # 2. Validar formato básico
         if not re.match(r'^\d{7,8}[0-9K]$', rut_limpio):
-            raise forms.ValidationError("RUT inválido. Revisa los números y el dígito verificador.")
+            raise forms.ValidationError("El formato del RUT es inválido.")
             
-        # 3. NUEVO: Validar si ya existe en la base de datos
-        # Buscamos si hay algún usuario que ya tenga este RUT limpio
+        # 3. Validar matemáticamente el Dígito Verificador (Módulo 11)
+        cuerpo = rut_limpio[:-1]
+        dv_ingresado = rut_limpio[-1]
+        
+        suma = 0
+        multiplo = 2
+        
+        # Recorremos el cuerpo de atrás hacia adelante
+        for c in reversed(cuerpo):
+            suma += int(c) * multiplo
+            multiplo += 1
+            if multiplo == 8:
+                multiplo = 2
+                
+        dv_esperado = 11 - (suma % 11)
+        
+        if dv_esperado == 11:
+            dv_calculado = '0'
+        elif dv_esperado == 10:
+            dv_calculado = 'K'
+        else:
+            dv_calculado = str(dv_esperado)
+            
+        if dv_ingresado != dv_calculado:
+            raise forms.ValidationError("El RUT ingresado no es válido (Dígito verificador incorrecto).")
+            
+        # 4. Validar si ya existe en la base de datos
         if User.objects.filter(username=rut_limpio).exists():
             raise forms.ValidationError("Este RUT ya se encuentra registrado en nuestro sistema. Intenta iniciar sesión.")
             

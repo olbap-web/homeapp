@@ -20,8 +20,9 @@
           {% endif %}
 
           <div class="mb-3">
-            <label for="id_username" class="form-label">Usuario</label>
-            <input type="text" name="username" autofocus required class="form-control" id="id_username" placeholder="tu.usuario">
+            <label for="id_username" class="form-label">RUT</label>
+            <input type="text" name="username" autofocus required class="form-control" id="id_username" placeholder="12345678-9">
+            <div class="form-text small">Ingresa tu RUT sin puntos y con guion.</div>
           </div>
 
           <div class="mb-3">
@@ -32,11 +33,47 @@
           <button type="submit" class="btn btn-primary w-100">Ingresar</button>
         </form>
 
-        <p class="text-center small text-secondary mt-3 mb-0">
-          ¿Olvidaste tu contraseña?
-        </p>
+        <!-- Enlace de recuperar contraseña -->
+        <div class="text-center mt-3">
+          <p class="small text-secondary mb-0">
+            ¿Olvidaste tu contraseña?
+          </p>
+        </div>
+
+        <!-- Nueva sección de Registro -->
+        <div class="mt-4 pt-3 border-top text-center">
+          <p class="small text-secondary mb-2">¿No tienes una cuenta?</p>
+          <a href="{% url 'clientes:registro' %}" class="btn btn-outline-secondary w-100">
+            <i class="bi bi-person-plus"></i> Registrarse
+          </a>
+        </div>
+
       </div>
     </div>
   </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const rutInput = document.getElementById('id_username'); // El ID que Django le da al campo
+
+    rutInput.addEventListener('input', function(e) {
+        // 1. Obtener el valor actual y limpiar todo lo que no sea número o K
+        let valor = e.target.value.replace(/[^0-9kK]/g, '').toUpperCase();
+        
+        // 2. Formatear visualmente si tiene más de 1 carácter
+        if (valor.length > 1) {
+            let cuerpo = valor.slice(0, -1);
+            let dv = valor.slice(-1);
+            
+            // Agregar puntos al cuerpo
+            cuerpo = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            
+            // Unir con el guion
+            e.target.value = cuerpo + '-' + dv;
+        } else {
+            e.target.value = valor;
+        }
+    });
+});
+</script>
 {% endblock %}

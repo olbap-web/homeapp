@@ -5,22 +5,31 @@
   <div class="row align-items-center g-4">
     <div class="col-12 col-lg-6">
       <h1 class="display-5 fw-bold mb-3">Bienvenido(a)</h1>
-      {% comment %} <p class="lead text-secondary">
-        Ver perfil profesional
-      </p> {% endcomment %}
       <div class="d-flex gap-2 flex-wrap">
-        <a class="btn btn-outline-secondary btn-lg" href="{% url 'about' %}"><i class="bi bi-info-circle"></i> Ver perfil profesional</a>
+        <a class="btn btn-outline-secondary btn-lg" href="{% url 'about' %}">
+            <i class="bi bi-info-circle"></i> Ver perfil profesional
+        </a>
+        
+        <!-- Botón de Registro (Solo visible para invitados) -->
+        {% if not user.is_authenticated %}
+            <a class="btn btn-primary btn-lg" href="{% url 'clientes:registro' %}">
+                <i class="bi bi-person-plus"></i> Registrarse
+            </a>
+        {% endif %}
       </div>
     </div>
+    
     <div class="col-12 col-lg-6">
       <div class="card shadow-sm">
         <div class="card-body">
           <h5 class="card-title">Estado</h5>
-          <p class="card-text mb-0">
+          <p class="card-text mb-0 d-flex align-items-center justify-content-between">
             {% if user.is_authenticated %}
-              Sesión iniciada como <strong>{{ user.get_username }}</strong>.
+              <span>Sesión iniciada como <strong>{{ user.get_username }}</strong>.</span>
+              <!-- Opcional: Un botón rápido para ir al dashboard o cerrar sesión -->
             {% else %}
-              Estás navegando como <strong>invitado</strong>.
+              <span>Estás navegando como <strong>invitado</strong>.</span>
+              
             {% endif %}
           </p>
         </div>

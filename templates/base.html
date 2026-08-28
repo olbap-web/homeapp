@@ -4,35 +4,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
   <link rel="icon" href="{% static 'core/favicon.ico' %}" sizes="any">
-
-
   <title>{% block title %}{% endblock %} | CGFP</title>
 
-  {# --- Tema: aplicar antes de cargar el CSS para evitar FOUC --- #}
+  {# --- Tema --- #}
   <script>
     (function () {
-      const storageKey = 'theme'; // 'light' | 'dark' | 'auto'
+      const storageKey = 'theme';
       const getStoredTheme = () => localStorage.getItem(storageKey);
-      const getPreferredTheme = () => {
-        const stored = getStoredTheme();
-        if (stored) return stored;
-        return 'auto';
-      };
       const applyTheme = (theme) => {
         if (theme === 'auto') {
-          // const prefersDark = window.matchMedia('(prefers-color-scheme: light)').matches;
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
           document.documentElement.setAttribute('data-bs-theme', prefersDark ? 'dark' : 'light');
         } else {
           document.documentElement.setAttribute('data-bs-theme', theme);
         }
       };
-      applyTheme(getPreferredTheme());
+      applyTheme(getStoredTheme() || 'auto');
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if (getStoredTheme() === 'auto') applyTheme('auto');
+        if (!getStoredTheme() || getStoredTheme() === 'auto') applyTheme('auto');
       });
       window.__themeCtrl = {
         set: (theme) => { localStorage.setItem(storageKey, theme); applyTheme(theme); },
@@ -41,171 +31,175 @@
     })();
   </script>
 
-  <link href="{% static "core/bootstrap-icons.css" %}" rel="stylesheet">
-  <link href="{% static "core/bootstrap-5.3.8-dist/css/bootstrap.min.css" %}" rel="stylesheet">
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <link href="{% static 'core/bootstrap-icons.css' %}" rel="stylesheet">
+  <link href="{% static 'core/bootstrap-5.3.8-dist/css/bootstrap.min.css' %}" rel="stylesheet">
 
   <style>
-    /* Dropdown perfil: botón como enlace */
-    .btn-navlink {
-      --bs-btn-padding-y: .5rem;
-      --bs-btn-padding-x: .75rem;
-      --bs-btn-font-weight: 400;
-      --bs-btn-color: var(--bs-nav-link-color);
-      --bs-btn-bg: transparent;
-      --bs-btn-border-color: transparent;
-      --bs-btn-hover-color: var(--bs-nav-link-hover-color);
-      --bs-btn-hover-bg: var(--bs-tertiary-bg);
-      --bs-btn-active-color: var(--bs-nav-link-hover-color);
-      --bs-btn-active-bg: var(--bs-tertiary-bg);
+    /* --- PATRÓN DE FONDO (TECH/GRID) --- */
+    [data-bs-theme="light"] body {
+      /* Usamos un negro al 10% de opacidad para que los puntos destaquen suavemente */
+      background-image: radial-gradient(rgba(0, 0, 0, 0.1) 1px, transparent 0);
+      background-size: 20px 20px;
+      background-color: #f8f9fa;
     }
 
-    /* Layout: footer al final siempre */
-    html, body { height: 100%; margin: 0; display: flex; flex-direction: column; }
-    body { min-height: 100vh; }
-    main { flex: 1 0 auto; }
-    footer { flex-shrink: 0; }
-
-    /* Ajustes suaves para modo oscuro (opcional) */
-    @media (prefers-color-scheme: dark) {
-      [data-bs-theme="dark"] .navbar { border-bottom-color: rgba(255,255,255,.08); }
-      [data-bs-theme="dark"] footer { border-top-color: rgba(255,255,255,.08); }
+    [data-bs-theme="dark"] body {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0);
+      background-size: 20px 20px;
+      background-color: #121212;
     }
 
-    /* Contraste de tablas en modo oscuro (global) */
+    /* --- TIPOGRAFÍA --- */
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95em;
+    }
+
+    /* Transición suave para ocultar el sidebar en PC */
+    #sidebar-desktop {
+      transition: margin-left 0.3s ease-in-out;
+    }
+    .sidebar-hidden {
+      margin-left: -280px !important;
+    }
+
+    /* Tablas modo oscuro */
     [data-bs-theme="dark"] .table {
-      --bs-table-color: var(--bs-body-color);            /* texto principal */
-      --bs-table-bg: var(--bs-body-bg);                  /* fondo acorde al body */
-      --bs-table-border-color: rgba(255,255,255,.15);    /* bordes más visibles */
-      --bs-table-striped-bg: rgba(255,255,255,.05);      /* zebra más marcada */
+      --bs-table-color: var(--bs-body-color);
+      --bs-table-bg: var(--bs-body-bg);
+      --bs-table-border-color: rgba(255,255,255,.15);
+      --bs-table-striped-bg: rgba(255,255,255,.05);
       --bs-table-striped-color: var(--bs-table-color);
-      --bs-table-hover-bg: rgba(255,255,255,.08);        /* hover legible */
-      --bs-table-hover-color: var(--bs-table-color);
     }
-
-    /* Cabeceras un poquito más intensas en dark */
     [data-bs-theme="dark"] .table thead th {
       color: var(--bs-emphasis-color);
       border-bottom-color: rgba(255,255,255,.25);
     }
 
-    /* Opcional: cards/listas que contienen tablas */
-    [data-bs-theme="dark"] .card {
-      --bs-card-bg: var(--bs-body-bg);
-      --bs-card-color: var(--bs-body-color);
-      --bs-card-border-color: rgba(255,255,255,.12);
+    /* Regla para anular cualquier hover accidental en las tablas (evita distracciones visuales) */
+    .table tbody tr:hover {
+      background-color: inherit !important;
+      color: inherit !important;
     }
 
-
-    /* ----------*/
-    /* Dock flotante de acciones */
-    .fab-dock{
-      position: fixed;
-      right: 1rem;
-      bottom: calc(1rem + env(safe-area-inset-bottom, 0));
-      z-index: 1030;              /* sobre cards/nav */
-      display: flex;
-      flex-direction: column;     /* vertical en móvil */
-      gap: .5rem;
-      align-items: flex-end;
-    }
-    .fab-dock .btn{
-      border-radius: 999px;
-      box-shadow: 0 10px 20px rgba(0,0,0,.15);
-    }
-    .fab-dock .btn-icon{
-      padding: .7rem .9rem;       /* compacto en móvil */
-    }
-
-    /* En pantallas medianas+: horizontal */
-    @media (min-width: 768px){
-      .fab-dock{
-        flex-direction: row;
-      }
-      .fab-dock .btn-icon{
-        padding: .7rem 1rem;
-      }
-    }
-
-    .hover-shadow:hover {
-      box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.1);
-      background-color: #fff;
-    }
-    .transition {
-      transition: all 0.2s ease-in-out;
-    }
-
-
+    .btn-xs { padding: 0.25rem 0.4rem; font-size: 0.75rem; border-radius: 0.2rem; }
+    .border-bottom-subtle { border-bottom: 1px solid var(--bs-border-color-translucent); }
+    
+    
+    
   </style>
-
   {% block extra_head %}{% endblock %}
 </head>
-<body>
-  {% include "includes/nav.html" %}
 
-  <main class="container py-4">
-    {% if messages %}
-      <div class="mb-3">
-        {% for message in messages %}
-          <div class="alert alert-{{ message.tags|default:'secondary' }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-          </div>
-        {% endfor %}
+<body class="bg-body text-body d-flex flex-column min-vh-100">
+  
+  <!-- BARRA SUPERIOR (SOLO MÓVIL) -->
+  <nav class="d-md-none d-flex align-items-center justify-content-between p-3 text-bg-dark border-bottom border-secondary sticky-top">
+    <a class="text-decoration-none fw-semibold d-flex align-items-center gap-2 text-white" href="{% url 'dashboard' %}">
+      <i class="bi bi-rocket-takeoff fs-4"></i> CGFP
+    </a>
+    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMobile">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+  </nav>
+
+  <!-- CONTENEDOR PRINCIPAL FLEX -->
+  <div class="d-flex flex-grow-1 align-items-stretch">
+    
+    {% include "includes/nav.html" %}
+
+    <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
+      
+      <div class="d-none d-md-flex p-3 border-bottom bg-body-tertiary">
+        <button class="btn btn-outline-secondary btn-sm" id="toggleSidebar" title="Ocultar/Mostrar Menú">
+          <i class="bi bi-layout-sidebar"></i>
+        </button>
       </div>
-    {% endif %}
 
-    {% block content %}{% endblock %}
-  </main>
+      <main class="container-fluid container-xl py-4 flex-grow-1">
+        {% if messages %}
+          <div class="mb-3">
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'secondary' }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
 
-  <footer class="border-top py-3 bg-body-tertiary mt-auto">
-    <div class="container small d-flex justify-content-between">
-      <span>© {% now "Y" %} Pablo Garrido Cid</span>
-      {% comment %} <span class="text-secondary">HomeApp</span> {% endcomment %}
+        {% block content %}{% endblock %}
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="border-top py-3 bg-body-tertiary mt-auto">
+        <div class="container-fluid container-xl small d-flex justify-content-between">
+          <span class="text-muted">© {% now "Y" %} Pablo Garrido Cid</span>
+        </div>
+      </footer>
+
     </div>
-  </footer>
+    {% if request.user.is_authenticated %}
+    {% comment %} <div class="fab-container">
+      <input type="checkbox" id="fab-toggle" class="fab-checkbox">
+      
+      <label class="fab-button shadow" for="fab-toggle">
+        <i class="bi bi-grid-3x3-gap-fill fab-icon-open"></i>
+        <i class="bi bi-x-lg fab-icon-close"></i>
+      </label>
 
-<script src="{% static 'core/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js' %}"></script>
+      <div class="fab-menu">
+        <a href="{% url 'tareas:calendario' %}" class="fab-item shadow-sm text-primary">
+          <i class="bi bi-calendar-check fs-5"></i> Tareas
+        </a>
+        <a href="{% url 'gastos:list' %}" class="fab-item shadow-sm text-success">
+          <i class="bi bi-book fs-5"></i> Finanzas
+        </a>
+        <a href="{% url 'projects:dashboard' %}" class="fab-item shadow-sm text-warning">
+          <i class="bi bi-kanban fs-5"></i> Proyectos
+        </a>
+        <a href="{% url 'pbl_notes:note_list' %}" class="fab-item shadow-sm text-info">
+          <i class="bi bi-bookmark-check fs-5"></i> Notas
+        </a>
+      </div>
+    </div> {% endcomment %}
+    {% endif %}
+  </div>
 
-
+  <script src="{% static 'core/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js' %}"></script>
   <script>
-    // Confirmación opcional de logout
     document.addEventListener("DOMContentLoaded", () => {
+      // Ocultar/Mostrar Menú Lateral en Desktop
+      const toggleBtn = document.getElementById("toggleSidebar");
+      const sidebar = document.getElementById("sidebar-desktop");
+      if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener("click", () => {
+          sidebar.classList.toggle("sidebar-hidden");
+        });
+      }
+
+      // Prevención de logout
       const btn = document.getElementById("logoutBtn");
       if (btn) {
         btn.addEventListener("click", (e) => {
-          const ok = confirm("¿Seguro que deseas cerrar sesión?");
-          if (!ok) e.preventDefault();
+          if (!confirm("¿Seguro que deseas cerrar sesión?")) e.preventDefault();
         });
       }
 
-      // Dropdown de tema
-      const themeButtons = document.querySelectorAll('[data-theme-value]');
-      const icon = document.getElementById('themeIcon');
-      const label = document.getElementById('themeLabel');
-
-      const applyIconAndLabel = () => {
-        const stored = (window.__themeCtrl.get && window.__themeCtrl.get()) || 'auto';
-        const current = stored || 'auto';
-        let iClass = 'bi-circle-half';
-        let text = 'Auto';
-        if (current === 'light') { iClass = 'bi-brightness-high'; text = 'Claro'; }
-        if (current === 'dark') { iClass = 'bi-moon-stars'; text = 'Oscuro'; }
-        if (icon) icon.className = 'bi ' + iClass;
-        if (label) label.textContent = text;
-      };
-
-      themeButtons.forEach(btn => {
+      // Temas
+      document.querySelectorAll('[data-theme-value]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           const val = e.currentTarget.getAttribute('data-theme-value');
           if (window.__themeCtrl) window.__themeCtrl.set(val);
-          applyIconAndLabel();
         });
       });
-
-      applyIconAndLabel();
     });
   </script>
-
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,162 +1,173 @@
 {% load static %}
 
-<nav class="navbar navbar-expand-lg navbar-light bg-body-tertiary border-bottom">
-  <div class="container">
-    
-    <!-- BRAND / SELECCIÓN RÁPIDA DE GRUPO -->
-    <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'dashboard' %}">
-      <i class="bi bi-rocket-takeoff"></i> 
-      <span>CGFP</span>
-    </a>
+<!-- SIDEBAR DESKTOP OSCURO (Ocultable y fijo al hacer scroll) -->
+<div id="sidebar-desktop" class="d-none d-md-flex flex-column p-3 text-bg-dark border-end border-secondary sticky-top overflow-y-auto" style="width: 280px; height: 100vh;">
+  
+  <a href="{% url 'dashboard' %}" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-white text-decoration-none gap-2">
+    <i class="bi bi-rocket-takeoff fs-3"></i>
+    <span class="fs-4 fw-semibold">CGFP</span>
+  </a>
+  
+  <hr>
+  
+  <ul class="nav nav-pills flex-column mb-auto gap-1">
+    {% if user.is_authenticated %}
+      {% for app in navbar_apps %}
+        <li class="nav-item">
+          <a href="{% url app.url %}" class="nav-link {% if active_app and active_app.id == app.id %}active{% else %}text-white{% endif %}">
+            <i class="{{ app.icon|default:'bi bi-app-indicator' }} me-2"></i> {{ app.name }}
+          </a>
+        </li>
+      {% empty %}
+        <li class="nav-item">
+          <span class="nav-link disabled text-secondary fst-italic">Sin módulos activos</span>
+        </li>
+      {% endfor %}
+    {% else %}
+      <li class="nav-item">
+        <a href="{% url 'about' %}" class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% else %}text-white{% endif %}">
+          <i class="bi bi-info-circle me-2"></i> Perfil
+        </a>
+      </li>
+    {% endif %}
+  </ul>
+  
+  <hr>
+  
+  {% if user.is_authenticated %}
+    <div class="dropdown mt-auto">
+      <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="bi bi-person-circle fs-4 me-2"></i>
+        <strong>{{ user.get_short_name|default:user.username }}</strong>
+      </a>
+      <ul class="dropdown-menu dropdown-menu-dark text-small shadow">
+        
+        {% if current_family_group %}
+          <li><span class="dropdown-item-text text-light small"><i class="bi bi-people-fill me-1"></i> {{ current_family_group.name }}</span></li>
+          <li><hr class="dropdown-divider"></li>
+        {% endif %}
 
-    <!-- BADGE O DROPDOWN DE GRUPO FAMILIAR -->
-    {% comment %} {% if current_family_group %}
-      {% if user_family_groups|length > 1 %}
-        <!-- Si tiene más de 1 grupo, se convierte en un desplegable para cambiar rápido -->
-        <div class="dropdown me-auto ms-2">
-          <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-1 py-1 px-2" 
-                  type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-people-fill text-primary"></i>
-            <span class="fw-medium">{{ current_family_group.name }}</span>
-          </button>
-          <ul class="dropdown-menu shadow-sm">
-            <li><h6 class="dropdown-header">Mis Grupos Familiares</h6></li>
-            {% for group in user_family_groups %}
+        {% if user_family_groups|length > 1 %}
+          <li><h6 class="dropdown-header text-light">Cambiar Grupo:</h6></li>
+          {% for group in user_family_groups %}
+            {% if group.id != current_family_group.id %}
               <li>
                 <form method="post" action="{% url 'families:switch_family_group' group.id %}">
                   {% csrf_token %}
-                  <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between {% if group.id == current_family_group.id %}active fw-semibold{% endif %}">
-                    <span>{{ group.name }}</span>
-                    {% if group.id == current_family_group.id %}
-                      <i class="bi bi-check-lg ms-2"></i>
-                    {% endif %}
-                  </button>
+                  <button type="submit" class="dropdown-item small py-1 text-light"><i class="bi bi-arrow-repeat me-1"></i> {{ group.name }}</button>
                 </form>
               </li>
-            {% endfor %}
-          </ul>
-        </div>
-      {% else %}
-        <!-- Si solo tiene 1 grupo, se muestra como badge estático -->
-        <span class="badge bg-secondary-subtle text-secondary border fs-6 me-auto ms-2">
-          <i class="bi bi-people-fill me-1"></i>{{ current_family_group.name }}
-        </span>
-      {% endif %}
-    {% endif %} {% endcomment %}
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
-            aria-controls="mainNavbar" aria-expanded="false" aria-label="Mostrar navegación">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="mainNavbar">
-      <ul class="navbar-nav me-auto">
-        <!-- APPS DINÁMICAS SEGÚN EL GRUPO FAMILIAR -->
-        {% if user.is_authenticated %}
-          {% for app in navbar_apps %}
-            <li class="nav-item">
-              <a class="nav-link{% if active_app and active_app.id == app.id %} active fw-semibold{% endif %}" 
-                 href="{% url app.url %}">
-                <i class="{{ app.icon|default:'bi bi-app-indicator' }}"></i> {{ app.name }}
-              </a>
-            </li>
-          {% empty %}
-            <li class="nav-item">
-              <span class="nav-link disabled text-muted fst-italic">Sin módulos activos</span>
-            </li>
+            {% endif %}
           {% endfor %}
-          {% else %}
-          <li class="nav-item">
-              <a class="nav-link{% if request.resolver_match.url_name == 'about' %} active{% endif %}" href="{% url 'about' %}">
-                <i class="bi bi-info-circle"></i> Perfil
-              </a>
-            </li>
+          <li><hr class="dropdown-divider"></li>
         {% endif %}
 
-      </ul>
-
-      <ul class="navbar-nav ms-auto align-items-center gap-2">
-        {# Botón de tema #}
-        <li class="nav-item dropdown">
-          <button class="btn btn-sm btn-navlink dropdown-toggle d-flex align-items-center gap-2"
-                  data-bs-toggle="dropdown" aria-expanded="false" id="themeDropdown">
-            <i class="bi bi-circle-half" id="themeIcon"></i>
-            <span class="d-none d-md-inline" id="themeLabel">Tema</span>
-          </button>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><button class="dropdown-item d-flex align-items-center gap-2" data-theme-value="auto">
-              <i class="bi bi-circle-half"></i> Auto
-            </button></li>
-            <li><button class="dropdown-item d-flex align-items-center gap-2" data-theme-value="light">
-              <i class="bi bi-brightness-high"></i> Claro
-            </button></li>
-            <li><button class="dropdown-item d-flex align-items-center gap-2" data-theme-value="dark">
-              <i class="bi bi-moon-stars"></i> Oscuro
-            </button></li>
-          </ul>
+        <li><h6 class="dropdown-header text-light">Tema</h6></li>
+        <li><button class="dropdown-item" data-theme-value="auto">Auto</button></li>
+        <li><button class="dropdown-item" data-theme-value="light">Claro</button></li>
+        <li><button class="dropdown-item" data-theme-value="dark">Oscuro</button></li>
+        
+        <li><hr class="dropdown-divider"></li>
+        
+        {% if user.is_staff %}
+          <li><a class="dropdown-item" href="{% url 'admin:index' %}">Administración</a></li>
+        {% endif %}
+        <li>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item text-danger" id="logoutBtn">Cerrar sesión</button>
+          </form>
         </li>
-
-        {% if user.is_authenticated %}
-          <li class="nav-item dropdown">
-            <button class="btn btn-sm btn-navlink dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-person-circle me-1"></i> {{ user.get_short_name|default:user.username }}
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-              
-              <!-- LISTA DE GRUPOS TAMBIÉN EN EL MENÚ DE USUARIO -->
-              {% if user_family_groups %}
-                <li><h6 class="dropdown-header">Grupo Actual</h6></li>
-                <li>
-                  <span class="dropdown-item-text fw-bold text-primary py-0">
-                    <i class="bi bi-people me-1"></i> {{ current_family_group.name }}
-                  </span>
-                </li>
-                {% if user_family_groups|length > 1 %}
-                  <li><hr class="dropdown-divider"></li>
-                  <li><h6 class="dropdown-header">Cambiar de Grupo:</h6></li>
-                  {% for group in user_family_groups %}
-                    {% if group.id != current_family_group.id %}
-                      <li>
-                        <form method="post" action="{% url 'families:switch_family_group' group.id %}">
-                          {% csrf_token %}
-                          <button type="submit" class="dropdown-item text-muted small py-1">
-                            <i class="bi bi-arrow-repeat me-1"></i> {{ group.name }}
-                          </button>
-                        </form>
-                      </li>
-                    {% endif %}
-                  {% endfor %}
-                {% endif %}
-              {% endif %}
-
-              {% if user.is_staff %}
-              <li><hr class="dropdown-divider"></li>
-              <li>
-                <a class="dropdown-item" href="{% url 'admin:index' %}">
-                  <i class="bi bi-gear-fill me-2"></i> Administración
-                </a>
-              </li>
-              {% endif %}
-              
-              <li><hr class="dropdown-divider"></li>
-              <li>
-                <form method="post" action="{% url 'logout' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="dropdown-item text-danger" id="logoutBtn">
-                    <i class="bi bi-box-arrow-right me-2"></i> Cerrar sesión
-                  </button>
-                </form>
-              </li>
-            </ul>
-          </li>
-        {% else %}
-          <li class="nav-item">
-            <a class="btn btn-primary" href="{% url 'login' %}">
-              <i class="bi bi-box-arrow-in-right"></i> Ingresar
-            </a>
-          </li>
-        {% endif %}
       </ul>
     </div>
+  {% else %}
+    <div class="d-grid mt-auto">
+      <a class="btn btn-primary" href="{% url 'login' %}">Ingresar</a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- OFFCANVAS MÓVIL OSCURO -->
+<div class="offcanvas offcanvas-start d-md-none text-bg-dark border-end border-secondary" tabindex="-1" id="sidebarMobile" style="width: 280px;">
+  <div class="offcanvas-header border-bottom border-secondary">
+    <h5 class="offcanvas-title fw-semibold d-flex align-items-center gap-2">
+      <i class="bi bi-rocket-takeoff"></i> CGFP
+    </h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
   </div>
-</nav>
+  <div class="offcanvas-body d-flex flex-column p-3">
+    
+    <ul class="nav nav-pills flex-column mb-auto gap-1">
+      {% if user.is_authenticated %}
+        {% for app in navbar_apps %}
+          <li class="nav-item">
+            <a href="{% url app.url %}" class="nav-link {% if active_app and active_app.id == app.id %}active{% else %}text-white{% endif %}">
+              <i class="{{ app.icon|default:'bi bi-app-indicator' }} me-2"></i> {{ app.name }}
+            </a>
+          </li>
+        {% endfor %}
+      {% endif %}
+    </ul>
+    
+    <hr>
+    
+    <!-- PERFIL Y CAMBIO DE GRUPO EN MÓVIL -->
+    {% if user.is_authenticated %}
+      <div class="dropdown mt-auto mb-3">
+        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-person-circle fs-4 me-2"></i>
+          <strong>{{ user.get_short_name|default:user.username }}</strong>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-dark text-small shadow w-100">
+          
+          {% if current_family_group %}
+            <li><span class="dropdown-item-text text-light small"><i class="bi bi-people-fill me-1"></i> {{ current_family_group.name }}</span></li>
+            <li><hr class="dropdown-divider"></li>
+          {% endif %}
+
+          {% if user_family_groups|length > 1 %}
+            <li><h6 class="dropdown-header text-light">Cambiar Grupo:</h6></li>
+            {% for group in user_family_groups %}
+              {% if group.id != current_family_group.id %}
+                <li>
+                  <form method="post" action="{% url 'families:switch_family_group' group.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="dropdown-item small py-1 text-light"><i class="bi bi-arrow-repeat me-1"></i> {{ group.name }}</button>
+                  </form>
+                </li>
+              {% endif %}
+            {% endfor %}
+            <li><hr class="dropdown-divider"></li>
+          {% endif %}
+          
+          <li><h6 class="dropdown-header text-light">Tema</h6></li>
+          <li>
+            <div class="px-3 py-1">
+              <div class="btn-group btn-group-sm w-100">
+                <button class="btn btn-outline-light" data-theme-value="light"><i class="bi bi-brightness-high"></i></button>
+                <button class="btn btn-outline-light" data-theme-value="dark"><i class="bi bi-moon-stars"></i></button>
+                <button class="btn btn-outline-light" data-theme-value="auto"><i class="bi bi-circle-half"></i></button>
+              </div>
+            </div>
+          </li>
+          
+          <li><hr class="dropdown-divider"></li>
+          
+          {% if user.is_staff %}
+            <li><a class="dropdown-item" href="{% url 'admin:index' %}">Administración</a></li>
+          {% endif %}
+          <li>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="dropdown-item text-danger">Cerrar sesión</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    {% else %}
+      <div class="d-grid mt-auto mb-3">
+        <a class="btn btn-primary" href="{% url 'login' %}">Ingresar</a>
+      </div>
+    {% endif %}
+  </div>
+</div>

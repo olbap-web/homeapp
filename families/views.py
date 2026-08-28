@@ -8,6 +8,7 @@ from .forms import FamilyGroupForm, InviteMemberForm
 from .models import FamilyGroup, Membership, FamilyGroupApp
 
 from recipes.models import Recipe
+from apps.models import App 
 
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -96,20 +97,32 @@ def group_create(request):
     return render(request, "families/group_form.html", {"form": form})
 
 
+
+
 @login_required
 def group_detail(request, group_id: int):
     group = get_object_or_404(FamilyGroup, pk=group_id)
     is_member = Membership.objects.filter(group=group, user=request.user, is_active=True).exists()
+    
     if not is_member:
         messages.error(request, "No tienes acceso a este grupo.")
         return redirect("families:my_groups")
 
     members = Membership.objects.filter(group=group, is_active=True).select_related("user")
-    # NUEVO: ex-miembros
     past_members = Membership.objects.filter(group=group, is_active=False).select_related("user").order_by("-id")
+    
+    can_invite = _is_owner(request.user, group) 
+    
+    # Usuarios
+    users_in_group_ids = list(Membership.objects.filter(group=group).values_list('user_id', flat=True))
+    available_users = User.objects.exclude(id__in=users_in_group_ids).order_by('username')
 
-    can_invite = _is_owner(request.user, group)  # En este MVP solo el owner invita/re-invita
-    invite_form = InviteMemberForm()
+    # 1. Aplicaciones ya vinculadas al grupo (activas e inactivas)
+    group_apps = FamilyGroupApp.objects.filter(family_group=group).select_related('app')
+    
+    # 2. Aplicaciones disponibles (excluyendo las que ya están vinculadas)
+    linked_app_ids = list(group_apps.values_list('app_id', flat=True))
+    available_apps = App.objects.exclude(id__in=linked_app_ids)
 
     return render(
         request,
@@ -117,12 +130,13 @@ def group_detail(request, group_id: int):
         {
             "group": group,
             "members": members,
-            "past_members": past_members,   # <<< agregado
+            "past_members": past_members,
             "can_invite": can_invite,
-            "invite_form": invite_form,
+            "available_users": available_users,
+            "group_apps": group_apps,
+            "available_apps": available_apps,
         },
     )
-
 
 @login_required
 @transaction.atomic
@@ -215,41 +229,52 @@ def reinstate_member(request, group_id: int, membership_id: int):
     messages.success(request, f"{member.user.username} fue re-invitado (reactivado) en el grupo.")
     return redirect("families:group_detail", group_id=group.id)
 
+@login_required
+@require_POST
+@transaction.atomic
+def add_app_to_group(request, group_id: int):
+    group = get_object_or_404(FamilyGroup, pk=group_id)
+    
+    if not _is_owner(request.user, group):
+        messages.error(request, "Sólo el propietario puede añadir aplicaciones al grupo.")
+        return redirect("families:group_detail", group_id=group.id)
+
+    app_id = request.POST.get("app_id")
+    app = get_object_or_404(App, pk=app_id)
+
+    # Creamos la relación entre el grupo y la app
+    fg_app, created = FamilyGroupApp.objects.get_or_create(
+        family_group=group, 
+        app=app,
+        defaults={"is_active": True}
+    )
+    
+    if created:
+        messages.success(request, f"La aplicación '{app.name}' fue vinculada al grupo.")
+    else:
+        messages.info(request, f"La aplicación '{app.name}' ya estaba vinculada.")
+
+    return redirect("families:group_detail", group_id=group.id)
+
 
 @login_required
-def group_detail(request, group_id: int):
+@transaction.atomic
+def toggle_app_status(request, group_id: int, fg_app_id: int):
     group = get_object_or_404(FamilyGroup, pk=group_id)
-    is_member = Membership.objects.filter(group=group, user=request.user, is_active=True).exists()
-    if not is_member:
-        messages.error(request, "No tienes acceso a este grupo.")
-        return redirect("families:my_groups")
+    
+    if not _is_owner(request.user, group):
+        messages.error(request, "Sólo el propietario puede modificar las aplicaciones.")
+        return redirect("families:group_detail", group_id=group.id)
 
-    members = Membership.objects.filter(group=group, is_active=True).select_related("user")
-    past_members = Membership.objects.filter(group=group, is_active=False).select_related("user").order_by("-id")
-    can_invite = (group.owner_id == request.user.id)
+    # Buscamos la relación específica
+    fg_app = get_object_or_404(FamilyGroupApp, pk=fg_app_id, family_group=group)
 
-    # 👇 NUEVO: recetas compartidas con este grupo (muestra las más recientes; ajusta el slice si quieres)
-    group_recipes = (
-        Recipe.objects
-        .filter(visibility="GROUP", family_group=group)
-        .select_related("owner")
-        .order_by("-id")
-    )
-    recipes_count = group_recipes.count()
-    group_recipes_preview = list(group_recipes[:12])  # muestra hasta 12 en el detalle
+    # Cambiamos el estado al opuesto actual (True -> False o False -> True)
+    fg_app.is_active = not fg_app.is_active
+    fg_app.save(update_fields=["is_active"])
 
-    invite_form = InviteMemberForm()
+    estado = "activada" if fg_app.is_active else "desactivada"
+    messages.success(request, f"La aplicación '{fg_app.app.name}' ha sido {estado}.")
+    
+    return redirect("families:group_detail", group_id=group.id)
 
-    return render(
-        request,
-        "families/group_detail.html",
-        {
-            "group": group,
-            "members": members,
-            "past_members": past_members,
-            "can_invite": can_invite,
-            "invite_form": invite_form,
-            "group_recipes": group_recipes_preview,
-            "recipes_count": recipes_count,
-        },
-    )

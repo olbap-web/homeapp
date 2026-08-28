@@ -60,9 +60,13 @@ class App(models.Model):
         # Usamos view_name o verificamos que no tenga namespace
         if request.resolver_match.app_name == 'admin':
             return None
-
+        # print(request.resolver_match.url_name)
+        
+        if request.resolver_match.app_name == 'families' and request.resolver_match.url_name == 'switch_family_group':
+            return None
+        
         # Solo excluir el login/logout/dashboard GENERAL (sin namespace)
-        if not request.resolver_match.app_name and request.resolver_match.url_name in ['logout', 'login', 'dashboard']:
+        if not request.resolver_match.app_name and request.resolver_match.url_name in ['logout', 'login']:
             return None
 
         view_name = request.resolver_match.view_name  # Ej: 'projects:dashboard'

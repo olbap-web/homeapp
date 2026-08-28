@@ -9,12 +9,6 @@
   </a>
 </div>
 
-{% if messages %}
-  {% for message in messages %}
-    <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
-  {% endfor %}
-{% endif %}
-
 <div class="row g-4">
   <div class="col-12 col-lg-7">
     <div class="card shadow-sm">
@@ -32,7 +26,7 @@
           {% for m in members %}
           <tr>
             <td>
-              <div class="fw-medium">{{ m.user.username }}</div>
+              <div class="fw-medium">{{ m.user.get_full_name }}</div>
               <div class="text-secondary small">{{ m.user.email }}</div>
             </td>
             <td>{{ m.get_role_display }}</td>
@@ -40,7 +34,7 @@
               {% if can_invite and m.user.id != group.owner.id %}
                 <a class="btn btn-sm btn-outline-danger"
                    href="{% url 'families:remove_member' group.id m.id %}"
-                   onclick="return confirm('¿Quitar a {{ m.user.username }} del grupo?')">
+                   onclick="return confirm('¿Quitar a {{ m.user.get_full_name }} del grupo?')">
                   Quitar
                 </a>
               {% else %}
@@ -60,23 +54,47 @@
   <div class="col-12 col-lg-5">
     <div class="card shadow-sm">
       <div class="card-body">
-        <h5 class="card-title mb-3">Invitar miembro</h5>
+        <h5 class="card-title mb-3">Añadir miembro</h5>
         {% if can_invite %}
-          <form method="post" action="{% url 'families:invite_member' group.id %}">
-            {% csrf_token %}
-            <div class="mb-3">
-              <label class="form-label">Usuario o email</label>
-              {{ invite_form.username_or_email }}
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Rol</label>
-              {{ invite_form.role }}
-            </div>
-            <button class="btn btn-primary" type="submit">Invitar</button>
-          </form>
-          <p class="text-secondary small mt-2">
-            * Sólo se puede invitar a usuarios ya registrados (por username o email).
-          </p>
+          
+          <!-- Aquí es donde mostramos los usuarios disponibles -->
+          <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+            <table class="table table-sm align-middle mb-0">
+              <tbody>
+                {% for u in available_users %}
+                  <tr>
+                    <td>
+                      <div class="fw-medium">{{ u.get_full_name }} </div>
+                      <div class="text-secondary small">{{ u.email }}</div>
+                    </td>
+                    <td class="text-end pe-0">
+                      <form method="post" action="{% url 'families:invite_member' group.id %}" class="d-flex justify-content-end gap-1 m-0">
+                        {% csrf_token %}
+                        <!-- Input oculto para reutilizar tu vista invite_member sin cambiarla -->
+                        <input type="hidden" name="username_or_email" value="{{ u.username }}">
+                        
+                        <select name="role" class="form-select form-select-sm w-auto">
+                          <option value="MEMBER">Familiar</option>
+                          <option value="ADMIN">Admin</option>
+                          <option value="OWNER">Dueño</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" type="submit">
+                          Añadir
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="2" class="text-secondary text-center py-3">
+                      Todos los usuarios registrados ya pertenecen a este grupo.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
         {% else %}
           <div class="alert alert-warning">
             Sólo el propietario del grupo puede invitar miembros.
@@ -104,7 +122,7 @@
         {% for m in past_members %}
         <tr>
           <td>
-            <div class="fw-medium">{{ m.user.username }}</div>
+            <div class="fw-medium">{{ m.user.first_name }} {{m.user.last_name}}</div>
             <div class="text-secondary small">{{ m.user.email }}</div>
           </td>
           <td>{{ m.get_role_display }}</td>
@@ -126,58 +144,99 @@
 </div>
 {% endif %}
 
-
-<div class="card shadow-sm mt-4">
-  <div class="card-body">
-    <div class="d-flex align-items-center justify-content-between">
-      <h5 class="card-title mb-0">
-        Recetas <span class="text-secondary">({{ recipes_count }})</span>
-      </h5>
-      <div class="d-flex gap-2">
-        {% comment %} <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:group_recipes' group.id %}">
-          Ver todas
-        </a>
-        <a class="btn btn-sm btn-primary" href="{% url 'recipes:recipe_create' %}?group={{ group.id }}">
-          Nueva receta para este grupo
-        </a> {% endcomment %}
+<!-- ================= SECCIÓN DE APLICACIONES ================= -->
+<div class="row g-4 mt-2">
+  
+  <!-- Aplicaciones del Grupo -->
+  <div class="col-12 col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Aplicaciones del Grupo</h5>
+        <table class="table align-middle">
+          <thead>
+          <tr>
+            <th>Aplicación</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+          </thead>
+        <tbody>
+          {% for ga in group_apps %}
+          <tr>
+            <td>
+              <div class="fw-medium">{{ ga.app.name }}</div>
+            </td>
+            <td>
+              {% if ga.is_active %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Activa</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Inactiva</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if can_invite %}
+                <a class="btn btn-sm {% if ga.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                  href="{% url 'families:toggle_app' group.id ga.id %}">
+                  {% if ga.is_active %}Desactivar{% else %}Activar{% endif %}
+                </a>
+              {% else %}
+                <span class="text-secondary small">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-secondary">No hay aplicaciones vinculadas a este grupo.</td></tr>
+          {% endfor %}
+        </tbody>
+        </table>
       </div>
     </div>
+  </div>
 
-    {% if group_recipes %}
-      <div class="row g-3 mt-2">
-        {% for r in group_recipes %}
-        <div class="col-12 col-md-6 col-lg-4">
-          <div class="card h-100 shadow-sm">
-            {% if r.image %}
-              <img src="{{ r.image.url }}" class="card-img-top" alt="{{ r.title }}">
-            {% endif %}
-            <div class="card-body d-flex flex-column">
-              <h6 class="card-title mb-1">{{ r.title }}</h6>
-              <p class="text-secondary small mb-2">
-                de <strong>{{ r.owner.username }}</strong> · {{ r.get_total_time }} min · {{ r.servings }} porciones
-              </p>
-              <div class="mt-auto d-flex gap-2">
-                <a class="btn btn-sm btn-outline-primary" href="{% url 'recipes:recipe_detail' r.id %}">Ver</a>
-                {% if r.owner_id == request.user.id %}
-                  <a class="btn btn-sm btn-outline-warning" href="{% url 'recipes:recipe_edit' r.id %}">Editar</a>
-                  <a class="btn btn-sm btn-outline-danger"
-                     href="{% url 'recipes:unshare_recipe' r.id %}"
-                     onclick="return confirm('¿Dejar de compartir esta receta con el grupo?')">
-                    Dejar de compartir
-                  </a>
-                {% endif %}
-              </div>
-            </div>
+  <!-- Añadir Nuevas Aplicaciones -->
+  <div class="col-12 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Añadir Aplicación</h5>
+        {% if can_invite %}
+          
+          <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+            <table class="table table-sm align-middle mb-0">
+              <tbody>
+                {% for app in available_apps %}
+                  <tr>
+                    <td>
+                      <div class="fw-medium">{{ app.name }}</div>
+                    </td>
+                    <td class="text-end pe-0">
+                      <form method="post" action="{% url 'families:add_app' group.id %}" class="d-flex justify-content-end m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="app_id" value="{{ app.id }}">
+                        <button class="btn btn-primary btn-sm" type="submit">
+                          Añadir
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="2" class="text-secondary text-center py-3">
+                      Todas las aplicaciones disponibles ya están en este grupo.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </div>
-        </div>
-        {% endfor %}
+
+        {% else %}
+          <div class="alert alert-warning mb-0">
+            Sólo el propietario del grupo puede vincular aplicaciones.
+          </div>
+        {% endif %}
       </div>
-    {% else %}
-      <div class="alert alert-info mt-3 mb-0">No hay recetas compartidas en este grupo.</div>
-    {% endif %}
+    </div>
   </div>
 </div>
-
-{# Futuro: otras listas (mascotas, tareas, etc.) pueden seguir este patrón de card #}
 
 {% endblock %}

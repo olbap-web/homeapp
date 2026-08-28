@@ -9,11 +9,7 @@
   </a>
 </div>
 
-{% if messages %}
-  {% for message in messages %}
-    <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
-  {% endfor %}
-{% endif %}
+
 
 <div class="row g-3">
   {% for g in groups %}
@@ -21,7 +17,7 @@
     <div class="card shadow-sm h-100">
       <div class="card-body">
         <h5 class="card-title mb-1">{{ g.name }}</h5>
-        <p class="text-secondary mb-2">Propietario: <strong>{{ g.owner.username }}</strong></p>
+        <p class="text-secondary mb-2">Propietario: <strong>{{ g.owner.get_full_name }}</strong></p>
         <a class="btn btn-outline-primary btn-sm" href="{% url 'families:group_detail' g.id %}">
           Ver detalle
         </a>

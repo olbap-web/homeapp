@@ -267,7 +267,7 @@
                             <span class="badge bg-secondary-subtle text-secondary-emphasis">
                                 <i class="bi bi-people me-1"></i>
                                 {% for u in tarea.asignados.all %}
-                                    {{ u.username }}{% if not forloop.last %}, {% endif %}
+                                    {{ u.first_name }}{% if not forloop.last %}, {% endif %}
                                 {% endfor %}
                             </span>
                             

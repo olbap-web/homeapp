@@ -75,6 +75,9 @@
       background-color: rgba(var(--bs-body-bg-rgb), 0.8) !important;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+      position: sticky; /* Hace que el menú acompañe al hacer scroll (opcional pero recomendado) */
+      top: 0;
+      z-index: 1030; /* Fuerza a la barra y sus dropdowns a estar por encima del resto */
     }
 
     /* Dropdown perfil: botón como enlace */

@@ -29,7 +29,7 @@
           </a>
         </div>
       </div>
-      
+
       {% comment %} <div class="card-body p-0">
         <div class="list-group list-group-flush" style="font-size: 0.88rem;">
           {% for gasto in gastos_pendientes %}
@@ -78,7 +78,7 @@
           </a>
         </div>
       </div>
-      
+
       <div class="card-body p-0">
         <div class="list-group list-group-flush" style="font-size: 0.88rem;">
           {% for task in upcoming_tasks %}
@@ -91,14 +91,14 @@
                     {{ task.fecha|date:"D d/m" }}
                   </span>
                 {% endif %}
-                
+
                 <div>
                   <span class="fw-bold text-body-emphasis d-block">{{ task.titulo }}</span>
-                  {% if task.descripcion %}
+                  {% comment %} {% if task.descripcion %}
                     <small class="text-body-secondary text-truncate d-block" style="max-width: 350px;">
                       {{ task.descripcion }}
                     </small>
-                  {% endif %}
+                  {% endif %} {% endcomment %}
                 </div>
               </div>
 
@@ -181,7 +181,7 @@
   </div>
   {% endif %}
 
-  
+
 </div>
 
 

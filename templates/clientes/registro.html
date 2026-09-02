@@ -1,7 +1,5 @@
 {% extends "base.html" %}
 
-{% comment %} {% block title %}{% endblock %} {% endcomment %}
-
 {% block content %}
 <div class="row justify-content-center align-items-center mt-4">
     <div class="col-md-7 col-lg-5">
@@ -13,6 +11,9 @@
                     </h3>
                     <p class="text-muted m-0 mt-2 small">Regístrate para acceder a tu portal de cliente.</p>
                 </div>
+
+                <!-- 1. Agregado: Inyecta los scripts necesarios de Google -->
+                {{ form.media }}
 
                 <form method="POST" novalidate>
                     {% csrf_token %}
@@ -29,9 +30,12 @@
                     <!-- Iteramos sobre los campos que definimos en forms.py -->
                     {% for field in form %}
                         <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label fw-bold small">
-                                {{ field.label }}
-                            </label>
+                            <!-- 2. Agregado: Ocultamos el label si viene vacío (como el del captcha) -->
+                            {% if field.label %}
+                                <label for="{{ field.id_for_label }}" class="form-label fw-bold small">
+                                    {{ field.label }}
+                                </label>
+                            {% endif %}
                             
                             {{ field }}
                             
@@ -59,7 +63,6 @@
             
             <div class="card-footer text-center border-top py-3" style="background: transparent;">
                 <span class="small text-muted">¿Ya tienes una cuenta? 
-                    <!-- Reemplaza '#' por la url de tu login cuando la tengas -->
                     <a href="#" class="text-decoration-none fw-bold">Inicia sesión aquí</a>
                 </span>
             </div>
@@ -69,25 +72,21 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const rutInput = document.getElementById('id_username'); // Asumiendo que username es el RUT
+    const rutInput = document.getElementById('id_username');
     const form = rutInput.closest('form');
 
-    // 1. Crear un contenedor para el mensaje de error visual (Bootstrap)
     const errorFeedback = document.createElement('div');
     errorFeedback.className = 'invalid-feedback fw-bold';
     errorFeedback.innerText = 'El RUT ingresado no es válido.';
     rutInput.parentNode.appendChild(errorFeedback);
 
-    // 2. Función matemática para validar RUT (Módulo 11)
     function esRutValido(rutCompleto) {
-        // Limpiamos puntos y guiones para calcular
         let valor = rutCompleto.replace(/[^0-9kK]/g, '').toUpperCase();
-        if (valor.length < 8) return false; // RUT muy corto
+        if (valor.length < 8) return false;
 
         let cuerpo = valor.slice(0, -1);
         let dvUsuario = valor.slice(-1);
         
-        // Calcular Dígito Verificador esperado
         let suma = 0;
         let multiplo = 2;
         
@@ -107,7 +106,6 @@ document.addEventListener('DOMContentLoaded', function() {
         return dvUsuario === dvCalculado;
     }
 
-    // 3. Formateo en tiempo real (lo que ya tenías)
     rutInput.addEventListener('input', function(e) {
         let valor = e.target.value.replace(/[^0-9kK]/g, '').toUpperCase();
         
@@ -121,11 +119,9 @@ document.addEventListener('DOMContentLoaded', function() {
             e.target.value = valor;
         }
 
-        // Limpiar la alerta de error mientras el usuario escribe
         rutInput.classList.remove('is-invalid');
     });
 
-    // 4. Validar al salir del input (evento blur)
     rutInput.addEventListener('blur', function(e) {
         if (e.target.value.length > 0 && !esRutValido(e.target.value)) {
             rutInput.classList.add('is-invalid');
@@ -134,12 +130,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 5. Validar antes de enviar el formulario
     form.addEventListener('submit', function(e) {
         if (!esRutValido(rutInput.value)) {
-            e.preventDefault(); // Detiene el envío
+            e.preventDefault();
             rutInput.classList.add('is-invalid');
-            rutInput.focus(); // Devuelve el cursor al input con error
+            rutInput.focus();
         }
     });
 });

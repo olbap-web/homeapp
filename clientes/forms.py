@@ -1,6 +1,9 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+# 1. Importaciones del reCAPTCHA
+from django_recaptcha.fields import ReCaptchaField
+from django_recaptcha.widgets import ReCaptchaV2Checkbox
 import re
 
 class LoginClienteForm(AuthenticationForm):
@@ -22,15 +25,24 @@ class RegistroClienteForm(UserCreationForm):
     first_name = forms.CharField(max_length=30, required=True, label="Nombre")
     last_name = forms.CharField(max_length=30, required=True, label="Apellido")
     email = forms.EmailField(required=True, label="Correo Electrónico")
+    
+    # 2. Agregamos el campo del reCAPTCHA
+    captcha = ReCaptchaField(
+        widget=ReCaptchaV2Checkbox(),
+        label='', # Sin etiqueta para que se vea limpio
+        error_messages={'required': 'Por favor, confirma que eres humano.'}
+    )
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ['username', 'first_name', 'last_name', 'email']
+        fields = ['username', 'first_name', 'last_name', 'email'] # No es necesario incluir el captcha aquí
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs.update({'class': 'form-control'})
+        # 3. Iteramos asegurando que form-control NO se aplique al reCAPTCHA
+        for name, field in self.fields.items():
+            if name != 'captcha':
+                field.widget.attrs.update({'class': 'form-control'})
 
     def clean_username(self):
         rut = self.cleaned_data.get('username')

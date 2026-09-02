@@ -5,71 +5,195 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
     <h2 class="m-0" style="color: var(--bs-heading-color);">Infraestructura en DigitalOcean</h2>
-    <!-- Puedes agregar aquí un botón para "Crear Nuevo Servidor" si lo deseas -->
     <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#crearDropletModal">
         <i class="bi bi-plus-circle"></i> Crear Nuevo Servidor
     </button>
 </div>
 
-<div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Nombre</th>
-                <th>Estado</th>
-                <th>Memoria (MB)</th>
-                <th>vCPUs</th>
-                <th>IP Pública</th>
-                <th class="text-center">Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for droplet in droplets %}
-            <tr>
-                <td class="fw-semibold">
-                    <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="text-decoration-none">
-                        {{ droplet.name }}
-                    </a>
-                </td>
-                <td>
-                    {% if droplet.status == 'active' %}
-                        <span class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Activo</span>
-                    {% else %}
-                        <span class="text-danger fw-bold"><i class="bi bi-x-circle-fill"></i> Apagado</span>
-                    {% endif %}
-                </td>
-                <td>{{ droplet.memory }}</td>
-                <td>{{ droplet.vcpus }}</td>
-                <td>
-                    {% for network in droplet.networks.v4 %}
-                        {% if network.type == 'public' %}
-                            {{ network.ip_address }}
-                        {% endif %}
-                    {% endfor %}
-                </td>
-                <td class="text-center">
-                    <!-- Botón nuevo para ir a la vista de administrar (Upgrade/Disco) -->
-                    <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-gear"></i> Administrar
-                    </a>
+<!-- Métricas Generales -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card shadow-sm h-100 border-primary" style="background: transparent;">
+            <div class="card-header bg-primary text-white fw-bold">
+                <i class="bi bi-currency-dollar"></i> Facturación Global del Mes
+            </div>
+            <div class="card-body">
+                <h4 class="card-title">${{ balance_info.month_to_date_usage|default:"0.00" }} USD</h4>
+                <p class="card-text text-muted small">Gasto acumulado en el mes actual.</p>
+                <hr>
+                <div class="d-flex justify-content-between small">
+                    <span>Saldo a favor en cuenta:</span>
+                    <span class="fw-bold text-success">${{ balance_info.account_balance|default:"0.00" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                    <!-- Botón de snapshot con el namespace "digital:" -->
-                    <form action="{% url 'digital:crear_snapshot' droplet.id %}" method="POST" class="d-inline">
-                        {% csrf_token %}
-                        <input type="hidden" name="droplet_name" value="{{ droplet.name }}">
-                        <button type="submit" class="btn btn-outline-primary btn-sm" onclick="return confirm('¿Estás seguro de crear un snapshot para {{ droplet.name }}?');">
-                            <i class="bi bi-camera"></i> Snapshot
-                        </button>
-                    </form>
-                </td>
-            </tr>
+    <div class="col-md-6 mb-3">
+        <div class="card shadow-sm h-100 border-info" style="background: transparent;">
+            <div class="card-header bg-info text-white fw-bold">
+                <i class="bi bi-speedometer2"></i> Estado de la Cuenta
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Estado:</span>
+                    <span class="badge {% if account_info.status == 'active' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                        {{ account_info.status|upper|default:"DESCONOCIDO" }}
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Límite de Droplets:</span>
+                    <span class="fw-bold">{{ total_droplets_count }} / {{ account_info.droplet_limit|default:"0" }}</span>
+                </div>
+                <div class="progress mt-3" style="height: 10px;">
+                    <div class="progress-bar bg-info" role="progressbar" 
+                         style="width: {% widthratio total_droplets_count account_info.droplet_limit|default:'1' 100 %}%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Droplets Agrupados por Proyecto en formato Cards -->
+{% for proyecto in proyectos_data %}
+    <div class="mb-5">
+        <h4 class="mb-3 border-bottom pb-2 text-primary">
+            <i class="bi bi-folder2-open"></i> Proyecto: {{ proyecto.name }}
+        </h4>
+        
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for droplet in proyecto.droplets %}
+                <div class="col">
+                    <div class="card shadow-sm h-100" style="background: transparent;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title fw-bold m-0 text-truncate">
+                                    <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="text-decoration-none text-body">
+                                        {{ droplet.name }}
+                                    </a>
+                                </h5>
+                                {% if droplet.status == 'active' %}
+                                    <span class="badge bg-success"><i class="bi bi-play-fill"></i> Activo</span>
+                                {% else %}
+                                    <span class="badge bg-danger"><i class="bi bi-stop-fill"></i> Apagado</span>
+                                {% endif %}
+                            </div>
+                            
+                            <ul class="list-unstyled small text-muted mb-3">
+                                <li><i class="bi bi-cpu"></i> {{ droplet.vcpus }} vCPUs | {{ droplet.memory }} MB RAM</li>
+                                <li><i class="bi bi-globe"></i> 
+                                    {% for network in droplet.networks.v4 %}
+                                        {% if network.type == 'public' %}
+                                            {{ network.ip_address }}
+                                        {% endif %}
+                                    {% endfor %}
+                                </li>
+                            </ul>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-gear"></i> Administrar
+                                </a>
+                                <form action="{% url 'digital:crear_snapshot' droplet.id %}" method="POST">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="droplet_name" value="{{ droplet.name }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100" onclick="return confirm('¿Crear snapshot para {{ droplet.name }}?');">
+                                        <i class="bi bi-camera"></i> Snapshot
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             {% empty %}
-            <tr>
-                <td colspan="6" class="text-center text-muted py-4">No se encontraron droplets en tu cuenta.</td>
-            </tr>
+                <div class="col-12">
+                    <p class="text-muted small">No hay servidores en este proyecto.</p>
+                </div>
             {% endfor %}
-        </tbody>
-    </table>
+        </div>
+    </div>
+{% endfor %}
+
+<!-- Droplets sin proyecto (si los hay) -->
+{% if droplets_sin_proyecto %}
+    <div class="mb-5">
+        <h4 class="mb-3 border-bottom pb-2 text-secondary">
+            <i class="bi bi-folder-x"></i> Sin Proyecto Asignado
+        </h4>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for droplet in droplets_sin_proyecto %}
+                <!-- Mismo diseño de tarjeta de arriba -->
+                <div class="col">
+                    <div class="card shadow-sm h-100" style="background: transparent;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title fw-bold m-0 text-truncate">
+                                    <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="text-decoration-none text-body">
+                                        {{ droplet.name }}
+                                    </a>
+                                </h5>
+                                {% if droplet.status == 'active' %}
+                                    <span class="badge bg-success"><i class="bi bi-play-fill"></i> Activo</span>
+                                {% else %}
+                                    <span class="badge bg-danger"><i class="bi bi-stop-fill"></i> Apagado</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-grid gap-2 mt-3">
+                                <a href="{% url 'digital:droplet_detalle' droplet.id %}" class="btn btn-sm btn-outline-secondary">Administrar</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+<!-- Sección de Historial de Facturas -->
+<div class="card shadow-sm mt-5 mb-5" >
+    <div class="card-header fw-bold">
+        <i class="bi bi-receipt"></i> Historial de Facturas
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <!-- Tabla sin clase hover -->
+            <table class="table table-striped table-bordered m-0 align-middle">
+                <thead >
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Monto</th>
+                        <th>Estado</th>
+                        <th class="text-center">Descargar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for factura in facturas %}
+                    <tr>
+                        <td>{{ factura.invoice_period }}</td>
+                        <td class="fw-bold">${{ factura.amount }} USD</td>
+                        <td>
+                            {% if factura.invoice_payout_status == 'paid' %}
+                                <span class="badge bg-success">Pagado</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Pendiente</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <a href="{% url 'digital:descargar_factura' factura.invoice_uuid %}" class="btn btn-sm btn-outline-dark">
+                                <i class="bi bi-file-earmark-pdf"></i> PDF
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">No hay facturas registradas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <!-- Modal para Crear Servidor -->
@@ -85,11 +209,22 @@
       <form action="{% url 'digital:crear_servidor' %}" method="POST">
         {% csrf_token %}
         <div class="modal-body">
-            <p class="small text-muted mb-4">Ingresa el nombre de tu nuevo droplet y el ID del snapshot que usarás como imagen base.</p>
+            <p class="small text-muted mb-4">Ingresa el nombre, proyecto y snapshot base para tu nuevo servidor.</p>
             
             <div class="mb-3">
                 <label for="nombre" class="form-label fw-bold small">Nombre del Servidor</label>
                 <input type="text" class="form-control" id="nombre" name="nombre" placeholder="ej. worker-backend-01" required>
+            </div>
+
+            <!-- Selector dinámico de Proyectos -->
+            <div class="mb-3">
+                <label for="proyecto_nombre" class="form-label fw-bold small">Asignar al Proyecto</label>
+                <select class="form-select" id="proyecto_nombre" name="proyecto_nombre" required>
+                    <option value="">Selecciona un proyecto...</option>
+                    {% for p in lista_proyectos %}
+                        <option value="{{ p.name }}">{{ p.name }}</option>
+                    {% endfor %}
+                </select>
             </div>
             
             <div class="mb-3">
@@ -97,15 +232,9 @@
                 <select class="form-select" id="snapshot_id" name="snapshot_id" required>
                     <option value="">Selecciona un snapshot...</option>
                     {% for snap in snapshots %}
-                        <!-- El 'value' envía el ID a la vista, pero el usuario ve el nombre bonito -->
-                        <option value="{{ snap.id }}">
-                            {{ snap.name }} (Tamaño min. disco: {{ snap.min_disk_size }}GB)
-                        </option>
-                    {% empty %}
-                        <option value="" disabled>No tienes snapshots disponibles</option>
+                        <option value="{{ snap.id }}">{{ snap.name }} (Min: {{ snap.min_disk_size }}GB)</option>
                     {% endfor %}
                 </select>
-                <div class="form-text">El nuevo servidor nacerá como un clon exacto de este snapshot.</div>
             </div>
         </div>
         

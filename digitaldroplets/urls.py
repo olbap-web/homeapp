@@ -13,4 +13,5 @@ urlpatterns = [
     
     # Nueva ruta para destruir el servidor
     path('<int:droplet_id>/eliminar/', views.eliminar_servidor_view, name='eliminar_servidor'),
+    path('factura/<str:invoice_id>/descargar/', views.descargar_factura_pdf_view, name='descargar_factura'),
 ]

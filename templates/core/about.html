@@ -2,15 +2,16 @@
 {% block title %}Perfil profesional{% endblock %}
 
 {% block content %}
+{% if profile %}
 <section class="py-2">
   <!-- Header -->
   <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4">
     <div>
-      <h1 class="h2 fw-bold mb-1">Pablo Garrido Cid</h1>
-      <p class="text-secondary mb-0">Desarrollador de Software · Python/Django · PHP/JS/MySQL</p>
+      <h1 class="h2 fw-bold mb-1">{{ profile.user.get_full_name }}</h1>
+      <p class="text-secondary mb-0">{{ profile.headline }}</p>
     </div>
     <div class="mt-3 mt-md-0 d-flex gap-2">
-      <a class="btn btn-outline-secondary" href="mailto:pa.garrido.cid@gmail.com">
+      <a class="btn btn-outline-secondary" href="mailto:{{ profile.email }}">
         <i class="bi bi-envelope"></i> Contactar
       </a>
       <button class="btn btn-dark" onclick="window.print()">
@@ -18,67 +19,54 @@
       </button>
     </div>
   </div>
+  
   <div class="card shadow-sm border-0 mb-3">
     <div class="card-body">
       <h2 class="h5 fw-semibold text-body">Perfil Profesional</h2>
-      <p class="mb-3">
-        <strong>Ingeniero en Desarrollo de Software de 31 años, residente en Buin.</strong> 
-        Me defino como un profesional autodidacta y detallista, apasionado por construir soluciones tecnológicas que equilibren rendimiento y usabilidad. 
-        Tengo plena disponibilidad para colaborar en entornos <strong>remotos o híbridos</strong> dentro de la Región Metropolitana.
-      </p>
-      <p class="">
-        Con <strong>4 años de experiencia</strong>, me especializo en el ecosistema <strong>Python/Django</strong> para el desarrollo de aplicaciones robustas y escalables, 
-        complementado con un dominio sólido en <strong>PHP, JavaScript y MySQL</strong>. Mi enfoque va más allá del código: me involucro en la arquitectura, 
-        el despliegue en servidores Linux y la optimización de infraestructura IT.
-      </p>
+      <div class="mb-0">
+        <!-- safe permite renderizar negritas (<strong>) si las escribes en el admin -->
+        {{ profile.about_me|safe|linebreaks }}
+      </div>
     </div>
   </div>
+  
   <div class="row g-4">
     <div class="col-12 col-lg-8">
       <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">
           <h3 class="h5 fw-semibold mb-3 text-body">Experiencia</h3>
-          <div class="d-flex gap-3 py-3 border-bottom">
+          
+          {% for exp in experiences %}
+          <div class="d-flex gap-3 py-3 {% if not forloop.last %}border-bottom{% endif %}">
             <div class="text-secondary small" style="min-width: 110px;">
-              <div class="fw-semibold">Jul 2023 – Actual</div>
-              <div>2 años + </div>
+              <div class="fw-semibold">
+                {{ exp.start_date|date:"M Y" }} – {% if exp.is_current %}Actual{% else %}{{ exp.end_date|date:"M Y" }}{% endif %}
+              </div>
+              <div>{{ exp.time_spent }}</div>
             </div>
             <div class="flex-grow-1">
-              <h4 class="h6 fw-bold mb-1 text-body">Desarrollador FullStack</h4>
-              <div class="mb-1">Dirección de Bienestar de Carabineros de Chile</div>
-              <div class="small text-secondary mb-2">Informática · Desarrollador</div>
+              <h4 class="h6 fw-bold mb-1 text-body">{{ exp.job_title }}</h4>
+              <div class="mb-1">{{ exp.company }}</div>
+              <div class="small text-secondary mb-2">{{ exp.category }}</div>
+              
+              {% if exp.description %}
+              <p class="small mb-2">{{ exp.description|safe }}</p>
+              {% endif %}
+              
               <ul class="mb-0 small">
-                <li>Desarrollo <strong>full-stack</strong> en <strong>PHP</strong> , <strong>MySQL</strong>, <strong>Apache</strong>, <strong>Ubuntu</strong> .</li>
-                <li>Mantenimiento y modernización de sistemas internos.</li>
-                <li>Optimización de rendimiento en consultas complejas.</li>
-                <li>Elaborar informes de usabilidad y soporte técnico.</li>
+                <!-- Dividimos el campo de texto por saltos de línea para crear los <li> -->
+                {% for line in exp.responsibilities.splitlines %}
+                    {% if line.strip %}
+                        <li>{{ line|safe }}</li>
+                    {% endif %}
+                {% endfor %}
               </ul>
             </div>
           </div>
-          <!-- Puesto previo -->
-          <div class="d-flex gap-3 py-3">
-            <div class="text-secondary small" style="min-width: 110px;">
-              <div class="fw-semibold">Ene 2021 – Abr 2023</div>
-              <div>2 años, 4 meses </div>
-            </div>
-            <div class="flex-grow-1">
-              <h4 class="h6 fw-bold mb-1 text-body">Desarrollador Backend</h4>
-              <div class="mb-1">Universidad Academia de Humanismo Cristiano</div>
-              <div class="small text-secondary mb-2">Informática · Desarrollador</div>
-              <p class="small mb-2">
-                Apoyo al desarrollo de aplicaciones, análisis de requisitos y diseño de soluciones lógicas
-                usando herramientas tecnológicas adecuadas para satisfacer necesidades de la Universidad.
-              </p>
-              <ul class="mb-0 small">
-                <li>Desarrollo <strong>full-stack</strong> en <strong>Python</strong> - <strong>Django-restframework</strong> , <strong>Angular 14</strong>,<strong>PostgeSQL</strong>, <strong>Nginx</strong>, <strong>Fedora</strong> .</li>
-                <li>Cooperar en capacitación e implementación de aplicaciones.</li>
-                <li>Documentar diseño lógico y físico de soluciones informáticas.</li>
-                <li>Asegurar correcto funcionamiento mediante pruebas.</li>
-                <li>Trabajo ágil con <strong>Scrum</strong> y <strong>Git</strong>.</li>
-
-              </ul>
-            </div>
-          </div>
+          {% empty %}
+          <p class="text-muted small">No hay experiencia registrada.</p>
+          {% endfor %}
+          
         </div>
       </div>
 
@@ -86,56 +74,46 @@
       <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">
           <h3 class="h5 fw-semibold mb-3 text-body">Formación académica</h3>
-          <div class="d-flex align-items-start gap-3 mb-3">
+          {% for edu in educations %}
+          <div class="d-flex align-items-start gap-3 {% if not forloop.last %}mb-3{% endif %}">
             <i class="bi bi-mortarboard fs-4 text-secondary"></i>
             <div>
-              <div class="fw-semibold text-body">Ingeniero en Desarrollo de Software</div>
-              <div class="small text-secondary">Duoc UC</div>
+              <div class="fw-semibold text-body">{{ edu.degree }}</div>
+              <div class="small text-secondary">{{ edu.institution }}</div>
             </div>
           </div>
-          <div class="d-flex align-items-start gap-3">
-            <i class="bi bi-mortarboard fs-4 text-secondary"></i>
-            <div>
-              <div class="fw-semibold text-body">Analista Programador Computacional</div>
-              <div class="small text-secondary">Duoc UC</div>
-            </div>
-          </div>
+          {% endfor %}
         </div>
       </div>
 
       <!-- Proyecto / despliegue -->
+      {% if project_highlights %}
       <div class="card shadow-sm border-0">
         <div class="card-body">
           <h3 class="h5 fw-semibold mb-3 text-body">Proyecto y despliegue</h3>
           <ul class="small mb-0">
-            <li>Despliegue de <strong>Django + PostgreSQL</strong> en servidor Linux con <strong>SSL</strong> y <strong>dominio personalizado</strong>.</li>
-            <li>Buenas prácticas con Django + <strong>Nginx</strong>y entorno virtual.</li>
-            <li>Control de versiones Git.</li>
+            {% for highlight in project_highlights %}
+            <li>{{ highlight.description|safe }}</li>
+            {% endfor %}
           </ul>
         </div>
       </div>
+      {% endif %}
     </div>
 
     <!-- Sidebar -->
     <aside class="col-12 col-lg-4">
-      <!-- Contacto -->
       
-
       <!-- Habilidades -->
       <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">
           <h3 class="h6 fw-semibold mb-3 text-body">Tecnologías</h3>
           <div class="d-flex flex-wrap gap-2 small">
-            <span class="badge text-bg-dark">Python</span>
-            <span class="badge text-bg-secondary">Django</span>
-            <span class="badge text-bg-secondary">REST</span>
-            <span class="badge text-bg-dark">PostgreSQL</span>
-            <span class="badge text-bg-secondary">MySQL</span>
-            <span class="badge text-bg-dark">PHP</span>
-            <span class="badge text-bg-secondary">JavaScript</span>
-            <span class="badge text-bg-secondary">HTML</span>
-            <span class="badge text-bg-secondary">Bootstrap 5</span>
-            <span class="badge text-bg-secondary">Git</span>
+            {% for skill in tech_skills %}
+            <span class="badge {% if skill.is_highlighted %}text-bg-dark{% else %}text-bg-secondary{% endif %}">
+                {{ skill.name }}
+            </span>
+            {% endfor %}
           </div>
         </div>
       </div>
@@ -145,36 +123,44 @@
         <div class="card-body">
           <h3 class="h6 fw-semibold mb-3 text-body">Cloud & DevOps</h3>
           <div class="d-flex flex-wrap gap-2 small mb-3">
-            <span class="badge text-bg-secondary">GCP</span>
-            <span class="badge text-bg-secondary">AWS</span>
-            <span class="badge text-bg-secondary">Azure</span>
-            <span class="badge text-bg-secondary">Nginx</span>
-            <span class="badge text-bg-secondary">Gunicorn</span>
-            <span class="badge text-bg-secondary">Linux</span>
-            <span class="badge text-bg-secondary">SSL</span>
-            <span class="badge text-bg-secondary">Dominio</span>
+            {% for skill in cloud_skills %}
+            <span class="badge {% if skill.is_highlighted %}text-bg-dark{% else %}text-bg-secondary{% endif %}">
+                {{ skill.name }}
+            </span>
+            {% endfor %}
           </div>
           <p class="small text-secondary mb-0">
-            Experiencia desplegando, securizando y manteniendo apps en servidores Linux con monitoreo básico,
-            logs, y pipelines de actualización manual/semiautomática.
+            {{ profile.cloud_devops_description }}
           </p>
         </div>
       </div>
+      
       <div class="card shadow-sm border-0 mt-4">
         <div class="card-body">
           <h3 class="h6 fw-semibold mb-3 text-body">Contacto</h3>
           <ul class="list-unstyled small mb-0">
-            <li class="mb-2"><i class="bi bi-envelope me-2"></i><a href="mailto:pa.garrido.cid@gmail.com" class="link-body-emphasis text-decoration-none">pa.garrido.cid@gmail.com</a></li>
-            <li class="mb-2"><i class="bi bi-globe me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">olbapdev.uk</a></li>
-            <li class="mb-2"><i class="bi bi-book me-2"></i><a href="https://olbapdev.uk" target="_blank" class="link-body-emphasis text-decoration-none">Blog / Portafolio</a></li>
-            <li class="mb-0"><i class="bi bi-linkedin me-2"></i><a href="https://www.linkedin.com/in/pablo-garrido-cid-229407271/" target="_blank" class="link-body-emphasis text-decoration-none">LinkedIn</a></li>
+            <li class="mb-2"><i class="bi bi-envelope me-2"></i><a href="mailto:{{ profile.email }}" class="link-body-emphasis text-decoration-none">{{ profile.email }}</a></li>
+            
+            {% if profile.website %}
+            <li class="mb-2"><i class="bi bi-globe me-2"></i><a href="{{ profile.website }}" target="_blank" class="link-body-emphasis text-decoration-none">{{ profile.website|cut:"https://"|cut:"http://" }}</a></li>
+            {% endif %}
+            
+            {% if profile.blog %}
+            <li class="mb-2"><i class="bi bi-book me-2"></i><a href="{{ profile.blog }}" target="_blank" class="link-body-emphasis text-decoration-none">Blog / Portafolio</a></li>
+            {% endif %}
+            
+            {% if profile.linkedin %}
+            <li class="mb-0"><i class="bi bi-linkedin me-2"></i><a href="{{ profile.linkedin }}" target="_blank" class="link-body-emphasis text-decoration-none">LinkedIn</a></li>
+            {% endif %}
           </ul>
         </div>
       </div>
     </aside>
   </div>
 </section>
-
+{% else %}
+<div class="alert alert-info">Aún no se ha configurado un perfil de CV para este usuario.</div>
+{% endif %}
 <style>
   :root { font-size: 14px; }
 

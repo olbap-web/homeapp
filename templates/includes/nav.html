@@ -67,7 +67,7 @@
           {% endfor %}
           {% else %}
           <li class="nav-item">
-              <a class="nav-link{% if request.resolver_match.url_name == 'about' %} active{% endif %}" href="{% url 'about' %}">
+              <a class="nav-link{% if request.resolver_match.url_name == 'about' %} active{% endif %}" href="{% url 'core:about' %}">
                 <i class="bi bi-info-circle"></i> Perfil
               </a>
             </li>

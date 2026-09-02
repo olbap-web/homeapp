@@ -1,0 +1,62 @@
+<div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-bold border-bottom text-primary d-flex justify-content-between align-items-center py-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-calendar-check-fill text-primary"></i> Tareas Pendientes (Próximos 7 Días)
+        </div>
+        <div>
+          {% if overdue_tasks_count > 0 %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-2">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ overdue_tasks_count }} Atrasada{{ overdue_tasks_count|pluralize }}
+            </span>
+          {% endif %}
+          <a href="{% url 'tareas:calendario' %}" class="btn btn-xs btn-outline-primary fw-semibold py-1 px-2.5" style="font-size: 0.78rem;">
+            Ir al Calendario <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush" style="font-size: 0.88rem;">
+          {% for task in upcoming_tasks %}
+            <div class="list-group-item bg-transparent py-2.5 px-3 d-flex justify-content-between align-items-center border-bottom-subtle">
+              <div class="d-flex align-items-center gap-2.5">
+                {% if task.fecha == today %}
+                  <span class="badge bg-primary rounded-pill">Hoy</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                    {{ task.fecha|date:"D d/m" }}
+                  </span>
+                {% endif %}
+
+                <div>
+                  <span class="fw-bold text-body-emphasis d-block">{{ task.titulo }}</span>
+                  {% comment %} {% if task.descripcion %}
+                    <small class="text-body-secondary text-truncate d-block" style="max-width: 350px;">
+                      {{ task.descripcion }}
+                    </small>
+                  {% endif %} {% endcomment %}
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-body-tertiary text-body-secondary border me-1" style="font-size: 0.7rem;">
+                  <i class="bi bi-people me-1"></i>
+                  {% for u in task.asignados.all %}
+                    {{ u.first_name }}{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                </span>
+                <a href="{% url 'tareas:calendario' %}" class="btn btn-xs btn-outline-secondary py-0.5 px-2" title="Ver en calendario">
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+              </div>
+            </div>
+          {% empty %}
+            <div class="p-3 text-center text-muted">
+              <i class="bi bi-check-circle text-success me-1"></i> ¡Excelente! No tienes tareas pendientes para los próximos 7 días.
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>

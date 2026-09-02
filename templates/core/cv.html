@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Perfil profesional{% endblock %}
+
+{% block content %}
+{% if profile %}
+<section class="py-2">
+  <!-- Header -->
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4">
+    <div>
+      <h1 class="h2 fw-bold mb-1">{{ profile.user.get_full_name }}</h1>
+      <p class="text-secondary mb-0">{{ profile.headline }}</p>
+    </div>
+    <div class="mt-3 mt-md-0 d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="mailto:{{ profile.email }}">
+        <i class="bi bi-envelope"></i> Contactar
+      </a>
+      <button class="btn btn-dark" onclick="window.print()">
+        <i class="bi bi-printer"></i> Imprimir / PDF
+      </button>
+    </div>
+  </div>
+  
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <h2 class="h5 fw-semibold text-body">Perfil Profesional</h2>
+      <div class="mb-0">
+        <!-- safe permite renderizar negritas (<strong>) si las escribes en el admin -->
+        {{ profile.about_me|safe|linebreaks }}
+      </div>
+    </div>
+  </div>
+  
+  <div class="row g-4">
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h5 fw-semibold mb-3 text-body">Experiencia</h3>
+          
+          {% for exp in experiences %}
+          <div class="d-flex gap-3 py-3 {% if not forloop.last %}border-bottom{% endif %}">
+            <div class="text-secondary small" style="min-width: 110px;">
+              <div class="fw-semibold">
+                {{ exp.start_date|date:"M Y" }} – {% if exp.is_current %}Actual{% else %}{{ exp.end_date|date:"M Y" }}{% endif %}
+              </div>
+              <div>{{ exp.time_spent }}</div>
+            </div>
+            <div class="flex-grow-1">
+              <h4 class="h6 fw-bold mb-1 text-body">{{ exp.job_title }}</h4>
+              <div class="mb-1">{{ exp.company }}</div>
+              <div class="small text-secondary mb-2">{{ exp.category }}</div>
+              
+              {% if exp.description %}
+              <p class="small mb-2">{{ exp.description|safe }}</p>
+              {% endif %}
+              
+              <ul class="mb-0 small">
+                <!-- Dividimos el campo de texto por saltos de línea para crear los <li> -->
+                {% for line in exp.responsibilities.splitlines %}
+                    {% if line.strip %}
+                        <li>{{ line|safe }}</li>
+                    {% endif %}
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted small">No hay experiencia registrada.</p>
+          {% endfor %}
+          
+        </div>
+      </div>
+
+      <!-- Educación -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h5 fw-semibold mb-3 text-body">Formación académica</h3>
+          {% for edu in educations %}
+          <div class="d-flex align-items-start gap-3 {% if not forloop.last %}mb-3{% endif %}">
+            <i class="bi bi-mortarboard fs-4 text-secondary"></i>
+            <div>
+              <div class="fw-semibold text-body">{{ edu.degree }}</div>
+              <div class="small text-secondary">{{ edu.institution }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Proyecto / despliegue -->
+      {% if project_highlights %}
+      <div class="card shadow-sm border-0">
+        <div class="card-body">
+          <h3 class="h5 fw-semibold mb-3 text-body">Proyecto y despliegue</h3>
+          <ul class="small mb-0">
+            {% for highlight in project_highlights %}
+            <li>{{ highlight.description|safe }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="col-12 col-lg-4">
+      
+      <!-- Habilidades -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Tecnologías</h3>
+          <div class="d-flex flex-wrap gap-2 small">
+            {% for skill in tech_skills %}
+            <span class="badge {% if skill.is_highlighted %}text-bg-dark{% else %}text-bg-secondary{% endif %}">
+                {{ skill.name }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Nube & DevOps -->
+      <div class="card shadow-sm border-0">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Cloud & DevOps</h3>
+          <div class="d-flex flex-wrap gap-2 small mb-3">
+            {% for skill in cloud_skills %}
+            <span class="badge {% if skill.is_highlighted %}text-bg-dark{% else %}text-bg-secondary{% endif %}">
+                {{ skill.name }}
+            </span>
+            {% endfor %}
+          </div>
+          <p class="small text-secondary mb-0">
+            {{ profile.cloud_devops_description }}
+          </p>
+        </div>
+      </div>
+      
+      <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body">
+          <h3 class="h6 fw-semibold mb-3 text-body">Contacto</h3>
+          <ul class="list-unstyled small mb-0">
+            <li class="mb-2"><i class="bi bi-envelope me-2"></i><a href="mailto:{{ profile.email }}" class="link-body-emphasis text-decoration-none">{{ profile.email }}</a></li>
+            
+            {% if profile.website %}
+            <li class="mb-2"><i class="bi bi-globe me-2"></i><a href="{{ profile.website }}" target="_blank" class="link-body-emphasis text-decoration-none">{{ profile.website|cut:"https://"|cut:"http://" }}</a></li>
+            {% endif %}
+            
+            {% if profile.blog %}
+            <li class="mb-2"><i class="bi bi-book me-2"></i><a href="{{ profile.blog }}" target="_blank" class="link-body-emphasis text-decoration-none">Blog / Portafolio</a></li>
+            {% endif %}
+            
+            {% if profile.linkedin %}
+            <li class="mb-0"><i class="bi bi-linkedin me-2"></i><a href="{{ profile.linkedin }}" target="_blank" class="link-body-emphasis text-decoration-none">LinkedIn</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+{% else %}
+<div class="alert alert-info">Aún no se ha configurado un perfil de CV para este usuario.</div>
+{% endif %}
+<style>
+  :root { font-size: 14px; }
+
+  @media print {
+    @page { 
+      size: A4; 
+      margin: 1cm; 
+    } 
+
+    /* Reset de anchos para ocupar toda la página */
+    html, body { 
+      width: 100% !important;
+      height: auto !important;
+      background-color: #fff !important;
+      font-size: 12pt !important; /* Tamaño de letra estándar para impresión */
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .container, .row { 
+      width: 100% !important; 
+      margin: 0 !important; 
+      padding: 0 !important;
+      display: block !important; 
+    }
+
+    /* Forzar que las columnas ocupen el 100% del ancho */
+    .col-12, .col-lg-8, .col-lg-4 { 
+      width: 100% !important; 
+      max-width: 100% !important; 
+      flex: 0 0 100% !important;
+      display: block !important;
+    }
+
+    /* Ocultar botones y elementos web */
+    .navbar, footer, .btn, .bi-printer, .bi-envelope { display: none !important; }
+
+    /* Ajuste de tarjetas */
+    .card { 
+      border: none !important; 
+      border-bottom: 1px solid #eee !important; /* Línea sutil en vez de recuadro */
+      box-shadow: none !important;
+      break-inside: avoid;
+      margin-bottom: 0.5rem !important;
+    }
+
+    .card-body { padding: 0.5rem 0 !important; }
+
+    /* Compactar textos */
+    h1 { font-size: 22pt !important; margin-bottom: 5px !important; }
+    h2, h3 { font-size: 14pt !important; margin-top: 10px !important; margin-bottom: 5px !important; }
+    p, ul, li { font-size: 10.5pt !important; line-height: 1.3 !important; }
+    .badge { border: 1px solid #000 !important; color: #000 !important; background: none !important; }
+
+    /* Evitar que se corte el contenido */
+    .d-flex { display: flex !important; }
+    
+    /* Mostrar enlaces de contacto de forma compacta */
+    aside { margin-top: 1rem !important; }
+    .list-unstyled li { display: inline-block; margin-right: 15px; }
+  }
+</style>
+
+{% endblock %}

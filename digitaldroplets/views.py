@@ -6,42 +6,28 @@ from pydo import Client
 
 from datetime import datetime
 
-
+from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required 
 
 from django.contrib import messages
 from .services import crear_instancia_desde_snapshot, redimensionar_droplet, agregar_block_storage
 
 @login_required
-def crear_servidor_view(request):
-    if request.method == 'POST':
-        nombre = request.POST.get('nombre')
-        snapshot_id = request.POST.get('snapshot_id') 
+def descargar_factura_pdf_view(request, invoice_id):
+    client = Client(token=settings.DO_ACCESS_TOKEN)
+    try:
+        # Pydo tiene un método específico que nos devuelve los bytes del PDF
+        pdf_content = client.invoices.get_pdf(invoice_uuid=invoice_id)
         
-        try:
-            # 1. Instanciamos el cliente para consultar el snapshot
-            client = Client(token=settings.DO_ACCESS_TOKEN)
-            resp_snap = client.snapshots.get(snapshot_id=snapshot_id)
-            snapshot_data = resp_snap.get('snapshot', {})
-            
-            # 2. Obtenemos la primera región donde el snapshot esté disponible
-            regiones = snapshot_data.get('regions', [])
-            region_correcta = regiones[0] if regiones else 'nyc3'
-            
-            # 3. Llamamos al servicio pasándole la región correcta dinámicamente
-            crear_instancia_desde_snapshot(
-                                        nombre, 
-                                        snapshot_id, 
-                                        region=region_correcta,
-                                        nombre_proyecto="OlbapDevSystems"
-                                           )
-            
-            messages.success(request, f'Iniciando la creación del servidor "{nombre}" en la región {region_correcta.upper()}.')
-        except Exception as e:
-            messages.error(request, f'Error al crear la instancia: {str(e)}')
-            
-    return redirect('digital:lista_droplets')
-
+        # Preparamos la respuesta HTTP como un archivo PDF
+        response = HttpResponse(pdf_content, content_type='application/pdf')
+        # Obligamos al navegador a descargar el archivo con este nombre
+        response['Content-Disposition'] = f'attachment; filename="DO_factura_{invoice_id}.pdf"'
+        
+        return response
+    except Exception as e:
+        messages.error(request, f"No se pudo descargar el PDF: {e}")
+        return redirect('digital:lista_droplets')
 
 @login_required
 def upgrade_servidor_view(request, droplet_id):
@@ -103,27 +89,107 @@ def lista_droplets_view(request):
     client = Client(token=settings.DO_ACCESS_TOKEN)
     
     try:
-        # 1. Obtener los droplets
+        # 1. Obtener todos los droplets y snapshots
         resp_droplets = client.droplets.list()
-        droplets = resp_droplets.get('droplets', [])
+        todos_droplets = resp_droplets.get('droplets', [])
         
-        # 2. Obtener los snapshots (imágenes base del usuario)
-        # resource_type='droplet' filtra para no traer snapshots de volúmenes extra
         resp_snapshots = client.snapshots.list(resource_type='droplet')
         snapshots = resp_snapshots.get('snapshots', [])
         
+        # 2. Obtener métricas financieras y de cuenta
+        balance_info = client.balance.get() 
+        resp_account = client.account.get()
+        account_info = resp_account.get('account', {})
+        
+        # 3. Historial de facturas
+        resp_invoices = client.invoices.list()
+        facturas = resp_invoices.get('invoices', [])
+   
+        
+        # 4. Proyectos y agrupación de Droplets
+        resp_proyectos = client.projects.list()
+        lista_proyectos = resp_proyectos.get('projects', [])
+        
+        proyectos_data = []
+        droplets_asignados_ids = set()
+
+        for p in lista_proyectos:
+            # Consultar qué recursos pertenecen a este proyecto
+            resp_recursos = client.projects.list_resources(project_id=p['id'])
+            recursos = resp_recursos.get('resources', [])
+            
+            droplets_del_proyecto = []
+            for r in recursos:
+                if r['urn'].startswith('do:droplet:'):
+                    droplet_id = int(r['urn'].split(':')[-1])
+                    droplets_asignados_ids.add(droplet_id)
+                    
+                    # Buscar la info completa del droplet
+                    d_full = next((d for d in todos_droplets if d['id'] == droplet_id), None)
+                    if d_full:
+                        droplets_del_proyecto.append(d_full)
+            
+            proyectos_data.append({
+                'id': p['id'],
+                'name': p['name'],
+                'droplets': droplets_del_proyecto
+            })
+
+        # Agrupar droplets que no tengan proyecto asignado (por si acaso)
+        droplets_sin_proyecto = [d for d in todos_droplets if d['id'] not in droplets_asignados_ids]
+        
     except Exception as e:
-        droplets = []
+        todos_droplets = []
         snapshots = []
+        balance_info = {}
+        account_info = {}
+        facturas = []
+        proyectos_data = []
+        lista_proyectos = []
+        droplets_sin_proyecto = []
         print(f"Error al conectar con DigitalOcean: {e}")
         
     context = {
-        'droplets': droplets,
-        'snapshots': snapshots
+        'total_droplets_count': len(todos_droplets),
+        'snapshots': snapshots,
+        'balance_info': balance_info,
+        'account_info': account_info,
+        'facturas': facturas,
+        'proyectos_data': proyectos_data,
+        'lista_proyectos': lista_proyectos,
+        'droplets_sin_proyecto': droplets_sin_proyecto
     }
     
     return render(request, 'digitaldroplets/lista_droplets.html', context)
 
+@login_required
+def crear_servidor_view(request):
+    if request.method == 'POST':
+        nombre = request.POST.get('nombre')
+        snapshot_id = request.POST.get('snapshot_id')
+        nombre_proyecto = request.POST.get('proyecto_nombre') # Capturamos el proyecto dinámico
+        
+        try:
+            client = Client(token=settings.DO_ACCESS_TOKEN)
+            resp_snap = client.snapshots.get(snapshot_id=snapshot_id)
+            snapshot_data = resp_snap.get('snapshot', {})
+            
+            regiones = snapshot_data.get('regions', [])
+            region_correcta = regiones[0] if regiones else 'nyc3'
+            
+            # Pasamos el nombre del proyecto dinámico
+            crear_instancia_desde_snapshot(
+                nombre, 
+                snapshot_id, 
+                region=region_correcta,
+                nombre_proyecto=nombre_proyecto
+            )
+            
+            messages.success(request, f'Iniciando la creación del servidor "{nombre}" en el proyecto {nombre_proyecto}.')
+        except Exception as e:
+            messages.error(request, f'Error al crear la instancia: {str(e)}')
+            
+    return redirect('digital:lista_droplets')
 
 @login_required
 def crear_snapshot_view(request, droplet_id):

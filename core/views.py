@@ -82,6 +82,13 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         if not grupo_familiar or not apps_permitidas:
             context['widgets'] = widgets
             return context
+        # 5. PROYECTOS (Verificamos si alguna URL permitida contiene 'projects')
+        if any('projects' in url for url in apps_permitidas):
+            context['active_projects'] = Project.objects.filter(
+                owner=self.request.user, status__in=['active', 'planning', 'maintenance']
+            ).order_by('-updated_at')
+            widgets.append('core/widgets/proyectos.html')
+        
 
         # 2. FINANZAS (Verificamos si alguna URL permitida contiene 'gastos')
         if any('gastos' in url for url in apps_permitidas):
@@ -119,13 +126,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             ).order_by('-updated_at')
             widgets.append('core/widgets/notas.html')
 
-        # 5. PROYECTOS (Verificamos si alguna URL permitida contiene 'projects')
-        if any('projects' in url for url in apps_permitidas):
-            context['active_projects'] = Project.objects.filter(
-                owner=self.request.user, status__in=['active', 'planning', 'maintenance']
-            ).order_by('-updated_at')
-            widgets.append('core/widgets/proyectos.html')
-
+        
         # Enviamos la lista de HTMLs a renderizar
         context['widgets'] = widgets
         return context

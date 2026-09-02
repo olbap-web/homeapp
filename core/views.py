@@ -32,9 +32,8 @@ class CVView(TemplateView):
         
         user = User.objects.filter(username='190344762').first()
         
-        print(user)
         
-        profile = CVProfile.objects.get(user=user)
+        profile = CVProfile.objects.filter(user=user).first()
         
         
         if profile:

@@ -11,6 +11,59 @@ from django.contrib.auth.decorators import login_required
 from .models import Registro, Parametro, Plantilla, Linea 
 from .forms import PlantillaForm, RegistroForm, RegistroUpdateForm, LineaForm
 
+from django.db.models import Count
+
+
+@login_required
+def estadisticas_registros(request):
+    # Total de registros en el sistema
+    total_registros = Registro.objects.count()
+
+    # 1. Estadísticas por Estado
+    # Convertimos la tupla de ESTADO_GLOBAL a un diccionario para obtener los nombres legibles
+    estados_dict = dict(Registro.ESTADO_GLOBAL)
+    estadisticas_estado = Registro.objects.values('estado').annotate(total=Count('id')).order_by('-total')
+    
+    # Preparamos listas para la tabla y para los gráficos
+    nombres_estados = []
+    totales_estados = []
+    
+    for item in estadisticas_estado:
+        # Obtenemos el nombre legible (ej: de "pendiente_revision" a "Pendiente Revisión")
+        nombre_display = estados_dict.get(item['estado'], item['estado'])
+        item['estado_display'] = nombre_display
+        nombres_estados.append(nombre_display)
+        totales_estados.append(item['total'])
+
+    # 2. Estadísticas por Línea
+    estadisticas_linea = Registro.objects.values('linea__nombre').annotate(total=Count('id')).order_by('-total')
+    
+    nombres_lineas = []
+    totales_lineas = []
+    
+    for item in estadisticas_linea:
+        # Manejamos el caso en que un registro no tenga línea asignada (null)
+        nombre_linea = item['linea__nombre'] if item['linea__nombre'] else 'Sin Línea asignada'
+        item['linea_display'] = nombre_linea
+        nombres_lineas.append(nombre_linea)
+        totales_lineas.append(item['total'])
+
+    context = {
+        'total_registros': total_registros,
+        'estadisticas_estado': estadisticas_estado,
+        'estadisticas_linea': estadisticas_linea,
+        # Pasamos los datos en formato JSON para usarlos en Javascript (Gráficos)
+        'nombres_estados_json': json.dumps(nombres_estados),
+        'totales_estados_json': json.dumps(totales_estados),
+        'nombres_lineas_json': json.dumps(nombres_lineas),
+        'totales_lineas_json': json.dumps(totales_lineas),
+    }
+
+    return render(request, 'registro/estadisticas.html', context)
+
+
+
+
 @login_required
 def tablero_registros(request):
     linea_id = request.GET.get('linea_id')

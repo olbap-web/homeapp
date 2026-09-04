@@ -2,6 +2,8 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from django.db.models import Count
+
 class Plantilla(models.Model):
     nombre = models.CharField(max_length=255, unique=True, verbose_name="Nombre del Paso (Ej: Prop. Perfiles)")
     is_active = models.BooleanField(default=True, verbose_name="¿Está Activo?")

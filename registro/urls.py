@@ -17,6 +17,7 @@ urlpatterns = [
     # ... tus rutas anteriores ...
     path('lineas/', views.gestionar_lineas, name='gestionar_lineas'),
     path('lineas/editar/<int:linea_id>/', views.editar_linea, name='editar_linea'),
+    path('estadisticas/', views.estadisticas_registros, name='estadisticas_registros'),
     
 ]
 

@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    
+    <!-- CABECERA -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
+        <h2 class="mb-0 fw-bold">Estadísticas de Registros</h2>
+        <div class="d-flex gap-2">
+            <a href="{% url 'registro:tablero_registros' %}" class="btn btn-outline-secondary shadow-sm">
+                Volver al Tablero
+            </a>
+        </div>
+    </div>
+
+    <!-- TARJETA TOTAL GENERAL -->
+    <div class="row mb-4">
+        <div class="col-12 col-md-4">
+            <div class="card shadow-sm border-primary">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-muted">Total de Registros</h5>
+                    <h1 class="display-4 fw-bold text-primary">{{ total_registros }}</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN ESTADÍSTICAS (Tablas y Gráficos) -->
+    <div class="row">
+        <!-- Columna: Por Estado -->
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header ">
+                    <h5 class="mb-0 fw-bold">Registros por Estado</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Tabla (Sin clase table-hover) -->
+                    <table class="table table-bordered table-striped mb-4">
+                        <thead >
+                            <tr>
+                                <th>Estado</th>
+                                <th class="text-center">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in estadisticas_estado %}
+                            <tr>
+                                <td>{{ item.estado_display }}</td>
+                                <td class="text-center fw-bold">{{ item.total }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-center">No hay datos disponibles.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Contenedor del Gráfico -->
+                    <div style="position: relative; height:300px; width:100%">
+                        <canvas id="graficoEstados"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna: Por Línea -->
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header ">
+                    <h5 class="mb-0 fw-bold">Registros por Línea</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Tabla (Sin clase table-hover) -->
+                    <table class="table table-bordered table-striped mb-4">
+                        <thead >
+                            <tr>
+                                <th>Línea</th>
+                                <th class="text-center">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in estadisticas_linea %}
+                            <tr>
+                                <td>{{ item.linea_display }}</td>
+                                <td class="text-center fw-bold">{{ item.total }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-center">No hay datos disponibles.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Contenedor del Gráfico -->
+                    <div style="position: relative; height:300px; width:100%">
+                        <canvas id="graficoLineas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Importamos Chart.js desde CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Leemos los datos enviados desde Django
+    const nombresEstados = JSON.parse('{{ nombres_estados_json|safe }}');
+    const totalesEstados = JSON.parse('{{ totales_estados_json|safe }}');
+    
+    const nombresLineas = JSON.parse('{{ nombres_lineas_json|safe }}');
+    const totalesLineas = JSON.parse('{{ totales_lineas_json|safe }}');
+
+    // 1. Gráfico de Estados (Doughnut / Dona)
+    const ctxEstados = document.getElementById('graficoEstados').getContext('2d');
+    new Chart(ctxEstados, {
+        type: 'doughnut',
+        data: {
+            labels: nombresEstados,
+            datasets: [{
+                data: totalesEstados,
+                backgroundColor: [
+                    '#0d6efd', '#6c757d', '#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6610f2'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'right' }
+            }
+        }
+    });
+
+    // 2. Gráfico de Líneas (Bar / Barras horizontales)
+    const ctxLineas = document.getElementById('graficoLineas').getContext('2d');
+    new Chart(ctxLineas, {
+        type: 'bar',
+        data: {
+            labels: nombresLineas,
+            datasets: [{
+                label: 'Cantidad de Registros',
+                data: totalesLineas,
+                backgroundColor: '#0d6efd',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y', // Cambia a barras horizontales si las líneas tienen nombres muy largos
+            plugins: {
+                legend: { display: false } // Ocultamos la leyenda porque es un solo dato
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 } // Para que muestre números enteros
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

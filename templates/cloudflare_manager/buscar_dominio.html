@@ -1,0 +1,88 @@
+<!-- templates/cloudflare_manager/buscar_dominio.html -->
+{% extends "base.html" %}
+
+{% block title %}Buscar Dominios{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'cloudflare:dashboard' %}" class="text-decoration-none">
+        <i class="bi bi-arrow-left"></i> Volver al Dashboard
+    </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h4 class="card-title mb-3">Buscar Dominios Disponibles</h4>
+        <form method="GET" action="{% url 'cloudflare:buscar_dominio' %}">
+            <div class="input-group input-group-lg">
+                <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" class="form-control" 
+                       placeholder="Ingresa una palabra (ej: miproyecto)" 
+                       value="{{ query }}" required>
+                <button class="btn btn-primary px-4" type="submit">Buscar Variantes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if query %}
+    <h5 class="mb-3">Resultados para: <strong>{{ query }}</strong></h5>
+    
+    {% if resultados %}
+    <div class="table-responsive bg-body rounded shadow-sm">
+        <!-- Tabla estándar sin clase hover -->
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Dominio</th>
+                    <th>Estado</th>
+                    <th>Precio Estimado</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for res in resultados %}
+                <tr>
+                    <td class="fw-bold">{{ res.dominio }}</td>
+                    <td>
+                        {% if res.disponible and res.soportado %}
+                            <span class="badge bg-success">Disponible</span>
+                        {% elif not res.soportado %}
+                            <span class="badge bg-warning text-dark">No Soportado</span>
+                        {% else %}
+                            <span class="badge bg-danger">Ocupado</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if res.disponible and res.precio %}
+                            ${{ res.precio }} USD / año
+                        {% else %}
+                            --
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if res.disponible and res.soportado %}
+                            <!-- Recuerda: La compra se ejecuta después de validar el pago manual -->
+                            <form method="POST" action="#">
+                                {% csrf_token %}
+                                <input type="hidden" name="dominio" value="{{ res.dominio }}">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    Registrar
+                                </button>
+                            </form>
+                        {% else %}
+                            <button class="btn btn-secondary btn-sm" disabled>No Disponible</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        No se pudieron obtener resultados para esta búsqueda.
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

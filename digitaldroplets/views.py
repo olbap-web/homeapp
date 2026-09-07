@@ -10,14 +10,19 @@ from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required 
 
 from django.contrib import messages
-from .services import crear_instancia_desde_snapshot, redimensionar_droplet, agregar_block_storage
+from .services import (
+    get_client, 
+    crear_instancia_desde_snapshot, 
+    redimensionar_droplet, 
+    agregar_block_storage
+)
 
 @login_required
 def descargar_factura_pdf_view(request, invoice_id):
     client = Client(token=settings.DO_ACCESS_TOKEN)
     try:
         # Pydo tiene un método específico que nos devuelve los bytes del PDF
-        pdf_content = client.invoices.get_pdf(invoice_uuid=invoice_id)
+        pdf_content = client.invoices.get_pdf_by_uuid(invoice_uuid=invoice_id)
         
         # Preparamos la respuesta HTTP como un archivo PDF
         response = HttpResponse(pdf_content, content_type='application/pdf')

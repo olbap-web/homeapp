@@ -1,0 +1,77 @@
+<!-- templates/cloudflare_manager/dashboard.html -->
+{% extends "base.html" %}
+
+{% block title %}Dashboard Cloudflare{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="mb-0">Gestión de Dominios</h2>
+    </div>
+    <div class="col-auto">
+        <a href="{% url 'cloudflare:buscar_dominio' %}" class="btn btn-primary">
+            <i class="bi bi-cart-plus me-1"></i> Comprar Nuevo Dominio
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- SECCIÓN 1: Mis Dominios Activos -->
+    <div class="col-lg-8">
+        <h5 class="mb-3">Mis Dominios</h5>
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            {% for zona in dominios %}
+            <div class="col">
+                <div class="card h-100 shadow-sm transition hover-shadow">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title fw-bold mb-0">{{ zona.name }}</h5>
+                            <span class="badge {% if zona.status == 'active' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ zona.status|title }}
+                            </span>
+                        </div>
+                        <p class="card-text text-muted small mb-3">
+                            ID: {{ zona.id }}
+                        </p>
+                        <!-- Botón para ir a configurar subdominios -->
+                        <a href="{% url 'cloudflare:configurar_dominio' zona.id %}" class="btn btn-outline-secondary btn-sm w-100">
+                            <i class="bi bi-gear"></i> Configurar DNS
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info">No tienes dominios activos en esta cuenta.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: Resumen de Facturación -->
+    <div class="col-lg-4 mt-4 mt-lg-0">
+        <h5 class="mb-3">Resumen de Facturación</h5>
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for factura in facturas %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                        <div>
+                            <div class="fw-bold">{{ factura.type }}</div>
+                            <small class="text-muted">{{ factura.date|date:"d M Y" }}</small>
+                        </div>
+                        <div class="fw-bold text-success">
+                            ${{ factura.amount }} {{ factura.currency }}
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item p-3 text-muted">
+                        No hay historial de facturación reciente.
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

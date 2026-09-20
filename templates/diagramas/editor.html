@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Editor: {{ diagrama.nombre }}{% endblock %}
+
+{% block extra_head %}
+<!-- Drawflow CSS -->
+{% comment %} <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jerosoler/Drawflow/dist/drawflow.min.css"> {% endcomment %}
+  <link href="{% static "core/drawflow.min.css" %}" rel="stylesheet">
+
+<style>
+    /* Adaptar el contenedor Drawflow al espacio sobrante de la vista base */
+    #drawflow-container {
+        height: 70vh;
+        min-height: 500px;
+        background-color: var(--bs-tertiary-bg);
+        border: 1px solid var(--bs-border-color);
+        border-radius: 0.5rem;
+        position: relative;
+    }
+    
+    /* Estilos del nodo para que respeten el modo oscuro/claro de tu base */
+    {% comment %} .drawflow .drawflow-node {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+        border: 2px solid var(--bs-primary);
+        border-radius: 8px;
+        width: 220px;
+        padding: 15px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    } {% endcomment %}
+    
+    .drawflow .drawflow-node .title-box {
+        color: var(--bs-primary);
+        font-weight: bold;
+        border-bottom: 1px solid var(--bs-border-color);
+        padding-bottom: 5px;
+        margin-bottom: 10px;
+    }
+
+    /* ... tus estilos anteriores de #drawflow-container y .drawflow-node ... */
+
+    /* Estilos para hacer los inputs transparentes y editables */
+    .drawflow-node input.edit-title {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--bs-primary);
+        font-weight: bold;
+        font-size: 1rem;
+        outline: none;
+        border-bottom: 1px dashed transparent;
+        transition: border-color 0.2s;
+    }
+    .drawflow-node input.edit-title:focus {
+        border-bottom: 1px dashed var(--bs-primary);
+    }
+    
+    .drawflow .drawflow-node {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+        border: 2px solid var(--bs-primary);
+        border-radius: 8px;
+        /* Cambiamos el width fijo por min-width para que pueda expandirse */
+        min-width: 220px;
+        width: fit-content; 
+        padding: 15px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 2;
+    }
+    
+    .drawflow-node textarea.edit-fields {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--bs-body-color);
+        font-size: 0.85rem;
+        outline: none;
+        /* Habilita el estiramiento manual en cualquier dirección */
+        resize: both; 
+        min-height: 80px;
+        line-height: 1.5;
+        border-left: 2px solid transparent;
+        transition: border-color 0.2s;
+        /* Oculta la barra de scroll nativa para usar el auto-crecimiento */
+        overflow: hidden; 
+    }
+    .drawflow-node textarea.edit-fields:focus {
+        border-left: 2px solid var(--bs-warning);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 mb-4 transition">
+    <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+        <div>
+            <h4 class="mb-1 text-primary"><i class="bi bi-diagram-3"></i> {{ diagrama.nombre }}</h4>
+            <p class="text-muted mb-0 small">Arrastra y conecta nodos para diseñar la base de datos.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="agregarNodo()" class="btn btn-outline-primary rounded-pill shadow-sm">
+                <i class="bi bi-plus-circle"></i> Agregar Tabla
+            </button>
+            <button onclick="guardarDatos()" id="btn-guardar" class="btn btn-success rounded-pill shadow-sm">
+                <i class="bi bi-save"></i> Guardar Diagrama
+            </button>
+            <a href="{% url 'diagramas:list' %}" class="btn btn-secondary rounded-pill shadow-sm">
+                <i class="bi bi-arrow-left"></i> Volver
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Contenedor del Editor -->
+<div id="drawflow-container" class="shadow-sm"></div>
+
+{{ diagrama.contenido_json|json_script:"diagrama-data" }}
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Drawflow JS -->
+{% comment %} <script src="https://cdn.jsdelivr.net/gh/jerosoler/Drawflow/dist/drawflow.min.js"></script> {% endcomment %}
+ <script src="{% static 'core/drawflow.min.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const container = document.getElementById("drawflow-container");
+        const editor = new Drawflow(container);
+        
+        const htmlTabla = `
+            <div>
+                <div class="title-box">
+                    <i class="bi bi-table me-1"></i>
+                    <input type="text" df-nombre class="edit-title" placeholder="NombreTabla">
+                </div>
+                <div>
+                    <textarea df-campos class="edit-fields" spellcheck="false" 
+                              placeholder="id (PK)&#10;nuevo_campo"
+                              oninput="ajustarAltura(this)"></textarea>
+                </div>
+            </div>
+        `;
+
+        // 1. Iniciar el editor ANTES de importar
+        editor.start();
+
+        // 2. 🔥 LEER DATOS CON SEGURIDAD DESDE EL TAG DE DJANGO 🔥
+        const jsonText = document.getElementById('diagrama-data').textContent;
+        let datosGuardados = {};
+        
+        try {
+            datosGuardados = JSON.parse(jsonText);
+        } catch (e) {
+            console.log("Diagrama vacío o nuevo");
+        }
+
+        // Si existen datos previos y tienen la estructura de Drawflow, los cargamos
+        if (datosGuardados && datosGuardados.drawflow) {
+            editor.import(datosGuardados);
+        }
+
+        // 3. Función global para agregar tabla nueva
+        window.agregarNodo = function() {
+            const dataInicial = { "nombre": "Nueva_Tabla", "campos": "id (PK)\n" };
+            editor.addNode('tabla', 1, 1, 150, 150, 'tabla', dataInicial, htmlTabla);
+        }
+
+        // 4. Auto-ajustar altura
+        window.ajustarAltura = function(elemento) {
+            elemento.style.height = 'auto'; 
+            elemento.style.height = (elemento.scrollHeight) + 'px'; 
+            
+            const nodoPadre = elemento.closest('.drawflow-node');
+            if (nodoPadre) {
+                editor.updateConnectionNodes(nodoPadre.id);
+            }
+        }
+
+        // Recalcular el tamaño de las tablas cuando importamos el diagrama guardado
+        editor.on('import', function() {
+            setTimeout(() => {
+                document.querySelectorAll('textarea.edit-fields').forEach(textarea => {
+                    ajustarAltura(textarea);
+                });
+            }, 100); 
+        });
+
+        // 5. Guardar datos
+        window.guardarDatos = function() {
+            const btn = document.getElementById('btn-guardar');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Guardando...';
+            btn.disabled = true;
+
+            const exportData = editor.export();
+            
+            fetch("{% url 'diagramas:guardar_diagrama' diagrama.id %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ contenido: exportData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    btn.innerHTML = '<i class="bi bi-check-circle"></i> ¡Guardado!';
+                    btn.classList.replace('btn-success', 'btn-info');
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.classList.replace('btn-info', 'btn-success');
+                        btn.disabled = false;
+                    }, 2000);
+                } else {
+                    alert("Error al guardar: " + data.message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert("Error de conexión al guardar.");
+            });
+        }
+    });
+</script>
+{% endblock %}

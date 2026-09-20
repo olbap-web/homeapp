@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Planimetría{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-houses text-primary me-2"></i> Mis Planos</h2>
+    <a href="{% url 'planimetria:create' %}" class="btn btn-primary shadow-sm hover-shadow transition">
+        <i class="bi bi-plus-lg"></i> Nuevo Plano
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Nombre del Plano</th>
+                    <th>Escala</th>
+                    <th>Última Actualización</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for plano in planos %}
+                <tr>
+                    <td class="fw-bold">{{ plano.nombre }}</td>
+                    <td>{{ plano.escala_px_por_metro }} px/m</td>
+                    <td>{{ plano.actualizado_en|date:"d/m/Y H:i" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'planimetria:editor' plano.id %}" class="btn btn-sm btn-outline-success" title="Abrir AutoCAD">
+                            <i class="bi bi-vector-pen"></i> Dibujar
+                        </a>
+                        <a href="{% url 'planimetria:update' plano.id %}" class="btn btn-sm btn-outline-secondary" title="Editar config">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'planimetria:delete' plano.id %}" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-muted">
+                        No tienes planos creados en este Grupo Familiar.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

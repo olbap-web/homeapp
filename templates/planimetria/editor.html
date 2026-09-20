@@ -1,0 +1,507 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Editor Planimetría - {{ plano.nombre }}{% endblock %}
+
+{% block extra_head %}
+<!-- Cargamos Fabric.js y jsPDF desde CDN -->
+{% comment %} <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script> {% endcomment %}
+{% comment %} <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script> {% endcomment %}
+<script src="{% static 'core/fabric.min.js' %}"></script>
+<script src="{% static 'core/jspdf.umd.min.js' %}"></script>
+
+
+<style>
+    /* Tus estilos del canvas-wrapper aquí (los que ya teníamos) */
+    .canvas-wrapper {
+        display: flex;
+        justify-content: center;
+        overflow-x: auto;
+        background-color: var(--bs-tertiary-bg);
+        padding: 1rem;
+        border-radius: .5rem;
+    }
+    
+    .canvas-container {
+        margin: 0 auto;
+        border: 2px solid var(--bs-border-color);
+        background-color: var(--bs-body-bg);
+        background-image: linear-gradient(var(--bs-border-color) 1px, transparent 1px),
+                          linear-gradient(90deg, var(--bs-border-color) 1px, transparent 1px);
+        background-size: 50px 50px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+    
+    <!-- LADO IZQUIERDO: Botón Volver y Título -->
+    <div class="d-flex align-items-center gap-3">
+        <a href="{% url 'planimetria:list' %}" class="btn btn-outline-secondary btn-sm shadow-sm transition">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <h4 class="mb-0">
+            <i class="bi bi-rulers text-primary me-2"></i>{{ plano.nombre }}
+            <small class="text-muted fs-6 ms-2">Escala: {{ plano.escala_px_por_metro }}px = 1m</small>
+        </h4>
+    </div>
+    
+    <!-- LADO DERECHO: Barra de Herramientas -->
+    <div class="d-flex gap-2">
+        <div class="btn-group shadow-sm" role="group">
+            <button id="btn-dibujar" class="btn btn-outline-primary transition">
+                <i class="bi bi-pencil me-1"></i> Dibujar
+            </button>
+            <button id="btn-seleccionar" class="btn btn-outline-secondary transition active">
+                <i class="bi bi-cursor me-1"></i> Seleccionar
+            </button>
+            <button id="btn-eliminar" class="btn btn-outline-danger transition">
+                <i class="bi bi-eraser me-1"></i> Borrar
+            </button>
+        </div>
+
+        <div class="btn-group shadow-sm" role="group">
+            <button id="btn-pdf" class="btn btn-outline-dark transition">
+                <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+            </button>
+            <button id="btn-guardar" class="btn btn-success transition">
+                <i class="bi bi-save me-1"></i> Guardar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ... resto del html (token y canvas) ... -->
+<!-- Token CSRF necesario para el POST de guardado -->
+{% csrf_token %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="canvas-wrapper">
+            <!-- El Lienzo -->
+            <canvas id="planoCanvas" width="1200" height="800"></canvas>
+        </div>
+        <div class="text-muted small mt-2 text-center">
+            <i class="bi bi-info-circle me-1"></i> 
+            Usa "Dibujar Muro" y arrastra el mouse. Usa "Seleccionar" para mover muros existentes. Usa "Borrar" y haz clic en un muro para eliminarlo.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    // 1. Inicialización del Canvas
+    const canvas = new fabric.Canvas('planoCanvas', { 
+        selection: true,
+        preserveObjectStacking: true // Evita que los objetos salten al frente al seleccionarlos si no queremos
+    });
+    
+    // Escala inyectada desde Django (Ej: 50.0)
+    const escala = parseFloat("{{ plano.escala_px_por_metro|stringformat:'f' }}".replace(',', '.'));
+    
+
+    // FUNCIÓN PARA COLORES DINÁMICOS (Claro/Oscuro)
+    function obtenerEstilosCota() {
+        const tema = document.documentElement.getAttribute('data-bs-theme');
+        if (tema === 'dark') {
+            return { colorTexto: '#ffffff', colorFondo: 'rgba(0, 0, 0, 0.7)' }; // Texto blanco, fondo negro
+        } else {
+            return { colorTexto: '#000000', colorFondo: 'rgba(255, 255, 255, 0.8)' }; // Texto negro, fondo blanco
+        }
+    }
+
+    // OBSERVAR CAMBIOS DE TEMA PARA ACTUALIZAR COTAS EXISTENTES
+    const observerTema = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            if (mutation.attributeName === "data-bs-theme") {
+                let estilos = obtenerEstilosCota();
+                canvas.getObjects().forEach(grupo => {
+                    // Verificamos si es un muro (un grupo con linea y texto)
+                    if (grupo.type === 'group' && grupo.getObjects().length === 2 && grupo.item(1).type === 'text') {
+                        grupo.item(1).set({
+                            fill: estilos.colorTexto,
+                            backgroundColor: estilos.colorFondo
+                        });
+                    }
+                });
+                canvas.renderAll();
+            }
+        });
+    });
+    observerTema.observe(document.documentElement, { attributes: true });
+
+
+    let modoActual = 'seleccionar'; // 'seleccionar', 'dibujar', 'eliminar'
+    
+    // Variables temporales para el dibujo
+    let isDown = false;
+    let lineaActual = null;
+    let textoCotaActual = null;
+
+    // 2. Cargar datos previos si existen
+    const datosPrevios = {{ datos_graficos_json|safe }};
+    if (Object.keys(datosPrevios).length > 0) {
+        canvas.loadFromJSON(datosPrevios, () => {
+            canvas.renderAll();
+        });
+    }
+
+    // 3. Manejo de Botones (Barra de herramientas)
+    const btnDibujar = document.getElementById('btn-dibujar');
+    const btnSeleccionar = document.getElementById('btn-seleccionar');
+    const btnEliminar = document.getElementById('btn-eliminar');
+
+    function resetBotones() {
+        btnDibujar.classList.remove('active');
+        btnSeleccionar.classList.remove('active');
+        btnEliminar.classList.remove('active');
+        // Reactivamos la selección de todos los objetos por defecto
+        canvas.getObjects().forEach(o => o.set('selectable', true));
+    }
+
+    btnDibujar.addEventListener('click', function() {
+        resetBotones();
+        this.classList.add('active');
+        modoActual = 'dibujar';
+        canvas.defaultCursor = 'crosshair';
+        canvas.selection = false;
+        canvas.getObjects().forEach(o => o.set('selectable', false)); // Desactivar selección al dibujar
+    });
+
+    btnSeleccionar.addEventListener('click', function() {
+        resetBotones();
+        this.classList.add('active');
+        modoActual = 'seleccionar';
+        canvas.defaultCursor = 'default';
+        canvas.selection = true;
+    });
+
+    btnEliminar.addEventListener('click', function() {
+        resetBotones();
+        this.classList.add('active');
+        modoActual = 'eliminar';
+        canvas.defaultCursor = 'pointer';
+        canvas.selection = false;
+        canvas.getObjects().forEach(o => o.set('selectable', false)); // Se borran al hacer clic, no se seleccionan
+    });
+
+
+    // 4. LÓGICA DEL LIENZO (El "Motor AutoCAD")
+    
+    canvas.on('mouse:down', function(o) {
+        if (modoActual === 'eliminar') {
+            // Si hicimos clic en un objeto en modo eliminar, lo borramos
+            if (o.target) {
+                canvas.remove(o.target);
+            }
+            return;
+        }
+
+        if (modoActual !== 'dibujar') return;
+        
+        isDown = true;
+        let pointer = canvas.getPointer(o.e);
+        let points = [pointer.x, pointer.y, pointer.x, pointer.y];
+        
+        // Crear la línea
+        lineaActual = new fabric.Line(points, {
+            strokeWidth: 6,
+            fill: 'var(--bs-primary)',
+            stroke: 'var(--bs-primary)',
+            originX: 'center',
+            originY: 'center',
+            selectable: false,
+            evented: false,
+            strokeLineCap: 'round'
+        });
+        
+        // Crear el texto de la cota con los colores del tema actual
+        let estilos = obtenerEstilosCota();
+        textoCotaActual = new fabric.Text('0.00 m', {
+            fontSize: 16,
+            fontWeight: 'bold',
+            fill: estilos.colorTexto,
+            backgroundColor: estilos.colorFondo,
+            originX: 'center',
+            originY: 'center',
+            selectable: false,
+            evented: false
+        });
+
+        canvas.add(lineaActual, textoCotaActual);
+    });
+
+    canvas.on('mouse:move', function(o) {
+        if (!isDown || modoActual !== 'dibujar') return;
+        
+        let pointer = canvas.getPointer(o.e);
+        
+        // Actualizar el final de la línea
+        lineaActual.set({ x2: pointer.x, y2: pointer.y });
+        
+        // Matemáticas: Calcular distancia euclidiana
+        let x1 = lineaActual.x1, y1 = lineaActual.y1;
+        let x2 = lineaActual.x2, y2 = lineaActual.y2;
+        let distanciaPx = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        let distanciaMetros = (distanciaPx / escala).toFixed(2);
+        
+        // Posicionar el texto al medio de la línea
+        let angulo = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+        
+        textoCotaActual.set({
+            text: `${distanciaMetros} m`,
+            left: (x1 + x2) / 2,
+            top: ((y1 + y2) / 2) - 20, // 20px arriba del centro
+        });
+        
+        canvas.renderAll();
+    });
+
+    canvas.on('mouse:up', function(o) {
+        if (modoActual !== 'dibujar') return;
+        isDown = false;
+        
+        // Si la línea es muy corta (clic accidental), la borramos
+        let distanciaPx = Math.sqrt(Math.pow(lineaActual.x2 - lineaActual.x1, 2) + Math.pow(lineaActual.y2 - lineaActual.y1, 2));
+        if (distanciaPx < 10) {
+            canvas.remove(lineaActual, textoCotaActual);
+        } else {
+            // Agrupar línea y texto para que se muevan juntos en el modo "Seleccionar"
+            let grupo = new fabric.Group([lineaActual, textoCotaActual], {
+                selectable: false, // Inicia no seleccionable porque estamos en modo dibujo
+                hasControls: true,
+                hasBorders: true
+            });
+            
+            canvas.remove(lineaActual, textoCotaActual);
+            canvas.add(grupo);
+        }
+        
+        lineaActual = null;
+        textoCotaActual = null;
+    });
+
+    // 5. LÓGICA DE GUARDADO EN DJANGO (AJAX)
+    document.getElementById('btn-guardar').addEventListener('click', function() {
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const btn = this;
+        const textoOriginal = btn.innerHTML;
+        
+        // Feedback visual de guardado
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Guardando...';
+        btn.disabled = true;
+
+        fetch(window.location.href, { // Envía el POST a la misma URL de esta vista (DetailView)
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                datos_graficos: canvas.toJSON()
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.status === 'success') {
+                btn.classList.replace('btn-success', 'btn-info');
+                btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Guardado exitoso';
+                setTimeout(() => {
+                    btn.classList.replace('btn-info', 'btn-success');
+                    btn.innerHTML = textoOriginal;
+                    btn.disabled = false;
+                }, 2000);
+            } else {
+                throw new Error(data.mensaje);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert("Ocurrió un error al guardar: " + error.message);
+            btn.innerHTML = textoOriginal;
+            btn.disabled = false;
+        });
+    });
+    // 6. MODIFICAR MEDIDA DEL MURO (Doble Clic)
+    // MODIFICAR MEDIDA DEL MURO (Doble Clic - Versión Inmune a Saltos)
+    canvas.on('mouse:dblclick', function(opt) {
+        if (modoActual !== 'seleccionar' || !opt.target) return;
+        let grupo = opt.target;
+        
+        if (grupo.type === 'group' && grupo.getObjects().length === 2 && grupo.item(0).type === 'line') {
+            
+            let linea = grupo.item(0);
+            let texto = grupo.item(1);
+            let medidaActual = parseFloat(texto.text.replace(' m', ''));
+            
+            let input = prompt("Modificar medida del muro (en metros):", medidaActual);
+            if (input === null || input.trim() === "") return;
+            
+            let nuevaMedida = parseFloat(input.replace(',', '.'));
+            
+            if (!isNaN(nuevaMedida) && nuevaMedida > 0) {
+                
+                // 1. Obtenemos el centro real global y el ángulo de rotación
+                let center = grupo.getCenterPoint();
+                let anguloGrupoRad = (grupo.angle || 0) * Math.PI / 180;
+                
+                // Obtenemos el ángulo interno con el que se dibujó la línea originalmente
+                let dx = linea.x2 - linea.x1;
+                let dy = linea.y2 - linea.y1;
+                let anguloLineaRad = Math.atan2(dy, dx);
+                
+                // Ángulo total absoluto
+                let anguloTotal = anguloGrupoRad + anguloLineaRad;
+                
+                // 2. Calculamos los nuevos extremos del muro en coordenadas globales
+                let nuevaLongitudPx = nuevaMedida * escala;
+                let mitad = nuevaLongitudPx / 2;
+                
+                let nx1 = center.x - (Math.cos(anguloTotal) * mitad);
+                let ny1 = center.y - (Math.sin(anguloTotal) * mitad);
+                let nx2 = center.x + (Math.cos(anguloTotal) * mitad);
+                let ny2 = center.y + (Math.sin(anguloTotal) * mitad);
+                
+                // 3. Borramos el grupo viejo que se comportaba mal
+                canvas.remove(grupo);
+                
+                // 4. Dibujamos todo desde cero con las nuevas coordenadas
+                let nuevaLinea = new fabric.Line([nx1, ny1, nx2, ny2], {
+                    strokeWidth: 6,
+                    fill: 'var(--bs-primary)',
+                    stroke: 'var(--bs-primary)',
+                    originX: 'center',
+                    originY: 'center',
+                    strokeLineCap: 'round'
+                });
+                
+                let estilos = obtenerEstilosCota();
+                let nuevoTexto = new fabric.Text(`${nuevaMedida.toFixed(2)} m`, {
+                    fontSize: 16,
+                    fontWeight: 'bold',
+                    fill: estilos.colorTexto,
+                    backgroundColor: estilos.colorFondo,
+                    originX: 'center',
+                    originY: 'center',
+                    left: center.x,
+                    top: center.y - 20 // Subimos el texto 20px sobre el centro
+                });
+                
+                let nuevoGrupo = new fabric.Group([nuevaLinea, nuevoTexto], {
+                    selectable: true,
+                    hasControls: true,
+                    hasBorders: true
+                });
+                
+                // Agregamos al canvas y lo dejamos seleccionado
+                canvas.add(nuevoGrupo);
+                canvas.setActiveObject(nuevoGrupo);
+                canvas.renderAll();
+                
+            } else {
+                alert("Por favor ingresa un número válido mayor a 0.");
+            }
+        }
+    });
+    // 7. EXPORTAR A PDF
+    document.getElementById('btn-pdf').addEventListener('click', function() {
+        const btn = this;
+        const textoOriginal = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> PDF...';
+        btn.disabled = true;
+
+        // Limpiamos la selección actual para que no salgan los cuadritos azules de selección en el PDF
+        canvas.discardActiveObject();
+        
+        // 1. Guardar estado actual de estilos (por si el usuario está en modo oscuro)
+        const colorOriginalFondo = canvas.backgroundColor;
+        let estilosOriginales = [];
+        
+        // 2. Forzar modo claro para la impresión
+        canvas.backgroundColor = '#ffffff'; // Papel blanco
+        
+        canvas.getObjects().forEach(grupo => {
+            if (grupo.type === 'group' && grupo.getObjects().length === 2 && grupo.item(1).type === 'text') {
+                let texto = grupo.item(1);
+                // Guardamos cómo estaba
+                estilosOriginales.push({
+                    obj: texto,
+                    fill: texto.fill,
+                    bg: texto.backgroundColor
+                });
+                // Forzamos texto negro y fondo blanco
+                texto.set({
+                    fill: '#000000',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)'
+                });
+            }
+        });
+        canvas.renderAll();
+
+        // 3. Generar la imagen en alta calidad (escala 2x)
+        const imgData = canvas.toDataURL({
+            format: 'png',
+            multiplier: 2 
+        });
+
+        // 4. Restaurar el tema original inmediatamente
+        canvas.backgroundColor = colorOriginalFondo;
+        estilosOriginales.forEach(estilo => {
+            estilo.obj.set({
+                fill: estilo.fill,
+                backgroundColor: estilo.bg
+            });
+        });
+        canvas.renderAll();
+
+        // 5. Construir el documento PDF usando jsPDF
+        const { jsPDF } = window.jspdf;
+        // Creamos un PDF A4 en formato horizontal (Landscape)
+        const pdf = new jsPDF('landscape', 'mm', 'a4');
+        
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        // Mantener la proporción del canvas en el PDF
+        const canvasRatio = canvas.width / canvas.height;
+        const pdfRatio = pdfWidth / pdfHeight;
+        
+        let finalWidth = pdfWidth;
+        let finalHeight = pdfHeight;
+
+        if (canvasRatio > pdfRatio) {
+            finalHeight = pdfWidth / canvasRatio; // Se ajusta al ancho
+        } else {
+            finalWidth = pdfHeight * canvasRatio; // Se ajusta al alto
+        }
+        
+        // Centrar la imagen en la hoja A4
+        const x = (pdfWidth - finalWidth) / 2;
+        const y = (pdfHeight - finalHeight) / 2;
+
+        // Añadir Membrete/Título
+        pdf.setFontSize(12);
+        pdf.setTextColor(100);
+        pdf.text("Plano: {{ plano.nombre }}", 5, 9);
+
+        pdf.setFontSize(18);
+        pdf.setTextColor(0);
+        
+        // Estampar la imagen del canvas en el PDF
+        pdf.addImage(imgData, 'PNG', x, y + 10, finalWidth, finalHeight - 10); // +10 para dejar espacio al título
+        
+        // Descargar el archivo (Django slugify limpia el nombre del archivo)
+        pdf.save(`Plano_{{ plano.nombre|slugify }}.pdf`);
+        
+        // Restaurar el botón
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    });
+});
+</script>
+{% endblock %}

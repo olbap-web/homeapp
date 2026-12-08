@@ -1,4 +1,8 @@
+
 {% extends "base.html" %}
+{% load rut_tag %}
+
+
 {% block title %}{{ group.name }} | Grupo{% endblock %}
 
 {% block content %}
@@ -32,7 +36,7 @@
               <div class="text-secondary small">{{ m.user.email }}</div>
             </td>
             <td>
-              <div class="fw-medium">{{ m.user.username }}</div>
+              <div class="fw-medium">{{ m.user.username|formato_rut }}</div>
             </td>
             <td>{{ m.get_role_display }}</td>
             <td class="text-end">
@@ -133,7 +137,7 @@
             <div class="text-secondary small">{{ m.user.email }}</div>
           </td>
           <td>
-            <div class="fw-medium">{{ m.user.username}}</div>
+            <div class="fw-medium">{{ m.user.username|formato_rut}}</div>
           </td>
           <td>{{ m.get_role_display }}</td>
           <td class="text-end">

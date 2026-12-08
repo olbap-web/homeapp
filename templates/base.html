@@ -36,28 +36,30 @@
         get: getStoredTheme,
       };
     })();
+    if (localStorage.getItem('cgfp_sidebar_collapsed') === '1') {
+      document.documentElement.classList.add('sidebar-collapsed-init');
+    }
   </script>
 
-  <link href="{% static "core/bootstrap-icons.css" %}" rel="stylesheet">
-  <link href="{% static "core/bootstrap-5.3.8-dist/css/bootstrap.min.css" %}" rel="stylesheet">
+  <link href="{% static 'core/bootstrap-icons.css' %}" rel="stylesheet">
+  <link href="{% static 'core/bootstrap-5.3.8-dist/css/bootstrap.min.css' %}" rel="stylesheet">
 
   <style>
+    :root {
+      --cgfp-sidebar-width: 260px;
+    }
+
     /* ---------------------------------------------------
        1. DISEÑO DE FONDO PROFESIONAL Y MINIMALISTA
        --------------------------------------------------- */
-    html, body { 
-      height: 100%; 
-      margin: 0; 
-      display: flex; 
-      flex-direction: column; 
+    html, body {
+      min-height: 100vh;
+      margin: 0;
     }
-    
-    body { 
-      min-height: 100vh; 
+
+    body {
       background-color: var(--bs-body-bg);
-      
-      /* Ajuste de visibilidad: puntos ligeramente más grandes y con mayor contraste */
-      background-image: 
+      background-image:
         radial-gradient(rgba(var(--bs-body-color-rgb), 0.09) 1.5px, transparent 1.5px),
         linear-gradient(to bottom, rgba(var(--bs-primary-rgb), 0.08) 0%, transparent 400px);
       background-size: 24px 24px, 100% 100%;
@@ -65,19 +67,98 @@
     }
 
     /* ---------------------------------------------------
-       2. ELEMENTOS ESTRUCTURALES Y LAYOUT
+       2. LAYOUT SIDEBAR + CONTENIDO PRINCIPAL
        --------------------------------------------------- */
-    main { flex: 1 0 auto; }
-    footer { flex-shrink: 0; }
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+    @media (min-width: 992px) {
+      html.sidebar-collapsed-init .cgfp-sidebar {
+        display: none !important;
+      }
+      html.sidebar-collapsed-init .desktop-reopen-btn {
+        display: inline-flex;
+      }
+    }
 
-    /* Para que el nav destaque sutilmente sobre el fondo texturizado */
-    .navbar {
-      background-color: rgba(var(--bs-body-bg-rgb), 0.8) !important;
+    .app-content-wrapper {
+      flex: 1 1 auto;
+      min-width: 0; /* Evita desbordes horizontales con tablas/cards */
+      display: flex;
+      flex-direction: column;
+    }
+
+    main {
+      flex: 1 0 auto;
+    }
+
+    footer {
+      flex-shrink: 0;
+    }
+
+    /* Sidebar offcanvas responsivo */
+
+    /* Colapsar sidebar en escritorio  */
+    @media (min-width: 992px) {
+      body.sidebar-collapsed .cgfp-sidebar {
+        display: none !important;
+      }
+
+      .desktop-reopen-btn {
+        display: none;
+      }
+
+      body.sidebar-collapsed .desktop-reopen-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+      }
+    }
+    .cgfp-sidebar {
+      --bs-offcanvas-width: var(--cgfp-sidebar-width);
+      background-color: rgba(var(--bs-body-bg-rgb), 0.92);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      position: sticky; /* Hace que el menú acompañe al hacer scroll (opcional pero recomendado) */
-      top: 0;
-      z-index: 1030; /* Fuerza a la barra y sus dropdowns a estar por encima del resto */
+      z-index: 1045;
+    }
+
+    @media (min-width: 992px) {
+      .cgfp-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        width: var(--cgfp-sidebar-width);
+        flex-shrink: 0;
+        overflow-y: auto;
+      }
+    }
+
+    .mobile-topbar {
+      background-color: rgba(var(--bs-body-bg-rgb), 0.85) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 1030;
+    }
+
+    .cgfp-sidebar .nav-link {
+      border-radius: .5rem;
+      padding: .55rem .75rem;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      color: var(--bs-body-color);
+    }
+
+    .cgfp-sidebar .nav-link:hover {
+      background-color: var(--bs-tertiary-bg);
+    }
+
+    .cgfp-sidebar .nav-link.active {
+      background-color: rgba(var(--bs-primary-rgb), 0.14);
+      color: var(--bs-primary);
+      font-weight: 600;
     }
 
     /* Dropdown perfil: botón como enlace */
@@ -98,7 +179,8 @@
        3. AJUSTES MODO OSCURO (Tablas y Cards)
        --------------------------------------------------- */
     @media (prefers-color-scheme: dark) {
-      [data-bs-theme="dark"] .navbar { border-bottom-color: rgba(255,255,255,.08); }
+      [data-bs-theme="dark"] .cgfp-sidebar { border-right-color: rgba(255,255,255,.08); }
+      [data-bs-theme="dark"] .mobile-topbar { border-bottom-color: rgba(255,255,255,.08); }
       [data-bs-theme="dark"] footer { border-top-color: rgba(255,255,255,.08); }
     }
 
@@ -136,12 +218,12 @@
       gap: .5rem;
       align-items: flex-end;
     }
-    
+
     .fab-dock .btn {
       border-radius: 999px;
       box-shadow: 0 10px 20px rgba(0,0,0,.15);
     }
-    
+
     .fab-dock .btn-icon {
       padding: .7rem .9rem;
     }
@@ -153,9 +235,8 @@
 
     .hover-shadow:hover {
       box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.1);
-      /* background-color: #fff; <- Eliminado para que no rompa el dark mode en cards */
     }
-    
+
     .transition {
       transition: all 0.2s ease-in-out;
     }
@@ -164,33 +245,90 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  {% include "includes/nav.html" %}
+  <div class="app-shell">
+    {% include "includes/nav.html" %}
 
-  <main class="container py-4">
-    {% if messages %}
-      <div class="mb-3">
-        {% for message in messages %}
-          <div class="alert alert-{{ message.tags|default:'secondary' }} alert-dismissible fade show shadow-sm" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    <div class="app-content-wrapper">
+      {# Barra superior solo visible en pantallas menores a lg #}
+      <div class="d-none d-lg-flex align-items-center px-3 pt-3">
+  <button type="button"
+          class="btn btn-sm btn-outline-secondary desktop-reopen-btn"
+          data-sidebar-toggle
+          aria-label="Mostrar menú lateral">
+    <i class="bi bi-layout-sidebar-inset"></i>
+    <span>Menú</span>
+  </button>
+</div>
+      <header class="navbar mobile-topbar d-lg-none border-bottom sticky-top px-3 py-2">
+        <div class="d-flex align-items-center justify-content-between w-100">
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-secondary btn-sm"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#sidebarMenu"
+                    aria-controls="sidebarMenu"
+                    aria-label="Abrir menú lateral">
+              <i class="bi bi-list fs-5"></i>
+            </button>
+            <a class="navbar-brand fw-semibold d-flex align-items-center gap-2 m-0" href="{% url 'dashboard' %}">
+              <i class="bi bi-rocket-takeoff"></i>
+              <span>CGFP</span>
+            </a>
           </div>
-        {% endfor %}
-      </div>
-    {% endif %}
 
-    {% block content %}{% endblock %}
-  </main>
+          {% if user.is_authenticated and current_family_group %}
+            <span class="badge bg-secondary-subtle text-secondary border text-truncate" style="max-width: 140px;">
+              {{ current_family_group.name }}
+            </span>
+          {% endif %}
+        </div>
+      </header>
 
-  <footer class="border-top py-3 bg-body-tertiary mt-auto">
-    <div class="container small d-flex justify-content-between">
-      <span>© {% now "Y" %} Pablo Garrido Cid</span>
+      <main class="container-fluid container-lg py-4">
+        {% if messages %}
+          <div class="mb-3">
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'secondary' }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="border-top py-3 bg-body-tertiary mt-auto">
+        <div class="container-fluid container-lg small d-flex justify-content-between">
+          <span>© {% now "Y" %} Pablo Garrido Cid</span>
+        </div>
+      </footer>
     </div>
-  </footer>
+  </div>
 
   <script src="{% static 'core/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js' %}"></script>
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      const sidebarKey = 'cgfp_sidebar_collapsed';
+      const syncSidebarState = () => {
+        const collapsed = localStorage.getItem(sidebarKey) === '1';
+        document.body.classList.toggle('sidebar-collapsed', collapsed);
+        if (!collapsed) {
+          document.documentElement.classList.remove('sidebar-collapsed-init');
+        }
+      };
+
+      document.querySelectorAll('[data-sidebar-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = localStorage.getItem(sidebarKey) === '1' ? '0' : '1';
+          localStorage.setItem(sidebarKey, next);
+          syncSidebarState();
+        });
+      });
+
+      syncSidebarState();
       const btn = document.getElementById("logoutBtn");
       if (btn) {
         btn.addEventListener("click", (e) => {

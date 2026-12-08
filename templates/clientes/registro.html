@@ -1,5 +1,95 @@
 {% extends "base.html" %}
 
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const rutInput = document.getElementById('id_username');
+  if (!rutInput) return;
+
+  const form = rutInput.closest('form');
+
+  const errorFeedback = document.createElement('div');
+  errorFeedback.className = 'invalid-feedback fw-bold';
+  errorFeedback.textContent = 'El RUT ingresado no es válido.';
+  rutInput.insertAdjacentElement('afterend', errorFeedback);
+
+  function limpiarRut(valor) {
+    return (valor || '').replace(/[^0-9kK]/g, '').toUpperCase();
+  }
+
+  function calcularDv(cuerpo) {
+    let suma = 0;
+    let multiplo = 2;
+
+    for (let i = cuerpo.length - 1; i >= 0; i--) {
+      suma += parseInt(cuerpo.charAt(i), 10) * multiplo;
+      multiplo = multiplo < 7 ? multiplo + 1 : 2;
+    }
+
+    const resto = 11 - (suma % 11);
+    if (resto === 11) return '0';
+    if (resto === 10) return 'K';
+    return String(resto);
+  }
+
+  function esRutValido(rutCompleto) {
+    const limpio = limpiarRut(rutCompleto);
+    // RUT típicos tienen entre 7 y 8 dígitos de cuerpo + 1 DV (8 o 9 caracteres)
+    if (limpio.length < 8 || limpio.length > 9) return false;
+
+    const cuerpo = limpio.slice(0, -1);
+    const dvIngresado = limpio.slice(-1);
+
+    if (!/^\d+$/.test(cuerpo)) return false;
+    return calcularDv(cuerpo) === dvIngresado;
+  }
+
+  function formatearRut(rutCompleto) {
+    const limpio = limpiarRut(rutCompleto);
+    if (limpio.length < 2) return limpio;
+
+    const cuerpo = limpio.slice(0, -1);
+    const dv = limpio.slice(-1);
+    const cuerpoFormateado = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `${cuerpoFormateado}-${dv}`;
+  }
+
+  rutInput.addEventListener('input', function () {
+    rutInput.classList.remove('is-invalid');
+  });
+
+  rutInput.addEventListener('blur', function () {
+    const valor = rutInput.value.trim();
+    if (!valor) {
+      rutInput.classList.remove('is-invalid');
+      return;
+    }
+
+    rutInput.value = formatearRut(valor);
+    if (!esRutValido(rutInput.value)) {
+      rutInput.classList.add('is-invalid');
+    } else {
+      rutInput.classList.remove('is-invalid');
+    }
+  });
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      const valor = rutInput.value.trim();
+      if (valor) {
+        rutInput.value = formatearRut(valor);
+      }
+      if (!esRutValido(rutInput.value)) {
+        e.preventDefault();
+        rutInput.classList.add('is-invalid');
+        rutInput.focus();
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center align-items-center mt-4">
     <div class="col-md-7 col-lg-5">

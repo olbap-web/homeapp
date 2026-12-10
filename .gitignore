@@ -3,6 +3,7 @@
 .evn/
 .env
 
+env/
 environment_*.py
 
 # requirement.txt

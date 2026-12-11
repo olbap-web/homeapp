@@ -97,7 +97,13 @@
         {% for inv in grupo_cat.items %}
           <div class="card border-0 shadow-sm border-start border-4 {% if inv.cantidad == 0 %}border-danger{% elif inv.bajo_stock %}border-warning{% else %}border-success{% endif %} mb-2">
             <div class="card-body py-2 px-3">
-              <div class="d-flex justify-content-between align-items-center gap-2">
+              <div class="d-flex justify-content-between align-items-center gap-2" 
+                          type="button"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#accionesInv{{ inv.id }}"
+
+                          aria-expanded="false"
+                          aria-controls="accionesInv{{ inv.id }}">
                 <div class="min-w-0">
                   <h3 class="h6 mb-1 fw-bold text-body-emphasis text-truncate">{{ inv.producto.nombre }}</h3>
                   <div class="small text-muted">
@@ -122,7 +128,7 @@
                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ inv.cantidad }} un.</span>
                   {% endif %}
 
-                  <button class="btn btn-sm btn-outline-secondary"
+                  {% comment %} <button class="btn btn-sm btn-outline-secondary"
                           type="button"
                           data-bs-toggle="collapse"
                           data-bs-target="#accionesInv{{ inv.id }}"
@@ -132,7 +138,7 @@
                           title="Mover stock o enviar a lista">
                           
                     <i class="bi bi-sliders"></i>
-                  </button>
+                  </button> {% endcomment %}
                   <a class="btn btn-sm btn-outline-secondary"
                             href="{% url 'inventario:editar_producto' inv.producto.id %}"
                             title="Editar producto">

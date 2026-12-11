@@ -17,9 +17,15 @@ urlpatterns = [
         views.ActualizarStockMinimoView.as_view(),
         name="actualizar_stock_minimo",
     ),
+    
     # Catálogo global y creación de productos
     path("catalogo/", views.CatalogoProductoListView.as_view(), name="catalogo"),
     path("productos/nuevo/", views.ProductoCreateView.as_view(), name="crear_producto"),
+    path(
+        "productos/<int:pk>/editar/",
+        views.ProductoUpdateView.as_view(),
+        name="editar_producto",
+    ),
     # Carrito / Lista de compras
     path("carrito/", views.CarritoDetalleView.as_view(), name="carrito"),
     path(

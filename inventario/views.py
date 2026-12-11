@@ -5,7 +5,7 @@ from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, ListView
+from django.views.generic import CreateView, ListView, UpdateView
 
 from .models import (
     Carrito,
@@ -167,6 +167,55 @@ class InventarioListView(LoginRequiredMixin, FamilyGroupMixin, ListView):
         )
         return context
 
+
+class ProductoUpdateView(LoginRequiredMixin, FamilyGroupMixin, UpdateView):
+    """
+    Modifica un producto del catálogo global (nombre, categoría, tipo o precio referencial).
+    """
+
+    model = Producto
+    template_name = "inventario/editar_producto.html"
+    fields = ["nombre", "categoria_producto", "tipo_producto", "categoria_gasto", "monto"]
+    context_object_name = "producto"
+    success_url = reverse_lazy("inventario:panel")
+
+    def get_queryset(self):
+        # Producto es catálogo global compartido; no depende de family_group
+        return Producto.objects.filter(is_active=True).select_related(
+            "categoria_producto", "tipo_producto", "categoria_gasto"
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            {
+                "grupo_familiar": self.get_family_group(),
+                "categorias": Categoria.objects.filter(is_active=True),
+                "tipos": ProductoTipo.objects.filter(is_active=True),
+            }
+        )
+        return context
+
+    def form_valid(self, form):
+        nombre = (form.cleaned_data.get("nombre") or "").strip()
+        if not nombre:
+            messages.error(self.request, "El nombre del producto es obligatorio.")
+            return self.form_invalid(form)
+
+        form.instance.nombre = nombre
+        try:
+            response = super().form_valid(form)
+        except IntegrityError:
+            messages.error(
+                self.request,
+                "Ya existe otro producto con ese mismo nombre y tipo en el catálogo.",
+            )
+            return self.form_invalid(form)
+
+        messages.success(
+            self.request, f"Producto '{self.object.nombre}' actualizado."
+        )
+        return response
 
 class RegistrarMovimientoView(LoginRequiredMixin, FamilyGroupMixin, View):
     """Registra ENTRADA, SALIDA o AJUSTE sobre un ítem del inventario del grupo familiar."""

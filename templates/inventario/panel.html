@@ -126,11 +126,18 @@
                           type="button"
                           data-bs-toggle="collapse"
                           data-bs-target="#accionesInv{{ inv.id }}"
+
                           aria-expanded="false"
                           aria-controls="accionesInv{{ inv.id }}"
                           title="Mover stock o enviar a lista">
+                          
                     <i class="bi bi-sliders"></i>
                   </button>
+                  <a class="btn btn-sm btn-outline-secondary"
+                            href="{% url 'inventario:editar_producto' inv.producto.id %}"
+                            title="Editar producto">
+                            <i class="bi bi-pencil"></i>
+                          </a>
                 </div>
               </div>
 

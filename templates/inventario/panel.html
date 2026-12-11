@@ -89,9 +89,9 @@
           <h2 class="h6 mb-0 fw-bold text-body-emphasis">
             <i class="bi bi-tag me-1 text-primary"></i>{{ grupo_cat.nombre }}
           </h2>
-          <span class="badge bg-secondary-subtle text-secondary border">
+          {% comment %} <span class="badge bg-secondary-subtle text-secondary border">
             {{ grupo_cat.items|length }}
-          </span>
+          </span> {% endcomment %}
         </div>
 
         {% for inv in grupo_cat.items %}

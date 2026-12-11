@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo Producto{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="h4 mb-0">
+      <i class="bi bi-plus-circle me-2 text-primary"></i>Registrar Producto
+    </h1>
+    {% comment %} <small class="text-muted">Se añadirá al catálogo global y se vinculará al inventario de {{ grupo_familiar }}</small> {% endcomment %}
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'inventario:panel' %}">
+    <i class="bi bi-arrow-left me-1"></i> Volver al Inventario
+  </a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-bold border-bottom py-2">
+        <i class="bi bi-info-square me-2 text-info"></i> Datos del Producto y Stock Inicial
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="id_nombre" class="form-label small fw-semibold">Nombre del producto <span class="text-danger">*</span></label>
+            <input type="text"
+                   id="id_nombre"
+                   name="nombre"
+                   class="form-control"
+                   placeholder="Ej. Aceite Maravilla 1L"
+                   required>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-md-6">
+              <label for="id_categoria" class="form-label small fw-semibold">Categoría</label>
+              <select id="id_categoria" name="categoria_producto" class="form-select">
+                <option value="">Sin categoría</option>
+                {% for cat in categorias %}
+                  <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="id_tipo" class="form-label small fw-semibold">Tipo de producto</label>
+              <select id="id_tipo" name="tipo_producto" class="form-select">
+                <option value="">Sin tipo</option>
+                {% for t in tipos %}
+                  <option value="{{ t.id }}">{{ t.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+              <label for="id_monto" class="form-label small fw-semibold">Precio referencial ($)</label>
+              <input type="number" id="id_monto" name="monto" min="0" value="0" class="form-control">
+            </div>
+            <div class="col-6 col-md-4">
+              <label for="id_stock_inicial" class="form-label small fw-semibold">Stock inicial ({{ grupo_familiar }})</label>
+              <input type="number" id="id_stock_inicial" name="stock_inicial" min="0" value="0" class="form-control">
+            </div>
+            <div class="col-6 col-md-4">
+              <label for="id_stock_minimo" class="form-label small fw-semibold">Stock mínimo</label>
+              <input type="number" id="id_stock_minimo" name="stock_minimo" min="0" value="0" class="form-control">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{% url 'inventario:panel' %}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i> Guardar Producto
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Catálogo Global{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="h4 mb-0">
+      <i class="bi bi-collection me-2 text-primary"></i>Catálogo Global de Productos
+    </h1>
+    {% comment %} <small class="text-muted">Compartido entre todos los grupos para evitar duplicados · Tu grupo: {{ grupo_familiar }}</small> {% endcomment %}
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'inventario:panel' %}">
+      <i class="bi bi-box-seam me-1"></i> Mi Inventario
+    </a>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'inventario:carrito' %}">
+      <i class="bi bi-cart3 me-1"></i> Lista de Compras
+    </a>
+    <a class="btn btn-primary btn-sm" href="{% url 'inventario:crear_producto' %}">
+      <i class="bi bi-plus-lg me-1"></i> Nuevo Producto
+    </a>
+  </div>
+</div>
+
+<form class="row g-2 mb-4 align-items-end" method="get">
+  <div class="col-12 col-md-4">
+    <label class="form-label small opacity-75 fw-semibold">Buscar producto</label>
+    <input type="text"
+           class="form-control form-control-sm"
+           name="q"
+           value="{{ filtro_q }}"
+           placeholder="Ej. Arroz, Detergente...">
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small opacity-75 fw-semibold">Categoría</label>
+    <select class="form-select form-select-sm" name="categoria" onchange="this.form.submit()">
+      <option value="">Todas</option>
+      {% for cat in categorias %}
+        <option value="{{ cat.id }}" {% if filtro_categoria == cat.id|stringformat:"s" %}selected{% endif %}>
+          {{ cat.nombre }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small opacity-75 fw-semibold">Tipo</label>
+    <select class="form-select form-select-sm" name="tipo" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for t in tipos %}
+        <option value="{{ t.id }}" {% if filtro_tipo == t.id|stringformat:"s" %}selected{% endif %}>
+          {{ t.nombre }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-md-2 d-flex gap-1">
+    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Buscar</button>
+    {% if filtro_q or filtro_categoria or filtro_tipo %}
+      <a href="{% url 'inventario:catalogo' %}" class="btn btn-sm btn-outline-light text-body border">×</a>
+    {% endif %}
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0" style="font-size: 0.85rem;">
+      <thead class="bg-body-tertiary">
+        <tr>
+          <th class="ps-3 py-2">Producto</th>
+          <th>Categoría / Tipo</th>
+          <th class="text-end">Ref.</th>
+          <th class="text-center">Tu Stock</th>
+          <th class="text-end pe-3">A Lista de Compras</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+          <tr>
+            <td class="ps-3 fw-semibold text-body-emphasis">
+              {{ fila.producto.nombre }}
+              {% if fila.cantidad_en_carrito %}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">
+                  En lista: {{ fila.cantidad_en_carrito }}
+                </span>
+              {% endif %}
+            </td>
+            <td class="text-muted">
+              {{ fila.producto.categoria_producto.nombre|default:"—" }}
+              {% if fila.producto.tipo_producto %}
+                <span class="opacity-75">· {{ fila.producto.tipo_producto.nombre }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end fw-semibold text-success-emphasis">
+              ${{ fila.producto.monto|intcomma }}
+            </td>
+            <td class="text-center">
+              {% if fila.inventario %}
+                {% if fila.inventario.cantidad == 0 %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">0</span>
+                {% elif fila.inventario.bajo_stock %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ fila.inventario.cantidad }}</span>
+                {% else %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">{{ fila.inventario.cantidad }}</span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">Sin registro</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-3">
+              <form method="post" action="{% url 'inventario:agregar_al_carrito' fila.producto.id %}" class="d-inline-flex align-items-center justify-content-end gap-1">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'inventario:catalogo' %}">
+                <input type="number"
+                       name="cantidad"
+                       value="1"
+                       min="1"
+                       class="form-control form-control-sm"
+                       style="width: 62px;"
+                       aria-label="Cantidad a agregar">
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-cart-plus"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4 text-muted">
+              No se encontraron productos en el catálogo global.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

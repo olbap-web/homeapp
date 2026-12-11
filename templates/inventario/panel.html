@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Inventario{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="h4 mb-0">
+      <i class="bi bi-box-seam me-2 text-primary"></i>Inventario
+    </h1>
+    {% comment %} <small class="text-muted">{{ grupo_familiar }}</small> {% endcomment %}
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'inventario:carrito' %}">
+      <i class="bi bi-cart3 me-1"></i> Lista de Compras
+      {% if carrito.items.count %}
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">{{ carrito.items.count }}</span>
+      {% endif %}
+    </a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'inventario:catalogo' %}">
+      <i class="bi bi-collection me-1"></i> Catálogo
+    </a>
+    <a class="btn btn-primary btn-sm" href="{% url 'inventario:crear_producto' %}">
+      <i class="bi bi-plus-lg me-1"></i> Nuevo Producto
+    </a>
+  </div>
+</div>
+
+<form class="row g-2 mb-4 align-items-center" method="get">
+  <div class="col-12 col-sm-6 col-md-5">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text bg-body"><i class="bi bi-search text-muted"></i></span>
+      <input type="text"
+             class="form-control"
+             name="q"
+             value="{{ filtro_q }}"
+             placeholder="Buscar producto...">
+      {% if filtro_q or solo_bajo_stock %}
+        <a href="{% url 'inventario:panel' %}" class="btn btn-outline-secondary" title="Limpiar filtros">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-auto">
+    <div class="form-check mb-0">
+      <input class="form-check-input"
+             type="checkbox"
+             id="bajoStockCheck"
+             name="bajo_stock"
+             value="1"
+             {% if solo_bajo_stock %}checked{% endif %}
+             onchange="this.form.submit()">
+      <label class="form-check-label small fw-semibold" for="bajoStockCheck">
+        Bajo stock
+        {% if bajo_stock_count %}
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1">{{ bajo_stock_count }}</span>
+        {% endif %}
+      </label>
+    </div>
+  </div>
+
+  {% if bajo_stock_count %}
+    <div class="col-auto ms-sm-auto">
+      <button type="submit"
+              form="formBajoStockLista"
+              class="btn btn-sm btn-outline-warning">
+        <i class="bi bi-cart-plus me-1"></i> Pasar bajo stock a lista
+      </button>
+    </div>
+  {% endif %}
+</form>
+
+{% if bajo_stock_count %}
+  <form id="formBajoStockLista" method="post" action="{% url 'inventario:agregar_bajo_stock_al_carrito' %}" class="d-none">
+    {% csrf_token %}
+  </form>
+{% endif %}
+
+<div class="row g-4">
+  {# Columna principal (orden-1 en móvil y escritorio): Productos agrupados por categoría #}
+  <div class="col-12 col-lg-7 order-1">
+    {% for grupo_cat in categorias_inventario %}
+      <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom border-bottom-subtle">
+          <h2 class="h6 mb-0 fw-bold text-body-emphasis">
+            <i class="bi bi-tag me-1 text-primary"></i>{{ grupo_cat.nombre }}
+          </h2>
+          <span class="badge bg-secondary-subtle text-secondary border">
+            {{ grupo_cat.items|length }}
+          </span>
+        </div>
+
+        {% for inv in grupo_cat.items %}
+          <div class="card border-0 shadow-sm border-start border-4 {% if inv.cantidad == 0 %}border-danger{% elif inv.bajo_stock %}border-warning{% else %}border-success{% endif %} mb-2">
+            <div class="card-body py-2 px-3">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <div class="min-w-0">
+                  <h3 class="h6 mb-1 fw-bold text-body-emphasis text-truncate">{{ inv.producto.nombre }}</h3>
+                  <div class="small text-muted">
+                    {% if inv.producto.tipo_producto %}
+                      <span>{{ inv.producto.tipo_producto.nombre }}</span>
+                      <span class="mx-1">·</span>
+                    {% endif %}
+                    {% if inv.producto.monto %}
+                      <span class="text-success-emphasis fw-semibold">${{ inv.producto.monto|intcomma }}</span>
+                      <span class="mx-1">·</span>
+                    {% endif %}
+                    <span>Mín: {{ inv.stock_minimo }}</span>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                  {% if inv.cantidad == 0 %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Agotado (0)</span>
+                  {% elif inv.bajo_stock %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">Bajo: {{ inv.cantidad }}</span>
+                  {% else %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ inv.cantidad }} un.</span>
+                  {% endif %}
+
+                  <button class="btn btn-sm btn-outline-secondary"
+                          type="button"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#accionesInv{{ inv.id }}"
+                          aria-expanded="false"
+                          aria-controls="accionesInv{{ inv.id }}"
+                          title="Mover stock o enviar a lista">
+                    <i class="bi bi-sliders"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="collapse mt-3 pt-3 border-top border-bottom-subtle" id="accionesInv{{ inv.id }}">
+                <form method="post" action="{% url 'inventario:registrar_movimiento' inv.id %}" class="row g-2 align-items-center mb-2">
+                  {% csrf_token %}
+                  <div class="col-5 col-sm-3">
+                    <select name="tipo" class="form-select form-select-sm" aria-label="Tipo">
+                      {% for code, label in tipos_movimiento %}
+                        <option value="{{ code }}">{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-3 col-sm-2">
+                    <input type="number" name="cantidad" min="0" value="1" class="form-control form-control-sm text-center" required>
+                  </div>
+                  <div class="col-4 col-sm-4">
+                    <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo...">
+                  </div>
+                  <div class="col-12 col-sm-3 d-grid">
+                    <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+                  </div>
+                </form>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1">
+                  <form method="post" action="{% url 'inventario:agregar_al_carrito' inv.producto.id %}" class="d-inline-flex align-items-center gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'inventario:panel' %}">
+                    <input type="number" name="cantidad" value="1" min="1" class="form-control form-control-sm" style="width: 60px;">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                      <i class="bi bi-cart-plus me-1"></i> A lista
+                    </button>
+                  </form>
+
+                  <form method="post" action="{% url 'inventario:actualizar_stock_minimo' inv.id %}" class="d-inline-flex align-items-center gap-1">
+                    {% csrf_token %}
+                    <span class="small text-muted">Mínimo:</span>
+                    <input type="number" name="stock_minimo" value="{{ inv.stock_minimo }}" min="0" class="form-control form-control-sm" style="width: 60px;">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Guardar</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+    {% empty %}
+      <div class="alert alert-secondary small">
+        No hay productos en el inventario con este filtro. Revisa el
+        <a href="{% url 'inventario:catalogo' %}" class="alert-link">catálogo global</a> o
+        <a href="{% url 'inventario:crear_producto' %}" class="alert-link">crea un producto</a>.
+      </div>
+    {% endfor %}
+  </div>
+
+  {# Columna secundaria (orden-2): Últimos movimientos #}
+  <div class="col-12 col-lg-5 order-2">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-bold border-bottom py-2">
+        <i class="bi bi-clock-history me-2 text-info"></i> Últimos Movimientos
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" style="font-size: 0.8rem;">
+          <thead class="bg-body-tertiary">
+            <tr>
+              <th class="ps-3 py-2">Producto</th>
+              <th class="text-center">Tipo</th>
+              <th class="text-end">Cant.</th>
+              <th class="text-end pe-3">Hora</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for mov in movimientos_recientes %}
+              <tr>
+                <td class="ps-3 fw-semibold">{{ mov.inventario.producto.nombre }}</td>
+                <td class="text-center">
+                  {% if mov.tipo == 'ENTRADA' %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">+{{ mov.cantidad }}</span>
+                  {% elif mov.tipo == 'SALIDA' %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">-{{ mov.cantidad }}</span>
+                  {% else %}
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">={{ mov.cantidad }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-end text-muted">{{ mov.get_tipo_display }}</td>
+                <td class="text-end pe-3 text-muted">{{ mov.created_at|date:"d/m H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-3 text-muted">Sin movimientos aún.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .border-bottom-subtle { border-bottom: 1px solid var(--bs-border-color-translucent); }
+</style>
+{% endblock %}

@@ -19,9 +19,9 @@
         <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">{{ carrito.items.count }}</span>
       {% endif %}
     </a>
-    <a class="btn btn-outline-secondary btn-sm" href="{% url 'inventario:catalogo' %}">
+    {% comment %} <a class="btn btn-outline-secondary btn-sm" href="{% url 'inventario:catalogo' %}">
       <i class="bi bi-collection me-1"></i> Catálogo
-    </a>
+    </a> {% endcomment %}
     <a class="btn btn-primary btn-sm" href="{% url 'inventario:crear_producto' %}">
       <i class="bi bi-plus-lg me-1"></i> Nuevo Producto
     </a>
@@ -97,26 +97,14 @@
         {% for inv in grupo_cat.items %}
           <div class="card border-0 shadow-sm border-start border-4 {% if inv.cantidad == 0 %}border-danger{% elif inv.bajo_stock %}border-warning{% else %}border-success{% endif %} mb-2">
             <div class="card-body py-2 px-3">
-              <div class="d-flex justify-content-between align-items-center gap-2" 
-                          type="button"
-                          data-bs-toggle="collapse"
-                          data-bs-target="#accionesInv{{ inv.id }}"
-
-                          aria-expanded="false"
-                          aria-controls="accionesInv{{ inv.id }}">
+              <div class="d-flex justify-content-between align-items-center gap-2"
+                   role="button"
+                   data-bs-toggle="collapse"
+                   data-bs-target="#accionesInv{{ inv.id }}"
+                   aria-expanded="false"
+                   aria-controls="accionesInv{{ inv.id }}">
                 <div class="min-w-0">
                   <h3 class="h6 mb-1 fw-bold text-body-emphasis text-truncate">{{ inv.producto.nombre }}</h3>
-                  <div class="small text-muted">
-                    {% if inv.producto.tipo_producto %}
-                      <span>{{ inv.producto.tipo_producto.nombre }}</span>
-                      <span class="mx-1">·</span>
-                    {% endif %}
-                    {% if inv.producto.monto %}
-                      <span class="text-success-emphasis fw-semibold">${{ inv.producto.monto|intcomma }}</span>
-                      <span class="mx-1">·</span>
-                    {% endif %}
-                    <span>Mín: {{ inv.stock_minimo }}</span>
-                  </div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -127,62 +115,102 @@
                   {% else %}
                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ inv.cantidad }} un.</span>
                   {% endif %}
-
-                  {% comment %} <button class="btn btn-sm btn-outline-secondary"
-                          type="button"
-                          data-bs-toggle="collapse"
-                          data-bs-target="#accionesInv{{ inv.id }}"
-
-                          aria-expanded="false"
-                          aria-controls="accionesInv{{ inv.id }}"
-                          title="Mover stock o enviar a lista">
-                          
-                    <i class="bi bi-sliders"></i>
-                  </button> {% endcomment %}
-                  <a class="btn btn-sm btn-outline-secondary"
-                            href="{% url 'inventario:editar_producto' inv.producto.id %}"
-                            title="Editar producto">
-                            <i class="bi bi-pencil"></i>
-                          </a>
                 </div>
               </div>
 
               <div class="collapse mt-3 pt-3 border-top border-bottom-subtle" id="accionesInv{{ inv.id }}">
-                <form method="post" action="{% url 'inventario:registrar_movimiento' inv.id %}" class="row g-2 align-items-center mb-2">
-                  {% csrf_token %}
-                  <div class="col-5 col-sm-3">
-                    <select name="tipo" class="form-select form-select-sm" aria-label="Tipo">
-                      {% for code, label in tipos_movimiento %}
-                        <option value="{{ code }}">{{ label }}</option>
-                      {% endfor %}
-                    </select>
-                  </div>
-                  <div class="col-3 col-sm-2">
-                    <input type="number" name="cantidad" min="0" value="1" class="form-control form-control-sm text-center" required>
-                  </div>
-                  <div class="col-4 col-sm-4">
-                    <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo...">
-                  </div>
-                  <div class="col-12 col-sm-3 d-grid">
-                    <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
-                  </div>
-                </form>
+                <div class="vstack gap-3">
+                  {# 1. Precio referencial y acceso a edición del producto #}
+                  <div class="d-flex justify-content-between align-items-center bg-body-tertiary rounded-2 px-3 py-2">
+                    <div>
+                      <span class="small text-muted d-block">Precio referencial</span>
+                      {% if inv.producto.monto %}
+                        <span class="fw-bold text-success-emphasis">${{ inv.producto.monto|intcomma }}</span>
+                      {% else %}
+                        <span class="small text-muted">No definido</span>
+                      {% endif %}
+                    </div>
 
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1">
-                  <form method="post" action="{% url 'inventario:agregar_al_carrito' inv.producto.id %}" class="d-inline-flex align-items-center gap-1">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{% url 'inventario:panel' %}">
-                    <input type="number" name="cantidad" value="1" min="1" class="form-control form-control-sm" style="width: 60px;">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                      <i class="bi bi-cart-plus me-1"></i> A lista
-                    </button>
-                  </form>
+                    <a class="btn btn-sm btn-outline-secondary"
+                       href="{% url 'inventario:editar_producto' inv.producto.id %}"
+                       title="Editar producto">
+                      <i class="bi bi-pencil me-1"></i> Editar
+                    </a>
+                  </div>
 
-                  <form method="post" action="{% url 'inventario:actualizar_stock_minimo' inv.id %}" class="d-inline-flex align-items-center gap-1">
+                  {# 2. Acciones rápidas: enviar a lista de compras y ajustar stock mínimo #}
+                  <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                      <form method="post" action="{% url 'inventario:agregar_al_carrito' inv.producto.id %}" class="h-100">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'inventario:panel' %}">
+                        <label class="form-label small text-muted mb-1">Enviar a lista de compras</label>
+                        <div class="input-group input-group-sm">
+                          <input type="number"
+                                 name="cantidad"
+                                 value="1"
+                                 min="1"
+                                 class="form-control text-center"
+                                 aria-label="Cantidad para lista de compras">
+                          <button type="submit" class="btn btn-outline-primary">
+                            <i class="bi bi-cart-plus me-1"></i> A lista
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                      <form method="post" action="{% url 'inventario:actualizar_stock_minimo' inv.id %}" class="h-100">
+                        {% csrf_token %}
+                        <label class="form-label small text-muted mb-1">Stock mínimo</label>
+                        <div class="input-group input-group-sm">
+                          <input type="number"
+                                 name="stock_minimo"
+                                 value="{{ inv.stock_minimo }}"
+                                 min="0"
+                                 class="form-control text-center"
+                                 aria-label="Stock mínimo">
+                          <button type="submit" class="btn btn-outline-secondary">Guardar</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+
+                  {# 3. Registro de movimiento de inventario #}
+                  <form method="post" action="{% url 'inventario:registrar_movimiento' inv.id %}" class="border-top border-bottom-subtle pt-3">
                     {% csrf_token %}
-                    <span class="small text-muted">Mínimo:</span>
-                    <input type="number" name="stock_minimo" value="{{ inv.stock_minimo }}" min="0" class="form-control form-control-sm" style="width: 60px;">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Guardar</button>
+                    <label class="form-label small fw-semibold text-body-emphasis mb-2">
+                      <i class="bi bi-arrow-left-right me-1 text-primary"></i> Registrar movimiento
+                    </label>
+                    <div class="row g-2 mb-4">
+                      <div class="col-7 col-sm-4">
+                        <select name="tipo" class="form-select form-select-sm" aria-label="Tipo de movimiento">
+                          {% for code, label in tipos_movimiento %}
+                            <option value="{{ code }}">{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-5 col-sm-3 mb-3">
+                        <input type="number"
+                               name="cantidad"
+                               min="0"
+                               value="1"
+                               class="form-control form-control-sm text-center"
+                               aria-label="Cantidad del movimiento"
+                               required>
+                      </div>
+                      {% comment %} <div class="col-12 col-sm-5">
+                        <input type="text"
+                               name="motivo"
+                               class="form-control form-control-sm"
+                               placeholder="Motivo (opcional)...">
+                      </div> {% endcomment %}
+                      <div class="col-12 mt-2 d-grid">
+                        <button type="submit" class="btn btn-sm btn-primary">
+                          <i class="bi bi-check2-circle me-1"></i> Guardar movimiento
+                        </button>
+                      </div>
+                    </div>
                   </form>
                 </div>
               </div>

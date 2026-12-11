@@ -14,9 +14,11 @@ config/
 
 __py*/
 
+*:Zone.Ide*
+
 # bootstrap/
 
-core/static/core/*
+# core/static/core/*
 
 static/*
 

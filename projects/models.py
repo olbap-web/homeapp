@@ -137,7 +137,7 @@ class Task(TimeStampedModel):
 
 class TaskComment(TimeStampedModel):
     """
-    Bitácora de comentarios, cambios o avances registrados sobre una tarea.
+    Bitácora de comentarios, cambios o iteraciones registrados sobre una tarea.
     """
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='comments')
     author = models.ForeignKey(
@@ -148,13 +148,15 @@ class TaskComment(TimeStampedModel):
         related_name='task_comments',
     )
     comment = models.TextField(verbose_name="Comentario / Bitácora")
+    is_iteration = models.BooleanField(default=False, verbose_name="Es iteración")
 
     class Meta:
         ordering = ['created_at']
 
     def __str__(self):
-        author_name = self.author.username if self.author else "Sistema"
-        return f"{author_name} en {self.task.title} ({self.created_at.strftime('%d/%m/%Y %H:%M')})"
+        tag = "[Iteración] " if self.is_iteration else ""
+        author_name = self.author.first_name or self.author.username if self.author else "Sistema"
+        return f"{tag}{author_name} en {self.task.title} ({self.created_at.strftime('%d/%m/%Y %H:%M')})"
 
 
 class Sprint(TimeStampedModel):

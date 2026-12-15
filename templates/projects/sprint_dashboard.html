@@ -479,14 +479,23 @@
                 <input type="hidden" name="action" value="add_task_comment">
                 <input type="hidden" name="task_id" value="{{ task.id }}">
                 <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
+
                 <label class="form-label small fw-semibold mb-1">Nueva observación en bitácora</label>
-                <div class="input-group input-group-sm">
+                <div class="input-group input-group-sm mb-2">
                   <input type="text" name="comment_text" class="form-control" placeholder="Escribe un avance, bloqueo, commit o nota técnica..." required>
                   <button class="btn btn-primary" type="submit">
                     <i class="bi bi-send me-1"></i> Guardar
                   </button>
                 </div>
+
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_iteration" value="1" id="isIteration-{{ task.id }}">
+                  <label class="form-check-label small text-muted" for="isIteration-{{ task.id }}">
+                    Marcar como <strong>iteración</strong> (se considerará para el % de avance y resultado obtenido al exportar a Excel)
+                  </label>
+                </div>
               </form>
+
             </div>
 
             <div class="modal-footer">

@@ -162,46 +162,89 @@ def export_sprint_excel(request):
         ws_tareas.cell(row, 12).value = "sin bloqueo"
         ws_tareas.cell(row, 13).value = task.feature.title
 
-        # N: Observaciones
+        # N: Observaciones generales de la bitácora
+        all_comments = list(task.comments.all())
         comments_list = [
-            f"{c.created_at.strftime('%d/%m %H:%M')}: {c.comment}"
-            for c in task.comments.all()
+            f"{c.created_at.strftime('%d/%m %H:%M')}: {c.comment}\n"
+            for c in all_comments
         ]
         ws_tareas.cell(row, 14).value = (
-            " | ".join(comments_list) if comments_list else "sin observaciones"
+            "".join(comments_list).strip() if comments_list else "sin observaciones"
         )
 
         # O: Profesional responsable
         if task.assignee:
-            ws_tareas.cell(row, 15).value = task.assignee.first_name or task.assignee.username
+            full_name = f"{task.assignee.first_name} {task.assignee.last_name}".strip()
+            ws_tareas.cell(row, 15).value = full_name or task.assignee.username
 
-        # P: Criterio de medición -> 'Hitos ponderados'
-        ws_tareas.cell(row, 16).value = "Hitos ponderados"
+        # Filtrar SOLO observaciones marcadas como iteración
+        iterations = [c for c in all_comments if getattr(c, "is_iteration", False)]
+        iter_count = len(iterations)
 
-        # Q: Justificación | R: Resultado obtenido / Evidencia
-        avance_pct = 1.0 if task.is_completed else 0.0
-        evidencia_texto = (
-            comments_list[-1]
-            if comments_list
-            else (
+        if task.is_completed:
+            avance_pct = 1.0
+        elif iter_count > 0:
+            avance_pct = round(min(iter_count * 0.25, 0.90), 2)
+        else:
+            avance_pct = 0.0
+
+        # P: Criterio de medición | T: % Avance manual
+        ws_tareas.cell(row, 16).value = "Unidades verificadas"
+        ws_tareas.cell(row, 20).value = avance_pct
+
+        # Q: Justificación | R: Resultado obtenido / Evidencia (solo iteraciones)
+        if iterations:
+            iter_lines = [
+                f"{it.created_at.strftime('%d/%m %H:%M')}: {it.comment}"
+                for it in iterations
+            ]
+            evidencia_texto = (
+                f"Iteraciones ({iter_count}) — Avance Aproximado {int(avance_pct * 100)}%"
+                # + "\n".join(iter_lines)
+            )
+            ws_tareas.cell(row, 17).value = (
+                f"Avance calculado a partir de {iter_count} iteración(es) registrada(s) "
+                f"en '{task.feature.title}'."
+            )
+        else:
+            evidencia_texto = (
                 f"Completada en {active_sprint.name}."
                 if (task.is_completed and active_sprint)
-                else ("Completada." if task.is_completed else "Sin avance acreditado")
+                else ("Completada." if task.is_completed else "Sin iteraciones registradas")
             )
-        )
+            ws_tareas.cell(row, 17).value = (
+                f"Tarea {'completada' if task.is_completed else 'en ejecución'} "
+                f"asociada a '{task.feature.title}'."
+            )
 
-        ws_tareas.cell(row, 17).value = (
-            f"Tarea {'completada' if task.is_completed else 'en ejecución'} "
-            f"asociada a '{task.feature.title}'."
-        )
         ws_tareas.cell(row, 18).value = evidencia_texto
 
-        # Registrar 1 hito con ponderación 100% (1.0) en 'Hitos ponderados'
-        if hito_row <= max_hito_rows:
+        # Crear una fila en 'Hitos ponderados' por cada observación marcada como iteración
+        if iterations:
+            weight_per_iter = round(1.0 / iter_count, 4)
+            for it_idx, it in enumerate(iterations):
+                if hito_row > max_hito_rows:
+                    break
+                # Ajustar último peso para asegurar suma exacta de 1.0
+                weight = (
+                    round(1.0 - weight_per_iter * (iter_count - 1), 4)
+                    if it_idx == iter_count - 1
+                    else weight_per_iter
+                )
+                iter_avance = 1.0 if task.is_completed else 0.5
+                ws_hitos.cell(hito_row, 1).value = task_ref
+                ws_hitos.cell(hito_row, 3).value = it.comment
+                ws_hitos.cell(hito_row, 4).value = weight
+                ws_hitos.cell(hito_row, 5).value = iter_avance
+                ws_hitos.cell(hito_row, 7).value = (
+                    f"{it.created_at.strftime('%d/%m/%Y %H:%M')} - {it.comment}"
+                )
+                hito_row += 1
+        elif hito_row <= max_hito_rows:
             ws_hitos.cell(hito_row, 1).value = task_ref
             ws_hitos.cell(hito_row, 3).value = task.title
-            ws_hitos.cell(hito_row, 4).value = 1.0  # 100% de ponderación para la tarea
-            ws_hitos.cell(hito_row, 5).value = avance_pct
+            ws_hitos.cell(hito_row, 4).value = 1.0
+            ws_hitos.cell(hito_row, 5).value = 1.0 if task.is_completed else 0.0
             ws_hitos.cell(hito_row, 7).value = evidencia_texto
             hito_row += 1
 
@@ -220,6 +263,8 @@ def export_sprint_excel(request):
     )
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
 
 
 def _get_active_family_group(request):
@@ -391,6 +436,7 @@ def sprint_dashboard(request):
             task_id = request.POST.get('task_id')
             sprint_id = request.POST.get('sprint_id') or None
             comment_text = (request.POST.get('comment_text') or '').strip()
+            is_iteration = request.POST.get('is_iteration') == '1'
 
             task = get_object_or_404(Task, id=task_id, feature__project=active_project)
             if comment_text:
@@ -398,11 +444,14 @@ def sprint_dashboard(request):
                     task=task,
                     author=request.user,
                     comment=comment_text,
+                    is_iteration=is_iteration,
                 )
-                messages.success(request, "Comentario agregado a la bitácora de la tarea.")
+                msg = "Iteración registrada en la tarea." if is_iteration else "Comentario agregado a la bitácora de la tarea."
+                messages.success(request, msg)
             else:
                 messages.warning(request, "El comentario no puede estar vacío.")
             return redirect(build_redirect_url(active_project.id, sprint_id))
+
 
         # 5. Agregar una tarea existente del proyecto al Sprint
         elif action == 'assign_task':

@@ -1,0 +1,443 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dineug/erd-editor/main/json-schema/schema.json",
+  "version": "3.0.0",
+  "settings": {
+    "originX": 0,
+    "originY": 0,
+    "zoomLevel": 1,
+    "show": 431,
+    "database": 4,
+    "databaseName": "",
+    "canvasType": "ERD",
+    "language": 1,
+    "tableNameCase": 4,
+    "columnNameCase": 2,
+    "bracketType": 1,
+    "relationshipDataTypeSync": true,
+    "columnOrder": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "maxWidthComment": -1,
+    "lockSettings": 63
+  },
+  "doc": {
+    "tableIds": [
+      "03hezaxf7zkx99iq8lnlfn47g",
+      "03hezba6ys4gc6iehoyuyp2eg",
+      "03hezbgp4npz6xqcxpspyoycx",
+      "03hezbpygi7nuiiq6a1i1lr6n",
+      "03hezbtrqlb6fwvrqey5ysp6z",
+      "03hezc026y5syin42f1lcm1va",
+      "03hezcidy4v4jicghkj5p19ol"
+    ],
+    "relationshipIds": [
+      "03hezbkh5xqcu9yhhm4vjt42e",
+      "03hezbms76r6g0paar3o7f4ln",
+      "03hezbtibeb87yadhefdlbcok",
+      "03hezc2pyc1vi7tc9j40myipn",
+      "03hezc9zeuztwd7g8w2lu929u",
+      "03hezcm55c2ruw5i1ayq9pzi2"
+    ]
+  },
+  "collections": {
+    "tableEntities": {
+      "03hezaxf7zkx99iq8lnlfn47g": {
+        "id": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "tarea",
+        "columnIds": [
+          "03hezaz7zyu7dqj81yfv6h0qt",
+          "03hezbkh5s3ycjmp9qc2rf1rf",
+          "03hezb06rh4sgwfctea91aofe",
+          "03hezb23v02h3r1fexp4h7w1z",
+          "03hezb2ztnaulovtadkiw9hxq",
+          "03hezb6bwa9yf5e3zoqsaz6ta"
+        ],
+        "ui": {
+          "x": 324,
+          "y": 264
+        }
+      },
+      "03hezba6ys4gc6iehoyuyp2eg": {
+        "id": "03hezba6ys4gc6iehoyuyp2eg",
+        "name": "iteracion",
+        "columnIds": [
+          "03hezbavfyda6cbyc2g8wclb3",
+          "03hezbms719os2ucvn2nqqf4v",
+          "03hezbc2oms999pjjkdl2fokr",
+          "03hezbdlrug3prr5hu0qjye59"
+        ],
+        "ui": {
+          "x": 159,
+          "y": 545
+        }
+      },
+      "03hezbgp4npz6xqcxpspyoycx": {
+        "id": "03hezbgp4npz6xqcxpspyoycx",
+        "name": "tarea_estado",
+        "columnIds": [
+          "03hezbh8fwq4683j6xpx3vjad",
+          "03hezbhi73os92qswqt0qtfum",
+          "03hezbj25wroywmnex0auhdz9"
+        ],
+        "ui": {
+          "x": 139,
+          "y": 56
+        }
+      },
+      "03hezbpygi7nuiiq6a1i1lr6n": {
+        "id": "03hezbpygi7nuiiq6a1i1lr6n",
+        "name": "sprint_detalle",
+        "columnIds": [
+          "03hezbqsqzzj0yednpu0aug6c",
+          "03hezbtibeb87yadhedgwgq0b",
+          "03hezc9zeuztwd7g8vyzr9bzk",
+          "03hezbrnvf3dvz3draxxcttil"
+        ],
+        "ui": {
+          "x": 759,
+          "y": 82
+        }
+      },
+      "03hezbtrqlb6fwvrqey5ysp6z": {
+        "id": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "sprint",
+        "columnIds": [
+          "03hezbudnkdyq15nwqoxkt1db",
+          "03hezc2py6lhbbrkm81eeq654",
+          "03hezcm55c2ruw5i1avjbad5i",
+          "03hezbv4mtgjck72vqjs8ly7e",
+          "03hezbwkemzftnk5pouzrda59",
+          "03hezc7gpwmbdqdley35ofrkg",
+          "03hezc86vub1akkzyczeejwqb"
+        ],
+        "ui": {
+          "x": 912.8297,
+          "y": 327.0214
+        }
+      },
+      "03hezc026y5syin42f1lcm1va": {
+        "id": "03hezc026y5syin42f1lcm1va",
+        "name": "usuario(Django)",
+        "columnIds": [
+          "03hezc0kpn56v254euyt9qnuh"
+        ],
+        "ui": {
+          "x": 1360.0211,
+          "y": 70.0638
+        }
+      },
+      "03hezcidy4v4jicghkj5p19ol": {
+        "id": "03hezcidy4v4jicghkj5p19ol",
+        "name": "proyecto(projects.models)",
+        "comment": "ya existe",
+        "columnIds": [
+          "03hezcj6lucu6gnjokwiciaex"
+        ],
+        "ui": {
+          "x": 1094.9786,
+          "y": 685.7766
+        }
+      }
+    },
+    "tableColumnEntities": {
+      "03hezaz7zyu7dqj81yfv6h0qt": {
+        "id": "03hezaz7zyu7dqj81yfv6h0qt",
+        "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      },
+      "03hezb06rh4sgwfctea91aofe": {
+        "id": "03hezb06rh4sgwfctea91aofe",
+        "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "nombre",
+        "dataType": "VARCHAR",
+        "options": 8
+      },
+      "03hezb23v02h3r1fexp4h7w1z": {
+        "id": "03hezb23v02h3r1fexp4h7w1z",
+        "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "descripcion",
+        "dataType": "VARCHAR",
+        "options": 0
+      },
+      "03hezb2ztnaulovtadkiw9hxq": {
+        "id": "03hezb2ztnaulovtadkiw9hxq",
+        "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "fecha_creacion",
+        "dataType": "DATE",
+        "options": 0
+      },
+      "03hezb6bwa9yf5e3zoqsaz6ta": {
+        "id": "03hezb6bwa9yf5e3zoqsaz6ta",
+        "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "is_active",
+        "dataType": "BOOL",
+        "options": 0
+      },
+      "03hezbkh5s3ycjmp9qc2rf1rf": {
+        "id": "03hezbkh5s3ycjmp9qc2rf1rf",
+        "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+        "name": "tarea_estado_id",
+        "dataType": "BIGINT",
+        "options": 8
+      },
+      "03hezbavfyda6cbyc2g8wclb3": {
+        "id": "03hezbavfyda6cbyc2g8wclb3",
+        "tableId": "03hezba6ys4gc6iehoyuyp2eg",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      },
+      "03hezbc2oms999pjjkdl2fokr": {
+        "id": "03hezbc2oms999pjjkdl2fokr",
+        "tableId": "03hezba6ys4gc6iehoyuyp2eg",
+        "name": "comentario",
+        "dataType": "TEXT",
+        "options": 0
+      },
+      "03hezbdlrug3prr5hu0qjye59": {
+        "id": "03hezbdlrug3prr5hu0qjye59",
+        "tableId": "03hezba6ys4gc6iehoyuyp2eg",
+        "name": "fecha_creacion",
+        "dataType": "DATETIME",
+        "options": 0
+      },
+      "03hezbms719os2ucvn2nqqf4v": {
+        "id": "03hezbms719os2ucvn2nqqf4v",
+        "tableId": "03hezba6ys4gc6iehoyuyp2eg",
+        "name": "tarea_id",
+        "dataType": "BIGINT",
+        "options": 8
+      },
+      "03hezbh8fwq4683j6xpx3vjad": {
+        "id": "03hezbh8fwq4683j6xpx3vjad",
+        "tableId": "03hezbgp4npz6xqcxpspyoycx",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      },
+      "03hezbhi73os92qswqt0qtfum": {
+        "id": "03hezbhi73os92qswqt0qtfum",
+        "tableId": "03hezbgp4npz6xqcxpspyoycx",
+        "name": "nombre",
+        "dataType": "VARCHAR",
+        "options": 0
+      },
+      "03hezbj25wroywmnex0auhdz9": {
+        "id": "03hezbj25wroywmnex0auhdz9",
+        "tableId": "03hezbgp4npz6xqcxpspyoycx",
+        "name": "is_active",
+        "dataType": "BOOL",
+        "options": 0
+      },
+      "03hezbqsqzzj0yednpu0aug6c": {
+        "id": "03hezbqsqzzj0yednpu0aug6c",
+        "tableId": "03hezbpygi7nuiiq6a1i1lr6n",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      },
+      "03hezbrnvf3dvz3draxxcttil": {
+        "id": "03hezbrnvf3dvz3draxxcttil",
+        "tableId": "03hezbpygi7nuiiq6a1i1lr6n",
+        "name": "is_active",
+        "dataType": "BOOL",
+        "options": 0
+      },
+      "03hezbtibeb87yadhedgwgq0b": {
+        "id": "03hezbtibeb87yadhedgwgq0b",
+        "tableId": "03hezbpygi7nuiiq6a1i1lr6n",
+        "name": "tarea_id",
+        "dataType": "BIGINT",
+        "options": 8
+      },
+      "03hezc9zeuztwd7g8vyzr9bzk": {
+        "id": "03hezc9zeuztwd7g8vyzr9bzk",
+        "tableId": "03hezbpygi7nuiiq6a1i1lr6n",
+        "name": "sprint_id",
+        "dataType": "BIGINT",
+        "options": 8
+      },
+      "03hezbudnkdyq15nwqoxkt1db": {
+        "id": "03hezbudnkdyq15nwqoxkt1db",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      },
+      "03hezbv4mtgjck72vqjs8ly7e": {
+        "id": "03hezbv4mtgjck72vqjs8ly7e",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "fecha_creacion",
+        "dataType": "DATE",
+        "options": 0
+      },
+      "03hezbwkemzftnk5pouzrda59": {
+        "id": "03hezbwkemzftnk5pouzrda59",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "is_active",
+        "dataType": "BOOL",
+        "options": 0
+      },
+      "03hezc2py6lhbbrkm81eeq654": {
+        "id": "03hezc2py6lhbbrkm81eeq654",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "usuario_id_encargado",
+        "dataType": "BIGINT",
+        "options": 8
+      },
+      "03hezc7gpwmbdqdley35ofrkg": {
+        "id": "03hezc7gpwmbdqdley35ofrkg",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "fecha_inicio",
+        "dataType": "DATETIME",
+        "options": 0
+      },
+      "03hezc86vub1akkzyczeejwqb": {
+        "id": "03hezc86vub1akkzyczeejwqb",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "fecha_finaliza",
+        "dataType": "DATETIME",
+        "options": 0
+      },
+      "03hezcm55c2ruw5i1avjbad5i": {
+        "id": "03hezcm55c2ruw5i1avjbad5i",
+        "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+        "name": "proyecto_id",
+        "dataType": "BIGINT",
+        "options": 8
+      },
+      "03hezc0kpn56v254euyt9qnuh": {
+        "id": "03hezc0kpn56v254euyt9qnuh",
+        "tableId": "03hezc026y5syin42f1lcm1va",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      },
+      "03hezcj6lucu6gnjokwiciaex": {
+        "id": "03hezcj6lucu6gnjokwiciaex",
+        "tableId": "03hezcidy4v4jicghkj5p19ol",
+        "name": "id",
+        "dataType": "BIGINT",
+        "options": 10
+      }
+    },
+    "relationshipEntities": {
+      "03hezbkh5xqcu9yhhm4vjt42e": {
+        "id": "03hezbkh5xqcu9yhhm4vjt42e",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "03hezbgp4npz6xqcxpspyoycx",
+          "columnIds": [
+            "03hezbh8fwq4683j6xpx3vjad"
+          ]
+        },
+        "end": {
+          "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+          "columnIds": [
+            "03hezbkh5s3ycjmp9qc2rf1rf"
+          ]
+        }
+      },
+      "03hezbms76r6g0paar3o7f4ln": {
+        "id": "03hezbms76r6g0paar3o7f4ln",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+          "columnIds": [
+            "03hezaz7zyu7dqj81yfv6h0qt"
+          ]
+        },
+        "end": {
+          "tableId": "03hezba6ys4gc6iehoyuyp2eg",
+          "columnIds": [
+            "03hezbms719os2ucvn2nqqf4v"
+          ]
+        }
+      },
+      "03hezbtibeb87yadhefdlbcok": {
+        "id": "03hezbtibeb87yadhefdlbcok",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "03hezaxf7zkx99iq8lnlfn47g",
+          "columnIds": [
+            "03hezaz7zyu7dqj81yfv6h0qt"
+          ]
+        },
+        "end": {
+          "tableId": "03hezbpygi7nuiiq6a1i1lr6n",
+          "columnIds": [
+            "03hezbtibeb87yadhedgwgq0b"
+          ]
+        }
+      },
+      "03hezc2pyc1vi7tc9j40myipn": {
+        "id": "03hezc2pyc1vi7tc9j40myipn",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "03hezc026y5syin42f1lcm1va",
+          "columnIds": [
+            "03hezc0kpn56v254euyt9qnuh"
+          ]
+        },
+        "end": {
+          "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+          "columnIds": [
+            "03hezc2py6lhbbrkm81eeq654"
+          ]
+        }
+      },
+      "03hezc9zeuztwd7g8w2lu929u": {
+        "id": "03hezc9zeuztwd7g8w2lu929u",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+          "columnIds": [
+            "03hezbudnkdyq15nwqoxkt1db"
+          ]
+        },
+        "end": {
+          "tableId": "03hezbpygi7nuiiq6a1i1lr6n",
+          "columnIds": [
+            "03hezc9zeuztwd7g8vyzr9bzk"
+          ]
+        }
+      },
+      "03hezcm55c2ruw5i1ayq9pzi2": {
+        "id": "03hezcm55c2ruw5i1ayq9pzi2",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "03hezcidy4v4jicghkj5p19ol",
+          "columnIds": [
+            "03hezcj6lucu6gnjokwiciaex"
+          ]
+        },
+        "end": {
+          "tableId": "03hezbtrqlb6fwvrqey5ysp6z",
+          "columnIds": [
+            "03hezcm55c2ruw5i1avjbad5i"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -13,4 +13,9 @@ urlpatterns = [
     path('charge/<int:charge_id>/toggle-paid/', views.toggle_charge_paid, name='charge_toggle_paid'),
     path('charge/<int:pk>/update/', views.ProjectChargeUpdateView.as_view(), name='charge_update'),
     path('feature/<int:pk>/update/', views.FeatureUpdateView.as_view(), name='feature_update'),
+    path('sprints/', views.sprint_dashboard, name='sprint_dashboard'),
+
+    path("sprints/exportar/", views.export_sprint_excel, name="sprint_export_excel"),
+
+
 ]

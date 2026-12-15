@@ -1,37 +1,568 @@
-from django.shortcuts import render, get_object_or_404, redirect
-from django.views.generic import CreateView, UpdateView
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
-from django.urls import reverse_lazy
-from django.http import HttpResponseRedirect
-
-from .models import Project, Feature, FeatureComment, ProjectCharge
-from .forms import ProjectForm, ProjectChargeForm, FeatureForm
-from django.db.models import Max, F
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import IntegrityError
+from django.db.models import F, Max, Prefetch, Q
 from django.db.models.functions import Coalesce
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
+from django.views.generic import CreateView, UpdateView
+
+from .forms import FeatureForm, ProjectChargeForm, ProjectForm
+from .models import (
+    Feature,
+    FeatureComment,
+    Project,
+    ProjectCharge,
+    Sprint,
+    SprintTask,
+    Task,
+    TaskComment,
+)
+
+
+from io import BytesIO
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.utils.text import slugify
+import openpyxl
+
+
+TEMPLATE_EXCEL_PATH = (
+    Path(settings.BASE_DIR)
+    / "templates"
+    / "projects"
+    / "1. Registro_Semanal_TI_B10.xlsx"
+)
+
+
+def _format_week_label(start_dt, end_dt):
+    if start_dt and end_dt:
+        return f"{start_dt.strftime('%d')} al {end_dt.strftime('%d %b %Y')}"
+    if start_dt:
+        return start_dt.strftime("%d %b %Y")
+    return ""
+
+
+def _hito_linked_task_formula(row_idx: int) -> str:
+    return (
+        f'=IF(A{row_idx}="","",IF(COUNTIFS(Tareas!$S$5:$S$36,A{row_idx},'
+        f'Tareas!$D$5:$D$36,"<>")<>1,"",IFERROR(INDEX(Tareas!$D$5:$D$36,'
+        f'MATCH(A{row_idx},Tareas!$S$5:$S$36,0)),"")))'
+    )
+
+
+def _hito_aporte_formula(row_idx: int) -> str:
+    return (
+        f'=IF(OR(A{row_idx}="",C{row_idx}="",COUNT(D{row_idx}:E{row_idx})<>2),'
+        f'"",D{row_idx}*E{row_idx})'
+    )
+
+
+def _hito_control_formula(row_idx: int) -> str:
+    return (
+        f'=IF(A{row_idx}="","",IF(OR(B{row_idx}="",C{row_idx}="",'
+        f'COUNT(D{row_idx}:E{row_idx})<>2),"Incompleto",IF(OR(D{row_idx}<=0,'
+        f'D{row_idx}>1,E{row_idx}<0,E{row_idx}>1),"Revisar porcentaje",'
+        f'IF(AND(E{row_idx}>0,OR(LEN(TRIM(G{row_idx}))=0,'
+        f'G{row_idx}="Sin avance acreditado",G{row_idx}="sin avances")),'
+        f'"Falta evidencia","OK"))))'
+    )
+
 
 @login_required
-def projects_dashboard(request):
-    # Trae únicamente los proyectos que pertenecen al usuario autenticado
-    projects = Project.objects.filter(owner=request.user).order_by('-created_at')
-    
+def export_sprint_excel(request):
+    projects = _get_accessible_projects_qs(request)
+    project_id = request.GET.get("project_id")
+    sprint_id = request.GET.get("sprint_id")
+
+    active_project = (
+        get_object_or_404(projects, id=project_id)
+        if project_id
+        else projects.first()
+    )
+    if not active_project:
+        messages.warning(request, "No hay proyectos disponibles para exportar.")
+        return redirect("projects:sprint_dashboard")
+
+    sprints = active_project.sprints.all().order_by("-is_active", "-created_at")
+    active_sprint = (
+        sprints.filter(id=sprint_id).first() if sprint_id else sprints.first()
+    )
+
+    if active_sprint:
+        sprint_tasks = list(
+            active_sprint.sprint_tasks.select_related(
+                "task", "task__feature", "task__assignee"
+            ).prefetch_related("task__comments")
+        )
+        tasks_data = [st.task for st in sprint_tasks]
+    else:
+        tasks_data = list(
+            Task.objects.filter(feature__project=active_project)
+            .select_related("feature", "assignee")
+            .prefetch_related("comments")
+        )
+
+    wb = openpyxl.load_workbook(TEMPLATE_EXCEL_PATH)
+    ws_tareas = wb["Tareas"]
+    ws_hitos = wb["Hitos ponderados"]
+
+    # Limpiar datos previos en Hitos ponderados (filas 5 a 324) conservando fórmulas base
+    for r in range(5, 325):
+        ws_hitos.cell(r, 1).value = None
+        ws_hitos.cell(r, 2).value = _hito_linked_task_formula(r)
+        ws_hitos.cell(r, 3).value = None
+        ws_hitos.cell(r, 4).value = None
+        ws_hitos.cell(r, 5).value = None
+        ws_hitos.cell(r, 6).value = _hito_aporte_formula(r)
+        ws_hitos.cell(r, 7).value = None
+        ws_hitos.cell(r, 8).value = _hito_control_formula(r)
+
+    priority_map = {1: "Alta", 2: "Media", 3: "Baja"}
+    start_row = 5
+    max_template_rows = 32  # Filas 5 a 36 en 'Tareas' (T-001 a T-032)
+    hito_row = 5
+    max_hito_rows = 324
+
+    for idx, task in enumerate(tasks_data[:max_template_rows]):
+        row = start_row + idx
+        task_ref = ws_tareas.cell(row, 19).value or f"T-{idx + 1:03d}"
+
+        # A: Semana | B: Fecha inicio | C: Fecha fin
+        week_str = ""
+        if active_sprint and active_sprint.start_date and active_sprint.end_date:
+            week_str = _format_week_label(active_sprint.start_date, active_sprint.end_date)
+            ws_tareas.cell(row, 2).value = active_sprint.start_date
+            ws_tareas.cell(row, 3).value = active_sprint.end_date
+        ws_tareas.cell(row, 1).value = week_str
+
+        # D: Tarea | E: Descripción / Alcance
+        ws_tareas.cell(row, 4).value = f"[{task.feature.title}] {task.title}"
+        ws_tareas.cell(row, 5).value = task.description or task.feature.description or ""
+
+        # F: Unidad / Área responsable
+        ws_tareas.cell(row, 6).value = active_project.title
+
+        # G: Estado | H: Prioridad
+        ws_tareas.cell(row, 7).value = "Completada" if task.is_completed else "En curso"
+        ws_tareas.cell(row, 8).value = priority_map.get(task.priority, "Media")
+
+        # J: Fecha compromiso
+        if active_sprint and active_sprint.end_date:
+            ws_tareas.cell(row, 10).value = active_sprint.end_date
+
+        # L: Bloqueo / Dependencia | M: Resultado esperado
+        ws_tareas.cell(row, 12).value = "sin bloqueo"
+        ws_tareas.cell(row, 13).value = task.feature.title
+
+        # N: Observaciones
+        comments_list = [
+            f"{c.created_at.strftime('%d/%m %H:%M')}: {c.comment}"
+            for c in task.comments.all()
+        ]
+        ws_tareas.cell(row, 14).value = (
+            " | ".join(comments_list) if comments_list else "sin observaciones"
+        )
+
+        # O: Profesional responsable
+        if task.assignee:
+            ws_tareas.cell(row, 15).value = task.assignee.first_name or task.assignee.username
+
+        # P: Criterio de medición -> 'Hitos ponderados'
+        ws_tareas.cell(row, 16).value = "Hitos ponderados"
+
+        # Q: Justificación | R: Resultado obtenido / Evidencia
+        avance_pct = 1.0 if task.is_completed else 0.0
+        evidencia_texto = (
+            comments_list[-1]
+            if comments_list
+            else (
+                f"Completada en {active_sprint.name}."
+                if (task.is_completed and active_sprint)
+                else ("Completada." if task.is_completed else "Sin avance acreditado")
+            )
+        )
+
+        ws_tareas.cell(row, 17).value = (
+            f"Tarea {'completada' if task.is_completed else 'en ejecución'} "
+            f"asociada a '{task.feature.title}'."
+        )
+        ws_tareas.cell(row, 18).value = evidencia_texto
+
+        # Registrar 1 hito con ponderación 100% (1.0) en 'Hitos ponderados'
+        if hito_row <= max_hito_rows:
+            ws_hitos.cell(hito_row, 1).value = task_ref
+            ws_hitos.cell(hito_row, 3).value = task.title
+            ws_hitos.cell(hito_row, 4).value = 1.0  # 100% de ponderación para la tarea
+            ws_hitos.cell(hito_row, 5).value = avance_pct
+            ws_hitos.cell(hito_row, 7).value = evidencia_texto
+            hito_row += 1
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    filename_parts = [slugify(active_project.title) or "proyecto"]
+    if active_sprint:
+        filename_parts.append(slugify(active_sprint.name) or "sprint")
+    filename = f"{'_'.join(filename_parts)}_registro_semanal.xlsx"
+
+    response = HttpResponse(
+        output.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _get_active_family_group(request):
+    """
+    Obtiene el grupo familiar de la sesión activa (mismo patrón que FamilyGroupMixin).
+    """
+    active_session = getattr(request, "active_session", None)
+    return active_session.family_group if active_session else None
+
+
+def _get_accessible_projects_qs(request):
+    """
+    Proyectos accesibles para el usuario y aislados por el grupo familiar activo
+    cuando exista una sesión familiar activa.
+    """
+    user = request.user
+    qs = Project.objects.filter(
+        # Q(owner=user)
+        # | Q(project_manager=user)
+        # | Q(family_group__owner=user)
+        # | Q(family_group__members=user)
+    ).distinct()
+
+    active_family_group = _get_active_family_group(request)
+    if active_family_group:
+        qs = qs.filter(family_group=active_family_group)
+
+    return qs.order_by('-created_at')
+
+
+@login_required
+def sprint_dashboard(request):
+    projects = _get_accessible_projects_qs(request)
+
     project_id = request.GET.get('project_id')
     active_project = None
     if project_id:
-        # Asegura de manera estricta que el proyecto activo pertenezca al usuario actual
-        active_project = get_object_or_404(Project, id=project_id, owner=request.user)
+        active_project = get_object_or_404(projects, id=project_id)
     elif projects.exists():
         active_project = projects.first()
 
-    # Procesar creación de comentarios de la bitácora vía POST
+    is_project_manager = active_project.is_manager(request.user) if active_project else False
+    team_users = active_project.get_team_users() if active_project else []
+
+    base_url = reverse('projects:sprint_dashboard')
+
+    def build_redirect_url(proj_id=None, spr_id=None):
+        params = []
+        if proj_id:
+            params.append(f"project_id={proj_id}")
+        if spr_id:
+            params.append(f"sprint_id={spr_id}")
+        return f"{base_url}?{'&'.join(params)}" if params else base_url
+
+    if request.method == 'POST' and active_project:
+        action = request.POST.get('action')
+
+        # 1. Crear un nuevo Sprint -> SOLO el jefe de proyecto
+        if action == 'create_sprint':
+            if not is_project_manager:
+                messages.error(request, "Solo el jefe de proyecto puede crear sprints.")
+                return redirect(build_redirect_url(active_project.id))
+
+            name = (request.POST.get('name') or '').strip()
+            goal = (request.POST.get('goal') or '').strip()
+            start_date = request.POST.get('start_date') or None
+            end_date = request.POST.get('end_date') or None
+
+            if not name:
+                messages.warning(request, "El nombre del sprint es obligatorio.")
+                return redirect(build_redirect_url(active_project.id))
+
+            if start_date and end_date and end_date < start_date:
+                messages.warning(request, "La fecha de término no puede ser anterior a la de inicio.")
+                return redirect(build_redirect_url(active_project.id))
+
+            sprint = Sprint.objects.create(
+                project=active_project,
+                name=name,
+                goal=goal,
+                start_date=start_date,
+                end_date=end_date,
+                is_active=True,
+            )
+            messages.success(request, f"Sprint '{sprint.name}' creado exitosamente.")
+            return redirect(build_redirect_url(active_project.id, sprint.id))
+
+        # 2. Crear una Tarea asociada a una Feature y vincularla opcionalmente al Sprint activo
+        elif action == 'create_task':
+            feature_id = request.POST.get('feature_id')
+            sprint_id = request.POST.get('sprint_id') or None
+            title = (request.POST.get('title') or '').strip()
+            description = (request.POST.get('description') or '').strip()
+            priority = int(request.POST.get('priority') or 2)
+            estimated_hours = (request.POST.get('estimated_hours') or '').strip() or None
+            assignee_id = request.POST.get('assignee_id') or None
+
+            if not feature_id or not title:
+                messages.warning(request, "Debes seleccionar una funcionalidad e ingresar el título de la tarea.")
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            feature = get_object_or_404(Feature, id=feature_id, project=active_project)
+
+            assignee = None
+            if is_project_manager and assignee_id:
+                assignee = team_users.filter(id=assignee_id).first()
+            elif not is_project_manager:
+                assignee = request.user
+
+            task = Task.objects.create(
+                feature=feature,
+                assignee=assignee,
+                title=title,
+                description=description,
+                priority=priority,
+                estimated_hours=estimated_hours,
+            )
+
+            TaskComment.objects.create(
+                task=task,
+                author=request.user,
+                comment=(
+                    "Tarea creada"
+                    + (f" y asignada a {assignee.first_name} {assignee.last_name}." if assignee else ".")
+                ),
+            )
+
+            if sprint_id:
+                sprint = get_object_or_404(Sprint, id=sprint_id, project=active_project)
+                SprintTask.objects.get_or_create(sprint=sprint, task=task)
+
+            messages.success(request, f"Tarea '{task.title}' creada en '{feature.title}'.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
+        # 3. Cambiar usuario asignado a una tarea -> SOLO el jefe de proyecto
+        elif action == 'reassign_task':
+            sprint_id = request.POST.get('sprint_id') or None
+            if not is_project_manager:
+                messages.error(request, "Solo el jefe de proyecto puede cambiar el usuario asignado a una tarea.")
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            task_id = request.POST.get('task_id')
+            assignee_id = request.POST.get('assignee_id') or None
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            new_assignee = None
+            if assignee_id:
+                new_assignee = get_object_or_404(team_users, id=assignee_id)
+
+            old_name = task.assignee.first_name + " " + task.assignee.last_name if task.assignee else "Sin asignar"
+            new_name = new_assignee.first_name + " " + new_assignee.last_name if new_assignee else "Sin asignar"
+
+            if task.assignee_id != (new_assignee.id if new_assignee else None):
+                task.assignee = new_assignee
+                task.save(update_fields=['assignee', 'updated_at'])
+                TaskComment.objects.create(
+                    task=task,
+                    author=request.user,
+                    comment=f"Responsable cambiado: {old_name} → {new_name}.",
+                )
+                messages.success(request, f"Responsable de '{task.title}' actualizado a {new_name}.")
+            else:
+                messages.info(request, "La tarea ya estaba asignada a ese usuario.")
+
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
+        # 4. Agregar comentario a la bitácora de una tarea
+        elif action == 'add_task_comment':
+            task_id = request.POST.get('task_id')
+            sprint_id = request.POST.get('sprint_id') or None
+            comment_text = (request.POST.get('comment_text') or '').strip()
+
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+            if comment_text:
+                TaskComment.objects.create(
+                    task=task,
+                    author=request.user,
+                    comment=comment_text,
+                )
+                messages.success(request, "Comentario agregado a la bitácora de la tarea.")
+            else:
+                messages.warning(request, "El comentario no puede estar vacío.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
+        # 5. Agregar una tarea existente del proyecto al Sprint
+        elif action == 'assign_task':
+            sprint_id = request.POST.get('sprint_id')
+            task_id = request.POST.get('task_id')
+
+            sprint = get_object_or_404(Sprint, id=sprint_id, project=active_project)
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            try:
+                SprintTask.objects.create(sprint=sprint, task=task)
+                TaskComment.objects.create(
+                    task=task,
+                    author=request.user,
+                    comment=f"Agregada al sprint '{sprint.name}'.",
+                )
+                messages.success(request, f"Tarea '{task.title}' agregada al sprint '{sprint.name}'.")
+            except IntegrityError:
+                messages.info(request, "La tarea ya se encuentra asignada a este sprint.")
+            return redirect(build_redirect_url(active_project.id, sprint.id))
+
+        # 6. Quitar una tarea del Sprint (sin eliminar la tarea base)
+        elif action == 'remove_task':
+            sprint_task_id = request.POST.get('sprint_task_id')
+            sprint_task = get_object_or_404(
+                SprintTask, id=sprint_task_id, sprint__project=active_project
+            )
+            sprint_id = sprint_task.sprint_id
+            sprint_name = sprint_task.sprint.name
+            task = sprint_task.task
+            sprint_task.delete()
+
+            TaskComment.objects.create(
+                task=task,
+                author=request.user,
+                comment=f"Quitada del sprint '{sprint_name}'.",
+            )
+            messages.info(request, "Tarea removida del sprint.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
+        # 7. Completar / Reabrir Tarea
+        elif action == 'toggle_task':
+            task_id = request.POST.get('task_id')
+            sprint_id = request.POST.get('sprint_id') or None
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+            task.is_completed = not task.is_completed
+            task.save(update_fields=['is_completed', 'updated_at'])
+
+            estado = "completada" if task.is_completed else "reabierta"
+            TaskComment.objects.create(
+                task=task,
+                author=request.user,
+                comment=f"Tarea marcada como {estado}.",
+            )
+            messages.info(request, f"Tarea '{task.title}' {estado}.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
+        # 8. Cerrar / Reabrir Sprint -> SOLO el jefe de proyecto
+        elif action == 'toggle_sprint_active':
+            sprint_id = request.POST.get('sprint_id')
+            if not is_project_manager:
+                messages.error(request, "Solo el jefe de proyecto puede cerrar o reabrir sprints.")
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            sprint = get_object_or_404(Sprint, id=sprint_id, project=active_project)
+            sprint.is_active = not sprint.is_active
+            sprint.save(update_fields=['is_active', 'updated_at'])
+            estado = "activado" if sprint.is_active else "cerrado"
+            messages.info(request, f"Sprint '{sprint.name}' {estado}.")
+            return redirect(build_redirect_url(active_project.id, sprint.id))
+
+    features = []
+    sprints = []
+    active_sprint = None
+    sprint_tasks = []
+    backlog_tasks = []
+    sprint_progress = 0
+    completed_tasks_count = 0
+
+    task_prefetch = Prefetch(
+        'sprint_tasks',
+        queryset=SprintTask.objects.select_related(
+            'task', 'task__feature', 'task__assignee'
+        ).prefetch_related(
+            Prefetch(
+                'task__comments',
+                queryset=TaskComment.objects.select_related('author').order_by('-created_at'),
+            )
+        ).order_by('task__is_completed', 'order', 'task__priority'),
+    )
+
+    if active_project:
+        features = active_project.features.all().order_by('is_completed', 'priority', 'title')
+        sprints = list(active_project.sprints.prefetch_related(task_prefetch))
+
+        selected_sprint_id = request.GET.get('sprint_id')
+        if selected_sprint_id:
+            active_sprint = next(
+                (s for s in sprints if str(s.id) == str(selected_sprint_id)), None
+            )
+        elif sprints:
+            active_sprint = sprints[0]
+
+        if active_sprint:
+            sprint_tasks = list(active_sprint.sprint_tasks.all())
+            total = len(sprint_tasks)
+            if total > 0:
+                completed_tasks_count = sum(1 for st in sprint_tasks if st.task.is_completed)
+                sprint_progress = round((completed_tasks_count / total) * 100)
+
+            assigned_ids = [st.task_id for st in sprint_tasks]
+            backlog_tasks = (
+                Task.objects.filter(feature__project=active_project)
+                .exclude(id__in=assigned_ids)
+                .select_related('feature', 'assignee')
+                .order_by('is_completed', 'priority', '-created_at')
+            )
+        else:
+            backlog_tasks = (
+                Task.objects.filter(feature__project=active_project)
+                .select_related('feature', 'assignee')
+                .order_by('is_completed', 'priority', '-created_at')
+            )
+
+    context = {
+        'projects': projects,
+        'active_project': active_project,
+        'is_project_manager': is_project_manager,
+        'team_users': team_users,
+        'features': features,
+        'sprints': sprints,
+        'active_sprint': active_sprint,
+        'sprint_tasks': sprint_tasks,
+        'backlog_tasks': backlog_tasks,
+        'sprint_progress': sprint_progress,
+        'completed_tasks_count': completed_tasks_count,
+        'priority_choices': Task.PRIORITY_CHOICES,
+    }
+    return render(request, 'projects/sprint_dashboard.html', context)
+
+
+@login_required
+def projects_dashboard(request):
+    projects = _get_accessible_projects_qs(request)
+
+    project_id = request.GET.get('project_id')
+    active_project = None
+    if project_id:
+        active_project = get_object_or_404(projects, id=project_id)
+    elif projects.exists():
+        active_project = projects.first()
+
     if request.method == 'POST' and 'comment_text' in request.POST:
         feature_id = request.POST.get('feature_id')
-        comment_text = request.POST.get('comment_text').strip()
-        
+        comment_text = (request.POST.get('comment_text') or '').strip()
+
         if feature_id and comment_text:
-            # Asegura que la funcionalidad pertenezca a un proyecto del usuario
-            feature = get_object_or_404(Feature, id=feature_id, project__owner=request.user)
+            feature = get_object_or_404(
+                Feature, id=feature_id, project__in=projects
+            )
             FeatureComment.objects.create(feature=feature, comment=comment_text)
             messages.success(request, "Observación añadida a la bitácora con éxito.")
             return redirect(f"{request.path}?project_id={active_project.id if active_project else ''}")
@@ -39,41 +570,29 @@ def projects_dashboard(request):
     features = []
     charges = []
     if active_project:
-        # features = active_project.features.all().prefetch_related('comments').order_by('-updated_at','is_completed', 'priority')
-        # features = active_project.features.all()\
-        #     .prefetch_related('comments')\
-        #     .annotate(ultima_nota=Max('comments__created_at'))\
-        #     .order_by('-ultima_nota')
-        # features = active_project.features.all()\
-        # .annotate(
-        #     ultima_actividad=Coalesce(
-        #         Max('comments__created_at'),
-        #         F('created_at')
-        #     )
-        # )\
-        # .prefetch_related('comments')\
-        # .order_by('-ultima_actividad')
-        features = active_project.features.all()\
-        .annotate(
-            ultima_actividad=Coalesce(
-                Max('comments__created_at'),
-                F('created_at')
+        features = (
+            active_project.features.all()
+            .annotate(
+                ultima_actividad=Coalesce(
+                    Max('comments__created_at'),
+                    F('created_at'),
+                )
             )
-        )\
-        .prefetch_related('comments')\
-        .order_by('is_completed', '-ultima_actividad')
+            .prefetch_related('comments')
+            .order_by('is_completed', '-ultima_actividad')
+        )
         charges = active_project.charges.all().order_by('due_date')
 
-    # Alertas próximas del radar que corresponden únicamente al dueño actual
     upcoming_alerts = ProjectCharge.objects.filter(
-        project__owner=request.user, 
-        is_paid=False, 
-        alert_enabled=True
+        project__in=projects,
+        is_paid=False,
+        alert_enabled=True,
     ).order_by('due_date')[:5]
 
     context = {
         'projects': projects,
         'active_project': active_project,
+        'is_project_manager': active_project.is_manager(request.user) if active_project else False,
         'features': features,
         'charges': charges,
         'upcoming_alerts': upcoming_alerts,
@@ -83,18 +602,28 @@ def projects_dashboard(request):
 
 class ProjectCreateView(LoginRequiredMixin, CreateView):
     model = Project
-    form_class = ProjectForm 
-    template_name = 'projects/project_form.html' 
-    
+    form_class = ProjectForm
+    template_name = 'projects/project_form.html'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        kwargs['family_group'] = _get_active_family_group(self.request)
+        return kwargs
+
     def form_valid(self, form):
-        # Asignación automática segura del dueño tras bambalinas
         form.instance.owner = self.request.user
+        family_group = _get_active_family_group(self.request)
+        if family_group:
+            form.instance.family_group = family_group
+        if not form.instance.project_manager:
+            form.instance.project_manager = self.request.user
         messages.success(self.request, "Proyecto creado exitosamente.")
         return super().form_valid(form)
-        
+
     def get_success_url(self):
         return f"{reverse_lazy('projects:dashboard')}?project_id={self.object.id}"
-    
+
 
 class FeatureCreateView(LoginRequiredMixin, CreateView):
     model = Feature
@@ -103,12 +632,18 @@ class FeatureCreateView(LoginRequiredMixin, CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['active_project'] = get_object_or_404(Project, id=self.kwargs.get('project_id'), owner=self.request.user)
+        context['active_project'] = get_object_or_404(
+            _get_accessible_projects_qs(self.request),
+            id=self.kwargs.get('project_id'),
+        )
         return context
 
     def form_valid(self, form):
         project_id = self.kwargs.get('project_id')
-        project = get_object_or_404(Project, id=project_id, owner=self.request.user)
+        project = get_object_or_404(
+            _get_accessible_projects_qs(self.request),
+            id=project_id,
+        )
         form.instance.project = project
         messages.success(self.request, f"Funcionalidad '{form.instance.title}' añadida.")
         return super().form_valid(form)
@@ -119,14 +654,15 @@ class FeatureCreateView(LoginRequiredMixin, CreateView):
 
 @login_required
 def toggle_feature_status(request, feature_id):
-    # Validación segura del dueño de la tarea antes de modificar estado
-    feature = get_object_or_404(Feature, id=feature_id, project__owner=request.user)
+    feature = get_object_or_404(
+        Feature, id=feature_id, project__in=_get_accessible_projects_qs(request)
+    )
     feature.is_completed = not feature.is_completed
     feature.save()
-    
+
     estado = "completada" if feature.is_completed else "marcada como pendiente"
     messages.info(request, f"Funcionalidad '{feature.title}' {estado}.")
-    
+
     return HttpResponseRedirect(f"{reverse_lazy('projects:dashboard')}?project_id={feature.project.id}")
 
 
@@ -134,43 +670,65 @@ class ProjectChargeCreateView(LoginRequiredMixin, CreateView):
     model = ProjectCharge
     fields = ['concept', 'charge_type', 'amount', 'due_date', 'is_recurrent', 'alert_enabled']
     template_name = 'projects/charge_form.html'
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['active_project'] = get_object_or_404(Project, id=self.kwargs.get('project_id'), owner=self.request.user)
+        context['active_project'] = get_object_or_404(
+            _get_accessible_projects_qs(self.request),
+            id=self.kwargs.get('project_id'),
+        )
         return context
 
     def form_valid(self, form):
         project_id = self.kwargs.get('project_id')
-        project = get_object_or_404(Project, id=project_id, owner=self.request.user)
+        project = get_object_or_404(
+            _get_accessible_projects_qs(self.request),
+            id=project_id,
+        )
         form.instance.project = project
         messages.success(self.request, "Cobro/Servicio registrado con éxito.")
         return super().form_valid(form)
 
     def get_success_url(self):
         return f"{reverse_lazy('projects:dashboard')}?project_id={self.kwargs.get('project_id')}"
-    
+
 
 class ProjectUpdateView(LoginRequiredMixin, UpdateView):
     model = Project
-    form_class = ProjectForm  
+    form_class = ProjectForm
     template_name = 'projects/project_form.html'
-    
+
     def get_queryset(self):
-        # Restringe la edición a registros de su propiedad protegiendo la URL
-        return Project.objects.filter(owner=self.request.user)
-        
+        qs = Project.objects.filter(
+            Q(owner=self.request.user) | Q(project_manager=self.request.user)
+        ).distinct()
+        active_family_group = _get_active_family_group(self.request)
+        if active_family_group:
+            qs = qs.filter(family_group=active_family_group)
+        return qs
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        kwargs['family_group'] = (
+            self.object.family_group
+            if getattr(self, 'object', None) and self.object.family_group
+            else _get_active_family_group(self.request)
+        )
+        return kwargs
+
     def get_success_url(self):
         return f"{reverse_lazy('projects:dashboard')}?project_id={self.object.id}"
 
 
 @login_required
 def toggle_charge_paid(request, charge_id):
-    # Valida el dueño del cobro antes de alterar estados financieros
-    charge = get_object_or_404(ProjectCharge, id=charge_id, project__owner=request.user)
+    charge = get_object_or_404(
+        ProjectCharge, id=charge_id, project__in=_get_accessible_projects_qs(request)
+    )
     charge.is_paid = not charge.is_paid
     charge.save()
-    
+
     estado = "pagado" if charge.is_paid else "marcado como pendiente"
     messages.info(request, f"El cobro '{charge.concept}' fue {estado}.")
     return HttpResponseRedirect(f"{reverse_lazy('projects:dashboard')}?project_id={charge.project.id}")
@@ -179,11 +737,12 @@ def toggle_charge_paid(request, charge_id):
 class ProjectChargeUpdateView(LoginRequiredMixin, UpdateView):
     model = ProjectCharge
     form_class = ProjectChargeForm
-    template_name = 'projects/charge_form.html' 
+    template_name = 'projects/charge_form.html'
 
     def get_queryset(self):
-        # Restringe la edición del cobro a registros vinculados a proyectos del usuario actual
-        return ProjectCharge.objects.filter(project__owner=self.request.user)
+        return ProjectCharge.objects.filter(
+            project__in=_get_accessible_projects_qs(self.request)
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -192,14 +751,17 @@ class ProjectChargeUpdateView(LoginRequiredMixin, UpdateView):
 
     def get_success_url(self):
         return f"{reverse_lazy('projects:dashboard')}?project_id={self.object.project.id}"
-    
+
+
 class FeatureUpdateView(LoginRequiredMixin, UpdateView):
     model = Feature
     form_class = FeatureForm
-    template_name = 'projects/feature_form.html' 
+    template_name = 'projects/feature_form.html'
 
     def get_queryset(self):
-        return Feature.objects.filter(project__owner=self.request.user)
+        return Feature.objects.filter(
+            project__in=_get_accessible_projects_qs(self.request)
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

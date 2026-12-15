@@ -1,10 +1,20 @@
 from django import forms
-from .models import Project, ProjectCharge, Feature
+from django.contrib.auth.models import User
+
+from .models import Feature, Project, ProjectCharge
+
 
 class ProjectForm(forms.ModelForm):
     class Meta:
         model = Project
-        fields = ['title', 'client_name', 'description', 'status', 'deadline']
+        fields = [
+            'title',
+            'project_manager',
+            'client_name',
+            'description',
+            'status',
+            'deadline',
+        ]
         widgets = {
             'deadline': forms.DateInput(
                 format='%Y-%m-%d',
@@ -13,14 +23,52 @@ class ProjectForm(forms.ModelForm):
         }
         labels = {
             'title': 'Nombre del Proyecto',
+            'project_manager': 'Jefe de Proyecto',
             'client_name': 'Nombre del Cliente',
             'description': 'Descripción',
             'status': 'Estado',
             'deadline': 'Fecha de Entrega',
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, family_group=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
+        self.family_group = family_group or (
+            getattr(self.instance, 'family_group', None) if self.instance else None
+        )
+
+        # Usuarios elegibles como jefe de proyecto según el grupo familiar activo
+        eligible_user_ids = set()
+        if user and user.is_authenticated:
+            eligible_user_ids.add(user.id)
+
+        if self.family_group:
+            if self.family_group.owner_id:
+                eligible_user_ids.add(self.family_group.owner_id)
+            eligible_user_ids.update(
+                self.family_group.members.values_list('id', flat=True)
+            )
+            eligible_user_ids.update(
+                self.family_group.memberships.filter(is_active=True).values_list('user_id', flat=True)
+            )
+
+        if self.instance and self.instance.pk and self.instance.project_manager_id:
+            eligible_user_ids.add(self.instance.project_manager_id)
+
+        # self.fields['project_manager'].queryset = User.objects.filter(
+        #     id__in=eligible_user_ids
+        # ).order_by('username')
+        self.fields['project_manager'].queryset = User.objects.filter(
+            id__in=eligible_user_ids
+        ).order_by('first_name', 'username')
+
+        self.fields['project_manager'].label_from_instance = (
+            lambda u: (u.first_name +' '+u.last_name  or "").strip() or u.username 
+        )
+
+        if not self.instance.pk and user and not self.initial.get('project_manager'):
+            self.fields['project_manager'].initial = user
+
         for field_name, field in self.fields.items():
             if isinstance(field.widget, forms.Select):
                 field.widget.attrs.update({'class': 'form-select form-select-sm'})
@@ -28,7 +76,8 @@ class ProjectForm(forms.ModelForm):
                 field.widget.attrs.update({'class': 'form-check-input'})
             else:
                 field.widget.attrs.update({'class': 'form-control form-control-sm'})
-                
+
+
 class ProjectChargeForm(forms.ModelForm):
     class Meta:
         model = ProjectCharge
@@ -55,9 +104,8 @@ class ProjectChargeForm(forms.ModelForm):
                 field.widget.attrs.update({'class': 'form-check-input'})
             else:
                 field.widget.attrs.update({'class': 'form-control form-control-sm'})
-                
-                
-                
+
+
 class FeatureForm(forms.ModelForm):
     PRIORITY_CHOICES = [
         (1, 'Alta'),
@@ -65,7 +113,6 @@ class FeatureForm(forms.ModelForm):
         (3, 'Baja'),
     ]
 
-    # Sobrescribimos el campo priority para forzar el uso de un Select con texto
     priority = forms.ChoiceField(
         choices=PRIORITY_CHOICES,
         label='Prioridad',
@@ -82,7 +129,6 @@ class FeatureForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Inyección dinámica de clases de Bootstrap 5
         for field_name, field in self.fields.items():
             if isinstance(field.widget, forms.Select):
                 field.widget.attrs.update({'class': 'form-select form-select-sm'})

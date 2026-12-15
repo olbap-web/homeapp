@@ -473,6 +473,65 @@ def sprint_dashboard(request):
             estado = "activado" if sprint.is_active else "cerrado"
             messages.info(request, f"Sprint '{sprint.name}' {estado}.")
             return redirect(build_redirect_url(active_project.id, sprint.id))
+        elif action == 'edit_task':
+            task_id = request.POST.get('task_id')
+            sprint_id = request.POST.get('sprint_id') or None
+            feature_id = request.POST.get('feature_id')
+            title = (request.POST.get('title') or '').strip()
+            description = (request.POST.get('description') or '').strip()
+            priority = int(request.POST.get('priority') or 2)
+            estimated_hours_raw = (request.POST.get('estimated_hours') or '').strip()
+            estimated_hours = estimated_hours_raw if estimated_hours_raw else None
+
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+            new_feature = get_object_or_404(Feature, id=feature_id, project=active_project)
+
+            if not title:
+                messages.warning(request, "El título de la tarea es obligatorio.")
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            changes = []
+            if task.feature_id != new_feature.id:
+                changes.append(f"Funcionalidad: '{task.feature.title}' → '{new_feature.title}'")
+            if task.title != title:
+                changes.append(f"Título: '{task.title}' → '{title}'")
+            if task.priority != priority:
+                priority_dict = dict(Task.PRIORITY_CHOICES)
+                changes.append(
+                    f"Prioridad: {priority_dict.get(task.priority)} → {priority_dict.get(priority)}"
+                )
+            if str(task.estimated_hours or '') != str(estimated_hours or ''):
+                changes.append(
+                    f"Horas est.: {task.estimated_hours or '—'} → {estimated_hours or '—'}"
+                )
+            if (task.description or '') != description:
+                changes.append("Descripción actualizada")
+
+            task.feature = new_feature
+            task.title = title
+            task.description = description
+            task.priority = priority
+            task.estimated_hours = estimated_hours
+            task.save(
+                update_fields=[
+                    'feature',
+                    'title',
+                    'description',
+                    'priority',
+                    'estimated_hours',
+                    'updated_at',
+                ]
+            )
+
+            if changes:
+                TaskComment.objects.create(
+                    task=task,
+                    author=request.user,
+                    comment="Tarea editada (" + "; ".join(changes) + ").",
+                )
+
+            messages.success(request, f"Tarea '{task.title}' actualizada con éxito.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
 
     features = []
     sprints = []

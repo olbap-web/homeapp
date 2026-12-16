@@ -85,7 +85,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         # 5. PROYECTOS (Verificamos si alguna URL permitida contiene 'projects')
         if any('projects' in url for url in apps_permitidas):
             context['active_projects'] = Project.objects.filter(
-                owner=self.request.user, status__in=['active', 'planning', 'maintenance']
+                family_group=grupo_familiar, status__in=['active', 'planning', 'maintenance']
             ).order_by('-updated_at')
             widgets.append('core/widgets/proyectos.html')
         

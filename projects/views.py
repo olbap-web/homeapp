@@ -1,12 +1,18 @@
+from io import BytesIO
+from pathlib import Path
+
+import openpyxl
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError
 from django.db.models import F, Max, Prefetch, Q
 from django.db.models.functions import Coalesce
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.text import slugify
 from django.views.generic import CreateView, UpdateView
 
 from .forms import FeatureForm, ProjectChargeForm, ProjectForm
@@ -20,18 +26,6 @@ from .models import (
     Task,
     TaskComment,
 )
-
-
-from io import BytesIO
-from pathlib import Path
-
-from django.conf import settings
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect
-from django.utils.text import slugify
-import openpyxl
 
 
 TEMPLATE_EXCEL_PATH = (
@@ -58,6 +52,16 @@ def _hito_linked_task_formula(row_idx: int) -> str:
     )
 
 
+def _can_modify_task(user, task, is_project_manager=False):
+    """
+    Solo el usuario asignado a la tarea puede modificarla.
+    Si la tarea no tiene responsable asignado, se permite al jefe de proyecto.
+    """
+    if task.assignee_id is not None:
+        return task.assignee_id == user.id
+    return bool(is_project_manager)
+
+
 def _hito_aporte_formula(row_idx: int) -> str:
     return (
         f'=IF(OR(A{row_idx}="",C{row_idx}="",COUNT(D{row_idx}:E{row_idx})<>2),'
@@ -74,6 +78,28 @@ def _hito_control_formula(row_idx: int) -> str:
         f'G{row_idx}="Sin avance acreditado",G{row_idx}="sin avances")),'
         f'"Falta evidencia","OK"))))'
     )
+
+
+def _get_active_family_group(request):
+    """
+    Obtiene el grupo familiar de la sesión activa (mismo patrón que FamilyGroupMixin).
+    """
+    active_session = getattr(request, "active_session", None)
+    return active_session.family_group if active_session else None
+
+
+def _get_accessible_projects_qs(request):
+    """
+    Proyectos accesibles para el usuario y aislados por el grupo familiar activo
+    cuando exista una sesión familiar activa.
+    """
+    qs = Project.objects.all().distinct()
+
+    active_family_group = _get_active_family_group(request)
+    if active_family_group:
+        qs = qs.filter(family_group=active_family_group)
+
+    return qs.order_by('-created_at')
 
 
 @login_required
@@ -194,13 +220,8 @@ def export_sprint_excel(request):
 
         # Q: Justificación | R: Resultado obtenido / Evidencia (solo iteraciones)
         if iterations:
-            iter_lines = [
-                f"{it.created_at.strftime('%d/%m %H:%M')}: {it.comment}"
-                for it in iterations
-            ]
             evidencia_texto = (
                 f"Iteraciones ({iter_count}) — Avance Aproximado {int(avance_pct * 100)}%"
-                # + "\n".join(iter_lines)
             )
             ws_tareas.cell(row, 17).value = (
                 f"Avance calculado a partir de {iter_count} iteración(es) registrada(s) "
@@ -263,36 +284,6 @@ def export_sprint_excel(request):
     )
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
-
-
-
-
-def _get_active_family_group(request):
-    """
-    Obtiene el grupo familiar de la sesión activa (mismo patrón que FamilyGroupMixin).
-    """
-    active_session = getattr(request, "active_session", None)
-    return active_session.family_group if active_session else None
-
-
-def _get_accessible_projects_qs(request):
-    """
-    Proyectos accesibles para el usuario y aislados por el grupo familiar activo
-    cuando exista una sesión familiar activa.
-    """
-    user = request.user
-    qs = Project.objects.filter(
-        # Q(owner=user)
-        # | Q(project_manager=user)
-        # | Q(family_group__owner=user)
-        # | Q(family_group__members=user)
-    ).distinct()
-
-    active_family_group = _get_active_family_group(request)
-    if active_family_group:
-        qs = qs.filter(family_group=active_family_group)
-
-    return qs.order_by('-created_at')
 
 
 @login_required
@@ -383,12 +374,17 @@ def sprint_dashboard(request):
                 estimated_hours=estimated_hours,
             )
 
+            assignee_label = (
+                f"{assignee.first_name} {assignee.last_name}".strip() or assignee.username
+                if assignee
+                else ""
+            )
             TaskComment.objects.create(
                 task=task,
                 author=request.user,
                 comment=(
                     "Tarea creada"
-                    + (f" y asignada a {assignee.first_name} {assignee.last_name}." if assignee else ".")
+                    + (f" y asignada a {assignee_label}." if assignee_label else ".")
                 ),
             )
 
@@ -414,8 +410,16 @@ def sprint_dashboard(request):
             if assignee_id:
                 new_assignee = get_object_or_404(team_users, id=assignee_id)
 
-            old_name = task.assignee.first_name + " " + task.assignee.last_name if task.assignee else "Sin asignar"
-            new_name = new_assignee.first_name + " " + new_assignee.last_name if new_assignee else "Sin asignar"
+            old_name = (
+                f"{task.assignee.first_name} {task.assignee.last_name}".strip() or task.assignee.username
+                if task.assignee
+                else "Sin asignar"
+            )
+            new_name = (
+                f"{new_assignee.first_name} {new_assignee.last_name}".strip() or new_assignee.username
+                if new_assignee
+                else "Sin asignar"
+            )
 
             if task.assignee_id != (new_assignee.id if new_assignee else None):
                 task.assignee = new_assignee
@@ -431,7 +435,7 @@ def sprint_dashboard(request):
 
             return redirect(build_redirect_url(active_project.id, sprint_id))
 
-        # 4. Agregar comentario a la bitácora de una tarea
+        # 4. Agregar comentario a la bitácora de una tarea -> SOLO responsable de la tarea
         elif action == 'add_task_comment':
             task_id = request.POST.get('task_id')
             sprint_id = request.POST.get('sprint_id') or None
@@ -439,6 +443,14 @@ def sprint_dashboard(request):
             is_iteration = request.POST.get('is_iteration') == '1'
 
             task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            if not _can_modify_task(request.user, task, is_project_manager):
+                messages.error(
+                    request,
+                    "Solo el profesional asignado a esta tarea puede registrar observaciones o iteraciones.",
+                )
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
             if comment_text:
                 TaskComment.objects.create(
                     task=task,
@@ -446,12 +458,15 @@ def sprint_dashboard(request):
                     comment=comment_text,
                     is_iteration=is_iteration,
                 )
-                msg = "Iteración registrada en la tarea." if is_iteration else "Comentario agregado a la bitácora de la tarea."
+                msg = (
+                    "Iteración registrada en la tarea."
+                    if is_iteration
+                    else "Comentario agregado a la bitácora de la tarea."
+                )
                 messages.success(request, msg)
             else:
                 messages.warning(request, "El comentario no puede estar vacío.")
             return redirect(build_redirect_url(active_project.id, sprint_id))
-
 
         # 5. Agregar una tarea existente del proyecto al Sprint
         elif action == 'assign_task':
@@ -482,6 +497,11 @@ def sprint_dashboard(request):
             sprint_id = sprint_task.sprint_id
             sprint_name = sprint_task.sprint.name
             task = sprint_task.task
+
+            if not _can_modify_task(request.user, task, is_project_manager) and not is_project_manager:
+                messages.error(request, "No tienes permisos para quitar esta tarea del sprint.")
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
             sprint_task.delete()
 
             TaskComment.objects.create(
@@ -492,11 +512,19 @@ def sprint_dashboard(request):
             messages.info(request, "Tarea removida del sprint.")
             return redirect(build_redirect_url(active_project.id, sprint_id))
 
-        # 7. Completar / Reabrir Tarea
+        # 7. Completar / Reabrir Tarea -> SOLO responsable de la tarea
         elif action == 'toggle_task':
             task_id = request.POST.get('task_id')
             sprint_id = request.POST.get('sprint_id') or None
             task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            if not _can_modify_task(request.user, task, is_project_manager):
+                messages.error(
+                    request,
+                    "Solo el profesional asignado a esta tarea puede cambiar su estado.",
+                )
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
             task.is_completed = not task.is_completed
             task.save(update_fields=['is_completed', 'updated_at'])
 
@@ -522,6 +550,8 @@ def sprint_dashboard(request):
             estado = "activado" if sprint.is_active else "cerrado"
             messages.info(request, f"Sprint '{sprint.name}' {estado}.")
             return redirect(build_redirect_url(active_project.id, sprint.id))
+
+        # 9. Editar tarea -> SOLO responsable de la tarea
         elif action == 'edit_task':
             task_id = request.POST.get('task_id')
             sprint_id = request.POST.get('sprint_id') or None
@@ -533,6 +563,14 @@ def sprint_dashboard(request):
             estimated_hours = estimated_hours_raw if estimated_hours_raw else None
 
             task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            if not _can_modify_task(request.user, task, is_project_manager):
+                messages.error(
+                    request,
+                    "Solo el profesional asignado a esta tarea puede modificar su información.",
+                )
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
             new_feature = get_object_or_404(Feature, id=feature_id, project=active_project)
 
             if not title:

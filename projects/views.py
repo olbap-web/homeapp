@@ -415,12 +415,12 @@ def sprint_dashboard(request):
                 new_assignee = get_object_or_404(team_users, id=assignee_id)
 
             old_name = (
-                f"{task.assignee.first_name} {task.assignee.last_name}".strip() or task.assignee.username
+                (task.assignee.first_name or "").strip() or task.assignee.username
                 if task.assignee
                 else "Sin asignar"
             )
             new_name = (
-                f"{new_assignee.first_name} {new_assignee.last_name}".strip() or new_assignee.username
+                (new_assignee.first_name or "").strip() or new_assignee.username
                 if new_assignee
                 else "Sin asignar"
             )
@@ -594,7 +594,7 @@ def sprint_dashboard(request):
             messages.success(request, f"Sprint '{sprint.name}' actualizado.")
             return redirect(build_redirect_url(active_project.id, sprint.id))
 
-        # 10. Editar tarea -> SOLO responsable de la tarea
+        # 10. Editar tarea -> responsable de la tarea (y jefe de proyecto puede cambiar encargado)
         elif action == 'edit_task':
             task_id = request.POST.get('task_id')
             sprint_id = request.POST.get('sprint_id') or None
@@ -607,7 +607,7 @@ def sprint_dashboard(request):
 
             task = get_object_or_404(Task, id=task_id, feature__project=active_project)
 
-            if not _can_modify_task(request.user, task, is_project_manager):
+            if not _can_modify_task(request.user, task, is_project_manager) and not is_project_manager:
                 messages.error(
                     request,
                     "Solo el profesional asignado a esta tarea puede modificar su información.",
@@ -637,6 +637,21 @@ def sprint_dashboard(request):
             if (task.description or '') != description:
                 changes.append("Descripción actualizada")
 
+            if is_project_manager and 'assignee_id' in request.POST:
+                assignee_id = request.POST.get('assignee_id') or None
+                new_assignee = get_object_or_404(team_users, id=assignee_id) if assignee_id else None
+                if task.assignee_id != (new_assignee.id if new_assignee else None):
+                    old_name = (
+                        (task.assignee.first_name or "").strip() or task.assignee.username
+                        if task.assignee else "Sin asignar"
+                    )
+                    new_name = (
+                        (new_assignee.first_name or "").strip() or new_assignee.username
+                        if new_assignee else "Sin asignar"
+                    )
+                    task.assignee = new_assignee
+                    changes.append(f"Encargado: {old_name} → {new_name}")
+
             task.feature = new_feature
             task.title = title
             task.description = description
@@ -645,6 +660,7 @@ def sprint_dashboard(request):
             task.save(
                 update_fields=[
                     'feature',
+                    'assignee',
                     'title',
                     'description',
                     'priority',

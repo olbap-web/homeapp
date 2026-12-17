@@ -203,7 +203,7 @@
                     </span>
 
                     <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
-                      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                      {% if task.assignee_id == request.user.id or is_project_manager %}
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ task.id }}" title="Editar tarea">
                           <i class="bi bi-pencil-square"></i>
                         </button>
@@ -302,7 +302,7 @@
                     </span>
 
                     <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
-                      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                      {% if task.assignee_id == request.user.id or is_project_manager %}
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ task.id }}" title="Editar tarea">
                           <i class="bi bi-pencil-square"></i>
                         </button>
@@ -396,7 +396,7 @@
                     </span>
 
                     <div class="d-inline-flex align-items-center gap-1.5">
-                      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                      {% if task.assignee_id == request.user.id or is_project_manager %}
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ task.id }}" title="Editar tarea">
                           <i class="bi bi-pencil-square"></i>
                         </button>
@@ -406,7 +406,7 @@
                         <i class="bi bi-chat-square-text me-1"></i>Bitácora ({{ task.comments.all|length }})
                       </button>
 
-                      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                      {% if task.assignee_id == request.user.id or is_project_manager %}
                         <form method="post" class="m-0">
                           {% csrf_token %}
                           <input type="hidden" name="action" value="toggle_task">
@@ -474,11 +474,13 @@
                 </span>
 
                 <div class="d-inline-flex align-items-center gap-1.5">
-                  {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                  {% if task.assignee_id == request.user.id or is_project_manager %}
                     <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ task.id }}" title="Editar tarea">
                       <i class="bi bi-pencil-square"></i>
                     </button>
+                  {% endif %}
 
+                  {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
                     <form method="post" class="m-0">
                       {% csrf_token %}
                       <input type="hidden" name="action" value="toggle_task">
@@ -504,7 +506,7 @@
             </div>
           </div>
 
-          {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+          {% if task.assignee_id == request.user.id or is_project_manager %}
             <!-- Modal Editar Tarea del Backlog -->
             <div class="modal fade" id="editTaskModal-{{ task.id }}" tabindex="-1" aria-labelledby="editTaskModalLabel-{{ task.id }}" aria-hidden="true">
               <div class="modal-dialog modal-fullscreen-sm-down">
@@ -533,6 +535,20 @@
                           {% endfor %}
                         </select>
                       </div>
+
+                      {% if is_project_manager %}
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold">Encargado de tarea</label>
+                          <select name="assignee_id" class="form-select form-select-sm">
+                            <option value="">Sin asignar</option>
+                            {% for member in team_users %}
+                              <option value="{{ member.id }}" {% if task.assignee_id == member.id %}selected{% endif %}>
+                                {{ member.first_name|default:member.username }}
+                              </option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      {% endif %}
 
                       <div class="mb-3">
                         <label class="form-label small fw-semibold">Título de la tarea *</label>
@@ -581,7 +597,7 @@
       </div>
     </div>
 
-    <!-- Modales de Detalle, Responsable, Bitácora y Edición por Tarea del Sprint -->
+    <!-- Modales de Detalle, Encargado, Bitácora y Edición por Tarea del Sprint -->
     {% for st in sprint_tasks %}
       {% with task=st.task %}
       <div class="modal fade" id="taskDetailModal-{{ task.id }}" tabindex="-1" aria-labelledby="taskDetailModalLabel-{{ task.id }}" aria-hidden="true">
@@ -612,7 +628,7 @@
               <div class="bg-body-tertiary rounded-2 p-3 mb-3">
                 <div class="row g-2 align-items-center">
                   <div class="col-12 col-md-6">
-                    <div class="small text-muted">Responsable asignado</div>
+                    <div class="small text-muted">Encargado de la tarea</div>
                     <div class="fw-semibold small">
                       <i class="bi bi-person-badge me-1 text-primary"></i>
                       {{ task.assignee.first_name|default:task.assignee.username|default:"Sin asignar" }}
@@ -642,7 +658,7 @@
                     <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
                     <div class="col-12 col-sm-auto">
                       <label class="small fw-semibold mb-0">
-                        <i class="bi bi-person-gear me-1"></i>Cambiar responsable:
+                        <i class="bi bi-person-gear me-1"></i>Encargado de tarea:
                       </label>
                     </div>
                     <div class="col-12 col-sm">
@@ -720,7 +736,7 @@
         </div>
       </div>
 
-      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+      {% if task.assignee_id == request.user.id or is_project_manager %}
         <div class="modal fade" id="editTaskModal-{{ task.id }}" tabindex="-1" aria-labelledby="editTaskModalLabel-{{ task.id }}" aria-hidden="true">
           <div class="modal-dialog modal-fullscreen-sm-down">
             <div class="modal-content">
@@ -748,6 +764,20 @@
                       {% endfor %}
                     </select>
                   </div>
+
+                  {% if is_project_manager %}
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Encargado de tarea</label>
+                      <select name="assignee_id" class="form-select form-select-sm">
+                        <option value="">Sin asignar</option>
+                        {% for member in team_users %}
+                          <option value="{{ member.id }}" {% if task.assignee_id == member.id %}selected{% endif %}>
+                            {{ member.first_name|default:member.username }}
+                          </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  {% endif %}
 
                   <div class="mb-3">
                     <label class="form-label small fw-semibold">Título de la tarea *</label>
@@ -945,7 +975,7 @@
 
             {% if is_project_manager %}
               <div class="mb-3">
-                <label class="form-label small fw-semibold">Asignar a</label>
+                <label class="form-label small fw-semibold">Encargado de tarea</label>
                 <select name="assignee_id" class="form-select form-select-sm">
                   <option value="">Sin asignar</option>
                   {% for member in team_users %}

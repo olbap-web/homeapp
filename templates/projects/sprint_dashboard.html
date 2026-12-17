@@ -12,10 +12,7 @@
     {% if active_project %}
       <div class="small text-muted d-flex flex-wrap gap-2 gap-sm-3 mt-1">
         <span>Proyecto: <strong>{{ active_project.title }}</strong></span>
-        {% comment %} <span>
-          <i class="bi bi-person-badge me-1 text-primary"></i>Jefe de Proyecto:
-          <strong>{{ active_project.get_project_manager.first_name }}</strong>
-        </span> {% endcomment %}
+        <span>JP: <strong>{{ active_project.project_manager.first_name }} {{ active_project.project_manager.last_name }}</strong></span>
       </div>
     {% endif %}
   </div>
@@ -93,6 +90,11 @@
                 {% if active_sprint.end_date %}{{ active_sprint.end_date|date:"d/m/Y" }}{% else %}—{% endif %}
               </span>
             {% endif %}
+            {% if is_project_manager and active_sprint.is_active %}
+              <button type="button" class="btn btn-sm btn-outline-primary py-0.5 px-2" style="font-size: 0.75rem;" data-bs-toggle="modal" data-bs-target="#editSprintModal">
+                <i class="bi bi-pencil me-1"></i> Editar Sprint
+              </button>
+            {% endif %}
           </div>
 
           <div class="d-flex align-items-center justify-content-between justify-content-sm-end w-100 w-sm-auto gap-2">
@@ -130,7 +132,13 @@
         <button type="button" class="btn btn-sm rounded-pill px-3 py-1.5 floating-nav-btn active" data-target="section-todo" onclick="switchBoardSection('section-todo', this)">
           <i class="bi bi-circle me-1"></i>
           <span>Por Hacer</span>
-          <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1" id="todo-count">0</span>
+          <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1">{{ todo_tasks_count }}</span>
+        </button>
+
+        <button type="button" class="btn btn-sm rounded-pill px-3 py-1.5 floating-nav-btn" data-target="section-incomplete" onclick="switchBoardSection('section-incomplete', this)">
+          <i class="bi bi-exclamation-circle me-1"></i>
+          <span>Incompletas</span>
+          <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis ms-1">{{ incomplete_tasks_count }}</span>
         </button>
 
         <button type="button" class="btn btn-sm rounded-pill px-3 py-1.5 floating-nav-btn" data-target="section-done" onclick="switchBoardSection('section-done', this)">
@@ -142,7 +150,7 @@
         <button type="button" class="btn btn-sm rounded-pill px-3 py-1.5 floating-nav-btn" data-target="section-backlog" onclick="switchBoardSection('section-backlog', this)">
           <i class="bi bi-list-task me-1"></i>
           <span>Backlog</span>
-          <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis ms-1">{{ backlog_tasks|length }}</span>
+          <span class="badge rounded-pill bg-info-subtle text-info-emphasis ms-1">{{ backlog_tasks|length }}</span>
         </button>
       </div>
     </div>
@@ -163,7 +171,7 @@
       <div class="d-flex flex-column gap-2">
         {% for st in sprint_tasks %}
           {% with task=st.task %}
-            {% if not task.is_completed %}
+            {% if not task.is_completed and not task.is_incomplete %}
               <div class="task-item-card card border-0 shadow-sm border-start border-4 {% if task.priority == 1 %}border-danger{% elif task.priority == 2 %}border-warning{% else %}border-info{% endif %}">
                 <div class="card-body p-3">
                   <div class="d-flex flex-wrap gap-1 mb-1" style="font-size: 0.7rem;">
@@ -194,7 +202,7 @@
                       <i class="bi bi-person me-1"></i>{{ task.assignee.first_name|default:task.assignee.username|default:"Sin asignar" }}
                     </span>
 
-                    <div class="d-inline-flex align-items-center gap-1.5">
+                    <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
                       {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ task.id }}" title="Editar tarea">
                           <i class="bi bi-pencil-square"></i>
@@ -213,6 +221,16 @@
                           <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
                           <button type="submit" class="btn btn-sm btn-outline-success py-0.5 px-2" style="font-size: 0.73rem;" title="Marcar completada">
                             <i class="bi bi-check2 me-1"></i>Completar
+                          </button>
+                        </form>
+
+                        <form method="post" class="m-0">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="mark_task_incomplete">
+                          <input type="hidden" name="task_id" value="{{ task.id }}">
+                          <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
+                          <button type="submit" class="btn btn-sm btn-outline-warning py-0.5 px-2" style="font-size: 0.73rem;" title="Marcar como incompleta">
+                            <i class="bi bi-exclamation-circle me-1"></i>Incompleta
                           </button>
                         </form>
                       {% endif %}
@@ -235,7 +253,7 @@
           {% endwith %}
         {% endfor %}
 
-        {% if completed_tasks_count == sprint_tasks|length %}
+        {% if todo_tasks_count == 0 %}
           <div class="card border-0 shadow-sm">
             <div class="card-body text-center text-muted py-4 small">
               No hay tareas pendientes en este sprint.
@@ -245,7 +263,106 @@
       </div>
     </div>
 
-    <!-- SECCIÓN 2: COMPLETADAS -->
+    <!-- SECCIÓN 2: INCOMPLETAS -->
+    <div id="section-incomplete" class="board-section d-none">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="h6 fw-bold mb-0 text-warning-emphasis">
+          <i class="bi bi-exclamation-circle-fill text-warning me-1"></i> Tareas Incompletas / No Terminadas
+        </h3>
+      </div>
+
+      <div class="d-flex flex-column gap-2">
+        {% for st in sprint_tasks %}
+          {% with task=st.task %}
+            {% if not task.is_completed and task.is_incomplete %}
+              <div class="task-item-card card border-0 shadow-sm border-start border-4 border-warning">
+                <div class="card-body p-3">
+                  <div class="d-flex flex-wrap gap-1 mb-1" style="font-size: 0.7rem;">
+                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                      {{ task.feature.title }}
+                    </span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                      <i class="bi bi-exclamation-circle me-1"></i>Incompleta
+                    </span>
+                    {% if task.estimated_hours %}
+                      <span class="badge bg-body-tertiary text-secondary border">
+                        <i class="bi bi-clock me-1"></i>{{ task.estimated_hours }}h
+                      </span>
+                    {% endif %}
+                  </div>
+
+                  <h4 class="h6 fw-semibold mb-1">{{ task.title }}</h4>
+                  {% if task.description %}
+                    <p class="small text-secondary mb-2">{{ task.description }}</p>
+                  {% endif %}
+
+                  <div class="d-flex justify-content-between align-items-center pt-2 mt-1 border-top border-light-subtle flex-wrap gap-2" style="font-size: 0.76rem;">
+                    <span class="text-muted">
+                      <i class="bi bi-person me-1"></i>{{ task.assignee.first_name|default:task.assignee.username|default:"Sin asignar" }}
+                    </span>
+
+                    <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
+                      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ task.id }}" title="Editar tarea">
+                          <i class="bi bi-pencil-square"></i>
+                        </button>
+                      {% endif %}
+
+                      <button type="button" class="btn btn-sm btn-outline-info py-0.5 px-2" style="font-size: 0.73rem;" data-bs-toggle="modal" data-bs-target="#taskDetailModal-{{ task.id }}">
+                        <i class="bi bi-chat-square-text me-1"></i>Bitácora ({{ task.comments.all|length }})
+                      </button>
+
+                      {% if task.assignee_id == request.user.id or not task.assignee_id and is_project_manager %}
+                        <form method="post" class="m-0">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="restore_task_todo">
+                          <input type="hidden" name="task_id" value="{{ task.id }}">
+                          <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
+                          <button type="submit" class="btn btn-sm btn-outline-primary py-0.5 px-2" style="font-size: 0.73rem;" title="Devolver a Por Hacer">
+                            <i class="bi bi-arrow-left-circle me-1"></i>Por Hacer
+                          </button>
+                        </form>
+
+                        <form method="post" class="m-0">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="toggle_task">
+                          <input type="hidden" name="task_id" value="{{ task.id }}">
+                          <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
+                          <button type="submit" class="btn btn-sm btn-outline-success py-0.5 px-2" style="font-size: 0.73rem;" title="Marcar completada">
+                            <i class="bi bi-check2 me-1"></i>Completar
+                          </button>
+                        </form>
+                      {% endif %}
+
+                      {% if task.assignee_id == request.user.id or is_project_manager %}
+                        <form method="post" class="m-0" onsubmit="return confirm('¿Quitar esta tarea del sprint para pasarla a otro?');">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="remove_task">
+                          <input type="hidden" name="sprint_task_id" value="{{ st.id }}">
+                          <button type="submit" class="btn btn-sm btn-outline-secondary py-0.5 px-2" style="font-size: 0.73rem;" title="Quitar del sprint y enviar al backlog">
+                            <i class="bi bi-box-arrow-right me-1"></i>A Backlog
+                          </button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          {% endwith %}
+        {% endfor %}
+
+        {% if incomplete_tasks_count == 0 %}
+          <div class="card border-0 shadow-sm">
+            <div class="card-body text-center text-muted py-4 small">
+              No hay tareas marcadas como incompletas en este sprint.
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- SECCIÓN 3: COMPLETADAS -->
     <div id="section-done" class="board-section d-none">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h3 class="h6 fw-bold mb-0 text-success-emphasis">
@@ -316,11 +433,11 @@
       </div>
     </div>
 
-    <!-- SECCIÓN 3: BACKLOG -->
+    <!-- SECCIÓN 4: BACKLOG -->
     <div id="section-backlog" class="board-section d-none">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h3 class="h6 fw-bold mb-0 text-warning-emphasis">
-          <i class="bi bi-list-task text-warning me-1"></i> Backlog del Proyecto
+        <h3 class="h6 fw-bold mb-0 text-info-emphasis">
+          <i class="bi bi-list-task text-info me-1"></i> Backlog del Proyecto
         </h3>
         {% if features %}
           <button type="button" class="btn btn-sm btn-outline-primary py-0.5 px-2" style="font-size: 0.75rem;" data-bs-toggle="modal" data-bs-target="#newTaskModal">
@@ -339,6 +456,8 @@
                 </span>
                 {% if task.is_completed %}
                   <span class="badge bg-success-subtle text-success border border-success-subtle">Completada</span>
+                {% elif task.is_incomplete %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Incompleta</span>
                 {% endif %}
               </div>
 
@@ -476,8 +595,10 @@
                   </span>
                   {% if task.is_completed %}
                     <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size: 0.72rem;">Completada</span>
+                  {% elif task.is_incomplete %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1" style="font-size: 0.72rem;">Incompleta</span>
                   {% else %}
-                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1" style="font-size: 0.72rem;">Pendiente</span>
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle ms-1" style="font-size: 0.72rem;">Pendiente</span>
                   {% endif %}
                 </div>
                 <h5 class="modal-title h6 fw-bold mb-0" id="taskDetailModalLabel-{{ task.id }}">
@@ -687,6 +808,56 @@
     </div>
   {% endif %}
 
+  <!-- Modal: Editar Sprint (Solo Jefe de Proyecto y si está abierto) -->
+  {% if is_project_manager and active_sprint and active_sprint.is_active %}
+  <div class="modal fade" id="editSprintModal" tabindex="-1" aria-labelledby="editSprintModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen-sm-down">
+      <div class="modal-content">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="edit_sprint">
+          <input type="hidden" name="sprint_id" value="{{ active_sprint.id }}">
+
+          <div class="modal-header">
+            <h5 class="modal-title h6 fw-bold" id="editSprintModalLabel">
+              <i class="bi bi-pencil me-1 text-primary"></i> Editar Sprint — {{ active_sprint.name }}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nombre del Sprint *</label>
+              <input type="text" name="name" class="form-control form-control-sm" value="{{ active_sprint.name }}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Objetivo / Descripción (opcional)</label>
+              <textarea name="goal" rows="3" class="form-control form-control-sm">{{ active_sprint.goal }}</textarea>
+            </div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Fecha inicio</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ active_sprint.start_date|date:'Y-m-d' }}">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Fecha término</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ active_sprint.end_date|date:'Y-m-d' }}">
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-sm btn-primary">
+              <i class="bi bi-check2-circle me-1"></i> Guardar Cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Modal: Crear Nuevo Sprint (Solo Jefe de Proyecto) -->
   {% if is_project_manager %}
   <div class="modal fade" id="newSprintModal" tabindex="-1" aria-labelledby="newSprintModalLabel" aria-hidden="true">
@@ -885,14 +1056,5 @@
       btnEl.classList.add("active");
     }
   }
-
-  document.addEventListener("DOMContentLoaded", function () {
-    const todoBadge = document.getElementById("todo-count");
-    if (todoBadge) {
-      const totalSprint = {{ sprint_tasks|length|default:0 }};
-      const doneSprint = {{ completed_tasks_count|default:0 }};
-      todoBadge.textContent = Math.max(0, totalSprint - doneSprint);
-    }
-  });
 </script>
 {% endblock %}

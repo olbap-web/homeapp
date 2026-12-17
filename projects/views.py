@@ -27,7 +27,6 @@ from .models import (
     TaskComment,
 )
 
-
 TEMPLATE_EXCEL_PATH = (
     Path(settings.BASE_DIR)
     / "templates"
@@ -177,7 +176,13 @@ def export_sprint_excel(request):
         ws_tareas.cell(row, 6).value = active_project.title
 
         # G: Estado | H: Prioridad
-        ws_tareas.cell(row, 7).value = "Completada" if task.is_completed else "En curso"
+        if task.is_completed:
+            estado_excel = "Completada"
+        elif getattr(task, "is_incomplete", False):
+            estado_excel = "Reprogramada"
+        else:
+            estado_excel = "En curso"
+        ws_tareas.cell(row, 7).value = estado_excel
         ws_tareas.cell(row, 8).value = priority_map.get(task.priority, "Media")
 
         # J: Fecha compromiso
@@ -246,7 +251,6 @@ def export_sprint_excel(request):
             for it_idx, it in enumerate(iterations):
                 if hito_row > max_hito_rows:
                     break
-                # Ajustar último peso para asegurar suma exacta de 1.0
                 weight = (
                     round(1.0 - weight_per_iter * (iter_count - 1), 4)
                     if it_idx == iter_count - 1
@@ -526,7 +530,9 @@ def sprint_dashboard(request):
                 return redirect(build_redirect_url(active_project.id, sprint_id))
 
             task.is_completed = not task.is_completed
-            task.save(update_fields=['is_completed', 'updated_at'])
+            if task.is_completed:
+                task.is_incomplete = False
+            task.save(update_fields=['is_completed', 'is_incomplete', 'updated_at'])
 
             estado = "completada" if task.is_completed else "reabierta"
             TaskComment.objects.create(
@@ -551,7 +557,44 @@ def sprint_dashboard(request):
             messages.info(request, f"Sprint '{sprint.name}' {estado}.")
             return redirect(build_redirect_url(active_project.id, sprint.id))
 
-        # 9. Editar tarea -> SOLO responsable de la tarea
+        # 9. Editar Sprint (nombre, objetivo/descripción y fechas) -> SOLO jefe de proyecto y si está abierto
+        elif action == 'edit_sprint':
+            sprint_id = request.POST.get('sprint_id')
+            if not is_project_manager:
+                messages.error(request, "Solo el jefe de proyecto puede modificar sprints.")
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            sprint = get_object_or_404(Sprint, id=sprint_id, project=active_project)
+            if not sprint.is_active:
+                messages.error(
+                    request,
+                    "No se puede modificar un sprint cerrado. Reábrelo primero si necesitas editarlo.",
+                )
+                return redirect(build_redirect_url(active_project.id, sprint.id))
+
+            name = (request.POST.get('name') or '').strip()
+            goal = (request.POST.get('goal') or '').strip()
+            start_date = request.POST.get('start_date') or None
+            end_date = request.POST.get('end_date') or None
+
+            if not name:
+                messages.warning(request, "El nombre del sprint es obligatorio.")
+                return redirect(build_redirect_url(active_project.id, sprint.id))
+
+            if start_date and end_date and end_date < start_date:
+                messages.warning(request, "La fecha de término no puede ser anterior a la de inicio.")
+                return redirect(build_redirect_url(active_project.id, sprint.id))
+
+            sprint.name = name
+            sprint.goal = goal
+            sprint.start_date = start_date
+            sprint.end_date = end_date
+            sprint.save(update_fields=['name', 'goal', 'start_date', 'end_date', 'updated_at'])
+
+            messages.success(request, f"Sprint '{sprint.name}' actualizado.")
+            return redirect(build_redirect_url(active_project.id, sprint.id))
+
+        # 10. Editar tarea -> SOLO responsable de la tarea
         elif action == 'edit_task':
             task_id = request.POST.get('task_id')
             sprint_id = request.POST.get('sprint_id') or None
@@ -620,6 +663,56 @@ def sprint_dashboard(request):
             messages.success(request, f"Tarea '{task.title}' actualizada con éxito.")
             return redirect(build_redirect_url(active_project.id, sprint_id))
 
+        # 11. Marcar tarea como Incompleta -> SOLO responsable de la tarea
+        elif action == 'mark_task_incomplete':
+            task_id = request.POST.get('task_id')
+            sprint_id = request.POST.get('sprint_id') or None
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            if not _can_modify_task(request.user, task, is_project_manager):
+                messages.error(
+                    request,
+                    "Solo el profesional asignado a esta tarea puede marcarla como incompleta.",
+                )
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            task.is_completed = False
+            task.is_incomplete = True
+            task.save(update_fields=['is_completed', 'is_incomplete', 'updated_at'])
+
+            TaskComment.objects.create(
+                task=task,
+                author=request.user,
+                comment="Tarea marcada como incompleta / no terminada.",
+            )
+            messages.warning(request, f"Tarea '{task.title}' marcada como incompleta.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
+        # 12. Devolver tarea incompleta a "Por Hacer" -> SOLO responsable de la tarea
+        elif action == 'restore_task_todo':
+            task_id = request.POST.get('task_id')
+            sprint_id = request.POST.get('sprint_id') or None
+            task = get_object_or_404(Task, id=task_id, feature__project=active_project)
+
+            if not _can_modify_task(request.user, task, is_project_manager):
+                messages.error(
+                    request,
+                    "Solo el profesional asignado a esta tarea puede cambiar su estado.",
+                )
+                return redirect(build_redirect_url(active_project.id, sprint_id))
+
+            task.is_completed = False
+            task.is_incomplete = False
+            task.save(update_fields=['is_completed', 'is_incomplete', 'updated_at'])
+
+            TaskComment.objects.create(
+                task=task,
+                author=request.user,
+                comment="Tarea devuelta al estado Por Hacer.",
+            )
+            messages.info(request, f"Tarea '{task.title}' devuelta a Por Hacer.")
+            return redirect(build_redirect_url(active_project.id, sprint_id))
+
     features = []
     sprints = []
     active_sprint = None
@@ -627,6 +720,8 @@ def sprint_dashboard(request):
     backlog_tasks = []
     sprint_progress = 0
     completed_tasks_count = 0
+    incomplete_tasks_count = 0
+    todo_tasks_count = 0
 
     task_prefetch = Prefetch(
         'sprint_tasks',
@@ -637,7 +732,7 @@ def sprint_dashboard(request):
                 'task__comments',
                 queryset=TaskComment.objects.select_related('author').order_by('-created_at'),
             )
-        ).order_by('task__is_completed', 'order', 'task__priority'),
+        ).order_by('task__is_completed', 'task__is_incomplete', 'order', 'task__priority'),
     )
 
     if active_project:
@@ -657,6 +752,10 @@ def sprint_dashboard(request):
             total = len(sprint_tasks)
             if total > 0:
                 completed_tasks_count = sum(1 for st in sprint_tasks if st.task.is_completed)
+                incomplete_tasks_count = sum(
+                    1 for st in sprint_tasks if not st.task.is_completed and st.task.is_incomplete
+                )
+                todo_tasks_count = total - completed_tasks_count - incomplete_tasks_count
                 sprint_progress = round((completed_tasks_count / total) * 100)
 
             assigned_ids = [st.task_id for st in sprint_tasks]
@@ -664,13 +763,13 @@ def sprint_dashboard(request):
                 Task.objects.filter(feature__project=active_project)
                 .exclude(id__in=assigned_ids)
                 .select_related('feature', 'assignee')
-                .order_by('is_completed', 'priority', '-created_at')
+                .order_by('is_completed', 'is_incomplete', 'priority', '-created_at')
             )
         else:
             backlog_tasks = (
                 Task.objects.filter(feature__project=active_project)
                 .select_related('feature', 'assignee')
-                .order_by('is_completed', 'priority', '-created_at')
+                .order_by('is_completed', 'is_incomplete', 'priority', '-created_at')
             )
 
     context = {
@@ -685,6 +784,8 @@ def sprint_dashboard(request):
         'backlog_tasks': backlog_tasks,
         'sprint_progress': sprint_progress,
         'completed_tasks_count': completed_tasks_count,
+        'incomplete_tasks_count': incomplete_tasks_count,
+        'todo_tasks_count': todo_tasks_count,
         'priority_choices': Task.PRIORITY_CHOICES,
     }
     return render(request, 'projects/sprint_dashboard.html', context)

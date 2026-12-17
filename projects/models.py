@@ -123,6 +123,9 @@ class Task(TimeStampedModel):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     is_completed = models.BooleanField(default=False)
+    
+    is_incomplete = models.BooleanField(default=False, verbose_name="Incompleta / No terminada")
+    
     priority = models.IntegerField(choices=PRIORITY_CHOICES, default=2)
     estimated_hours = models.DecimalField(
         max_digits=5, decimal_places=1, null=True, blank=True

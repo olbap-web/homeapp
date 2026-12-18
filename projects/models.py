@@ -93,6 +93,13 @@ class FeatureComment(TimeStampedModel):
     """
     feature = models.ForeignKey(Feature, on_delete=models.CASCADE, related_name='comments')
     comment = models.TextField(verbose_name="Observación / Comentario")
+    user = models.ForeignKey(
+            User,
+            on_delete=models.SET_NULL,
+            null=True,
+            blank=True,
+            verbose_name="Usuario que comenta",
+        )
 
     class Meta:
         ordering = ['created_at']

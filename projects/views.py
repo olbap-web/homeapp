@@ -173,7 +173,8 @@ def export_sprint_excel(request):
         ws_tareas.cell(row, 5).value = task.description or task.feature.description or ""
 
         # F: Unidad / Área responsable
-        ws_tareas.cell(row, 6).value = active_project.title
+        
+        ws_tareas.cell(row, 6).value = f"{active_project.project_manager.first_name} {active_project.project_manager.last_name}"
 
         # G: Estado | H: Prioridad
         if task.is_completed:
@@ -276,7 +277,7 @@ def export_sprint_excel(request):
                 hito_row += 1
         elif hito_row <= max_hito_rows:
             ws_hitos.cell(hito_row, 1).value = task_ref
-            ws_hitos.cell(hito_row, 3).value = task.title
+            ws_hitos.cell(hito_row, 3).value = task.description
             ws_hitos.cell(hito_row, 4).value = 1.0
             ws_hitos.cell(hito_row, 5).value = 1.0 if task.is_completed else 0.0
             ws_hitos.cell(hito_row, 7).value = evidencia_texto
@@ -399,7 +400,7 @@ def sprint_dashboard(request):
                     "Tarea creada"
                     + (f" y asignada a {assignee_label}." if assignee_label else ".")
                 ),
-                is_iteration=True,
+                # is_iteration=True,
             )
 
             if sprint_id:
@@ -838,7 +839,7 @@ def projects_dashboard(request):
             feature = get_object_or_404(
                 Feature, id=feature_id, project__in=projects
             )
-            FeatureComment.objects.create(feature=feature, comment=comment_text)
+            FeatureComment.objects.create(feature=feature, comment=comment_text, user= request.user)
             messages.success(request, "Observación añadida a la bitácora con éxito.")
             return redirect(f"{request.path}?project_id={active_project.id if active_project else ''}")
 

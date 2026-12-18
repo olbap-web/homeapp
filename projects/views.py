@@ -189,14 +189,21 @@ def export_sprint_excel(request):
         if active_sprint and active_sprint.end_date:
             ws_tareas.cell(row, 10).value = active_sprint.end_date
 
+        if task.is_completed:
+            ws_tareas.cell(row, 11).value = task.updated_at.date() if task.updated_at else None
+
+
+
+        ### Aqui necesitamos hacer una validacion para que si no terminamos la tarea, indicar en un comentario que no se ha terminado y que se debe reprogramar para el siguiente sprint
+        ### el bloqueo de por que no terminamos la tarea.
         # L: Bloqueo / Dependencia | M: Resultado esperado
         ws_tareas.cell(row, 12).value = "sin bloqueo"
         ws_tareas.cell(row, 13).value = task.feature.title
 
         # N: Observaciones generales de la bitácora
-        all_comments = list(task.comments.all())
+        all_comments = list(task.comments.filter(is_iteration=True).order_by("created_at"))
         comments_list = [
-            f"{c.created_at.strftime('%d/%m %H:%M')}: {c.comment}\n"
+            f"{c.created_at.strftime('%d/%m')}: {c.comment}\n"
             for c in all_comments
         ]
         ws_tareas.cell(row, 14).value = (
@@ -262,7 +269,7 @@ def export_sprint_excel(request):
                 ws_hitos.cell(hito_row, 4).value = weight
                 ws_hitos.cell(hito_row, 5).value = iter_avance
                 ws_hitos.cell(hito_row, 7).value = (
-                    f"{it.created_at.strftime('%d/%m/%Y %H:%M')} - {it.comment}"
+                    f"{it.created_at.strftime('%d/%m/%Y')} - {it.comment}"
                 )
                 hito_row += 1
         elif hito_row <= max_hito_rows:
@@ -390,6 +397,7 @@ def sprint_dashboard(request):
                     "Tarea creada"
                     + (f" y asignada a {assignee_label}." if assignee_label else ".")
                 ),
+                is_iteration=True,
             )
 
             if sprint_id:
@@ -539,6 +547,7 @@ def sprint_dashboard(request):
                 task=task,
                 author=request.user,
                 comment=f"Tarea marcada como {estado}.",
+                is_iteration=True,
             )
             messages.info(request, f"Tarea '{task.title}' {estado}.")
             return redirect(build_redirect_url(active_project.id, sprint_id))
@@ -700,6 +709,7 @@ def sprint_dashboard(request):
                 task=task,
                 author=request.user,
                 comment="Tarea marcada como incompleta / no terminada.",
+                is_iteration=True,
             )
             messages.warning(request, f"Tarea '{task.title}' marcada como incompleta.")
             return redirect(build_redirect_url(active_project.id, sprint_id))

@@ -22,11 +22,11 @@
       <i class="bi bi-arrow-left me-1"></i> Volver a Proyectos
     </a>
     {% if active_project %}
-      {% if features %}
+      {% comment %} {% if features %}
         <button type="button" class="btn btn-sm btn-outline-primary flex-fill flex-md-grow-0" data-bs-toggle="modal" data-bs-target="#newTaskModal">
           <i class="bi bi-plus-square me-1"></i> Nueva Tarea
         </button>
-      {% endif %}
+      {% endif %} {% endcomment %}
       {% if is_project_manager %}
         <button type="button" class="btn btn-sm btn-primary flex-fill flex-md-grow-0" data-bs-toggle="modal" data-bs-target="#newSprintModal">
           <i class="bi bi-plus-lg me-1"></i> Nuevo Sprint

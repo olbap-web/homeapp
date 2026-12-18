@@ -251,6 +251,8 @@ def export_sprint_excel(request):
             )
 
         ws_tareas.cell(row, 18).value = evidencia_texto
+        ws_tareas.cell(row, 19).value = f"T-{idx + 1:03d}"
+
 
         # Crear una fila en 'Hitos ponderados' por cada observación marcada como iteración
         if iterations:

@@ -266,7 +266,7 @@ def export_sprint_excel(request):
                     else weight_per_iter
                 )
                 iter_avance = 1.0 if task.is_completed else 0.5
-                ws_hitos.cell(hito_row, 1).value = task_ref
+                ws_hitos.cell(hito_row, 1).value = task.description
                 ws_hitos.cell(hito_row, 3).value = it.comment
                 ws_hitos.cell(hito_row, 4).value = weight
                 ws_hitos.cell(hito_row, 5).value = iter_avance
